@@ -72,10 +72,16 @@ and the plugin first; the VST3 runtime is Steinberg's SDK, prebuilt, not JUCE.
 
 ## Conventions
 
+- Organization-wide conventions for documentation (README structure, the
+  ecosystem table), branding, tooling, CI, and dependency security are in
+  [soundor/.github](https://github.com/soundor/.github) (`standards/`,
+  `templates/`, `BRANDING.md`). Follow them; this file adds what only this
+  repository has.
 - oxfmt and oxlint; keep lint warning-free.
 - Commits follow Conventional Commits (`feat(components): …`, `docs: …`,
   `test(components): …`).
-- Add a changeset for any change to the published package.
+- Add a changeset for any change to the published package. Releasing and the website's
+  deployment are in `RELEASING.md`.
 - Install snippets in the docs use pnpm and npm only.
 
 ## API documentation
