@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
+import { getSlugs } from 'fumadocs-core/source';
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import { remarkAutoTypeTable } from 'fumadocs-typescript';
 import { defineConfig } from 'vite';
@@ -74,7 +75,15 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({
       router: { basepath: base },
-      pages: [{ path: '/search-index.json' }, { path: '/sitemap.xml' }],
+      pages: [
+        { path: '/search-index.json' },
+        { path: '/sitemap.xml' },
+        { path: '/llms.txt' },
+        { path: '/llms-full.txt' },
+        ...globSync('**/*.{md,mdx}', { cwd: 'content/docs' }).map((file) => ({
+          path: `${['', 'docs', ...getSlugs(file)].join('/')}.md`,
+        })),
+      ],
       prerender: { enabled: true, crawlLinks: true, failOnError: true },
     }),
     react(),
