@@ -74,7 +74,7 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({
       router: { basepath: base },
-      pages: [{ path: '/search-index.json' }],
+      pages: [{ path: '/search-index.json' }, { path: '/sitemap.xml' }],
       prerender: { enabled: true, crawlLinks: true, failOnError: true },
     }),
     react(),
