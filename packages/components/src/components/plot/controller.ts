@@ -75,15 +75,27 @@ export class PlotController {
   private seriesOrder: SeriesLayer[] = [];
   private guideOrder: GuideLayer[] = [];
   /** The Plot's own view, whose tree gives the parts their order. */
-  root: UiNode | null = null;
+  private root: UiNode | null = null;
   /** Draws the next frame: set by the Plot once its canvas is there. */
-  frame: () => void = () => {};
+  private frame: () => void = () => {};
   /**
    * Asks the canvas for a frame, coalesced to one per display frame. The
    * same function for the Plot's life: a live source may subscribe it before
    * the Plot's canvas is ready.
    */
   invalidate = () => this.frame();
+
+  bindFrame(frame: () => void) {
+    this.frame = frame;
+    return () => {
+      this.frame = () => {};
+    };
+  }
+
+  setRoot(root: UiNode | null) {
+    this.root = root;
+    this.reorder();
+  }
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);

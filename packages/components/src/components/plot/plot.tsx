@@ -465,12 +465,10 @@ export function PlotRoot({
       );
     }
   });
-  useLayoutEffect(() => {
-    controller.frame = invalidate;
-    return () => {
-      controller.frame = () => {};
-    };
-  }, [controller, invalidate]);
+  useLayoutEffect(
+    () => controller.bindFrame(invalidate),
+    [controller, invalidate],
+  );
   const rectangleDrag = (drag: PlotBackgroundDragEvent) => {
     const owner = currentSelection.current;
     if (drag.phase === 'start' && owner) {
@@ -516,10 +514,7 @@ export function PlotRoot({
   const canHover = readout || draggable > 0;
   return (
     <View
-      ref={(value: UiNode | null) => {
-        controller.root = value;
-        controller.reorder();
-      }}
+      ref={(value: UiNode | null) => controller.setRoot(value)}
       debugId={debugId}
       style={slot('root', {
         width,
