@@ -10,6 +10,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -317,18 +318,12 @@ export function MenuList({
     select?.();
   }, []);
   const closeEverything = useCallback(() => closeAllRef.current(), []);
-  useLayoutEffect(() => {
-    if (!handle) return undefined;
-    handle.current = {
-      focusFirst: () => {
-        const { nodes, enabled } = ordered();
-        focusRow(nodes[firstEnabled(enabled)]);
-      },
-    };
-    return () => {
-      handle.current = null;
-    };
-  });
+  useImperativeHandle(handle, () => ({
+    focusFirst: () => {
+      const { nodes, enabled } = ordered();
+      focusRow(nodes[firstEnabled(enabled)]);
+    },
+  }));
   const context = useMemo(
     () => ({
       size,
