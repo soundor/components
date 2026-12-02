@@ -1,5 +1,11 @@
 # @soundor/components
 
+## 0.7.1
+
+### Patch Changes
+
+- 98f399d: Update the internal menu focus handle and plot controller to comply with React's immutability lint rule without changing their behavior.
+
 ## 0.7.0
 
 ### Minor Changes
