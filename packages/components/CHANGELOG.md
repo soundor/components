@@ -1,5 +1,11 @@
 # @soundor/components
 
+## 0.8.0
+
+### Minor Changes
+
+- 4dd459d: Require Soundor and `@soundor/react` 0.22. Update the demos to run on the matching web and VST3 runtimes.
+
 ## 0.7.1
 
 ### Patch Changes
