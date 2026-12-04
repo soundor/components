@@ -89,7 +89,7 @@ describe('Menu.Sub', () => {
     expect(row.accessibility.state?.checked).toBeUndefined();
     expect(submenu()).toBeNull();
     await user.keyboard('{ArrowDown}{ArrowRight}');
-    expect(row.accessibility.state?.expanded).toBe(true);
+    expect(row).toBeExpanded();
     const menu = submenu()!;
     expect(menu.accessibility.role).toBe('menu');
     expect(
@@ -173,7 +173,7 @@ describe('Menu.Sub', () => {
     await advanceTime(60);
     expect(submenu()).not.toBeNull();
     expect(trigger().focused).toBe(true);
-    expect(trigger().accessibility.state?.expanded).toBe(true);
+    expect(trigger()).toBeExpanded();
     // Esc on the trigger closes the submenu only: it is the innermost.
     await user.keyboard('{Escape}');
     expect(submenu()).toBeNull();

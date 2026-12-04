@@ -15,7 +15,7 @@ test('meter exposes dB and latches its clip status until pressed', async () => {
   });
   await app.rerender(<LevelMeter label="Output" value={1} />);
   await app.rerender(<LevelMeter label="Output" value={-8} />);
-  expect(clip.accessibility.state?.checked).toBe(true);
+  expect(clip).toBeChecked();
   expect(
     screen.getByRole('progressbar', { name: 'Output' }).accessibility.value
       ?.text,
@@ -45,10 +45,10 @@ test('names stereo channels and their clip resets independently', async () => {
   const right = screen.getByRole('togglebutton', {
     name: 'Reset output clip, right',
   });
-  expect(left.accessibility.state?.checked).toBe(true);
+  expect(left).toBeChecked();
   await userEvent.setup().click(left);
   expect(left.accessibility.state?.checked).toBe(false);
-  expect(right.accessibility.state?.checked).toBe(true);
+  expect(right).toBeChecked();
 });
 
 test('uses numbered names for channels without a supplied name', async () => {

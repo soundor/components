@@ -45,7 +45,7 @@ describe('range interactions', () => {
       await user.keyboard('{ArrowUp}{ArrowUp}{Home}{End}');
       expect(onChange.mock.calls).toEqual([[26], [27], [0], [100]]);
       expect(onChangeStart).toHaveBeenCalledTimes(1);
-      expect(control.accessibility.value?.text).toBe('Mixed');
+      expect(control).toHaveValueText('Mixed');
       await rerender(<Control label="Amount" value={100} max={100} />);
       expect(control.accessibility.value).toMatchObject({
         now: 100,
@@ -95,7 +95,7 @@ describe('range interactions', () => {
     expect(gain.endGesture).toHaveBeenCalledTimes(1);
     expect(change).toHaveBeenLastCalledWith(0.25);
     expect(end).toHaveBeenCalledExactlyOnceWith(0.25);
-    expect(dial.accessibility.value?.text).toBe('25%');
+    expect(dial).toHaveValueText('25%');
   });
 
   test('key and wheel bursts each close once and changing a parameter closes the old drag', async () => {
@@ -232,7 +232,7 @@ describe('range interactions', () => {
     expect(y.get()).toBeLessThan(1);
     // On the handle, where the drag left it: a double-click resets.
     await doubleClick(user, pad, { clientX: 257, clientY: 23 });
-    expect(pad.accessibility.value?.text).toBe('Time 25%, Level 75%');
+    expect(pad).toHaveValueText('Time 25%, Level 75%');
   });
 });
 

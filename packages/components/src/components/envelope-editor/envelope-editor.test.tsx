@@ -138,11 +138,9 @@ describe('EnvelopeEditor', () => {
       expect(centre(node).x).toBeCloseTo(point.x);
       expect(centre(node).y).toBeCloseTo(point.y);
     }
-    expect(handle('Attack').accessibility.value?.text).toBe('250 ms');
-    expect(handle('Decay').accessibility.value?.text).toBe(
-      'Decay 500 ms, Sustain 60%',
-    );
-    expect(handle('Sustain').accessibility.value?.text).toBe('60%');
+    expect(handle('Attack')).toHaveValueText('250 ms');
+    expect(handle('Decay')).toHaveValueText('Decay 500 ms, Sustain 60%');
+    expect(handle('Sustain')).toHaveValueText('60%');
     expect(screen.getByRole('image', { name: 'Envelope' })).toBeDefined();
   });
 
@@ -170,7 +168,7 @@ describe('EnvelopeEditor', () => {
     expect(after.sustain).toBeCloseTo(0.8);
     expect(after.attack).toBe(0.5);
     // The sustain handle follows the level the decay handle set.
-    expect(handle('Sustain').accessibility.value?.text).toBe('80%');
+    expect(handle('Sustain')).toHaveValueText('80%');
 
     await drag(centre(handle('Sustain')), 200, inner.height / 2);
     expect(onChange.mock.lastCall![0].sustain).toBeCloseTo(0.3);
@@ -238,12 +236,10 @@ describe('EnvelopeEditor', () => {
     expect(d.x - a.x).toBeCloseTo(slot * 0.02);
     await drag({ x: a.x - 1, y: a.y }, slot / 10, 0);
     expect(handle('Attack').focused).toBe(true);
-    expect(handle('Attack').accessibility.value?.text).toBe('100 ms');
+    expect(handle('Attack')).toHaveValueText('100 ms');
     await drag({ x: d.x + slot / 10 + 1, y: d.y }, slot / 10, 0);
     expect(handle('Decay').focused).toBe(true);
-    expect(handle('Decay').accessibility.value?.text).toBe(
-      'Decay 120 ms, Sustain 100%',
-    );
+    expect(handle('Decay')).toHaveValueText('Decay 120 ms, Sustain 100%');
     // Away from every handle, a press does nothing.
     const before = handle('Attack').accessibility.value?.text;
     await drag({ x: inner.left + inner.width - 2, y: inner.top + 2 }, -40, 40);
@@ -264,11 +260,11 @@ describe('EnvelopeEditor', () => {
     const user = userEvent.setup();
     handle('Attack').focus();
     await user.keyboard('{ArrowRight}');
-    expect(handle('Attack').accessibility.value?.text).toBe('110 ms');
+    expect(handle('Attack')).toHaveValueText('110 ms');
     await user.keyboard('{End}');
-    expect(handle('Attack').accessibility.value?.text).toBe('1.00 s');
+    expect(handle('Attack')).toHaveValueText('1.00 s');
     await user.keyboard('{Home}');
-    expect(handle('Attack').accessibility.value?.text).toBe('0 ms');
+    expect(handle('Attack')).toHaveValueText('0 ms');
 
     handle('Decay').focus();
     await user.keyboard('{ArrowUp}');
@@ -326,9 +322,9 @@ describe('EnvelopeEditor', () => {
     // Double-click resets the stages of the handle under it.
     handle('Release').focus();
     await user.keyboard('{ArrowRight}');
-    expect(handle('Release').accessibility.value?.text).toBe('310 ms');
+    expect(handle('Release')).toHaveValueText('310 ms');
     await doubleClick(user, centre(handle('Release')));
-    expect(handle('Release').accessibility.value?.text).toBe('300 ms');
+    expect(handle('Release')).toHaveValueText('300 ms');
   });
 
   test('Escape cancels a drag back to the exact start; a cancelled pointer keeps the value', async () => {
@@ -371,19 +367,17 @@ describe('EnvelopeEditor', () => {
     }
     await render(<Controlled />);
     const [own] = screen.getAllByRole('adjustable', { name: 'Sustain' });
-    expect(own!.accessibility.value?.text).toBe('65%');
+    expect(own).toHaveValueText('65%');
     expect(
       screen.getByRole('adjustable', { name: 'Fixed sustain' }).accessibility
         .value?.text,
     ).toBe('10%');
     own!.focus();
     await userEvent.setup().keyboard('{ArrowUp}');
-    expect(own!.accessibility.value?.text).toBe('66%');
+    expect(own).toHaveValueText('66%');
     // Its value is the parent's: the other editor, given the same, follows.
     const decays = screen.getAllByRole('adjustable', { name: 'Decay' });
-    expect(decays[0]!.accessibility.value?.text).toBe(
-      'Decay 300 ms, Sustain 66%',
-    );
+    expect(decays[0]).toHaveValueText('Decay 300 ms, Sustain 66%');
     // And keeps what it was given where the parent overrides it.
     expect(
       screen.getByRole('adjustable', { name: 'Fixed sustain' }).accessibility
@@ -447,7 +441,7 @@ describe('EnvelopeEditor', () => {
     // A drag of a stage's travel still moves it by its whole range.
     const wide = (640 - 56 - 14 - 28) / 3.5;
     await drag(after, wide / 4, 0);
-    expect(handle('Release').accessibility.value?.text).toBe('750 ms');
+    expect(handle('Release')).toHaveValueText('750 ms');
     // The handles take the theme's colour.
     const dot = handle('Release').children[1]!;
     expect(dot.style.backgroundColor).toBe('#ff7a59');
