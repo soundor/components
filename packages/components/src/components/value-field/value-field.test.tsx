@@ -31,7 +31,7 @@ test('mixed text entry starts from mixedStart and commits using the normal parse
     />,
   );
   const field = () => screen.getByRole('adjustable', { name: 'Time' });
-  expect(field().accessibility.value?.text).toBe('Varies');
+  expect(field()).toHaveValueText('Varies');
   await user.dblClick(field());
   expect(screen.getByRole('textinput', { name: 'Time' }).value).toBe('1.50 s');
   await user.keyboard('{Tab}');
@@ -39,7 +39,7 @@ test('mixed text entry starts from mixedStart and commits using the normal parse
   await user.dblClick(field());
   await user.keyboard('1.2{Enter}');
   expect(onChange).toHaveBeenCalledExactlyOnceWith(1200);
-  expect(field().accessibility.value?.text).toBe('Varies');
+  expect(field()).toHaveValueText('Varies');
 });
 
 test('value entry keeps affixes, rejects invalid input, and cancels on Escape', async () => {
@@ -62,24 +62,24 @@ test('value entry keeps affixes, rejects invalid input, and cancels on Escape', 
   expect([input().selectionStart, input().selectionEnd]).toEqual([2, 4]);
   await user.type(input(), '20');
   await user.keyboard('{Enter}');
-  expect(field().accessibility.value?.text).toBe('L 20');
+  expect(field()).toHaveValueText('L 20');
   // Select everything and the prefix changes with the number.
   await user.keyboard('{Enter}');
   await user.keyboard('{Control>}a{/Control}R 12{Enter}');
-  expect(field().accessibility.value?.text).toBe('R 12');
+  expect(field()).toHaveValueText('R 12');
   await user.keyboard('{Enter}');
   await user.keyboard('{Control>}a{/Control}20{Enter}');
-  expect(field().accessibility.value?.text).toBe('R 20');
+  expect(field()).toHaveValueText('R 20');
   await user.keyboard('{Enter}');
   await user.keyboard('{Control>}a{/Control}L 20{Enter}');
-  expect(field().accessibility.value?.text).toBe('L 20');
+  expect(field()).toHaveValueText('L 20');
   await user.keyboard('{Enter}');
   await user.type(input(), 'wrong');
   await user.keyboard('{Enter}');
   expect(input().parent?.style.borderColor).toBe(defaultTheme.color.danger);
   await user.keyboard('{Escape}');
   expect(field().focused).toBe(true);
-  expect(field().accessibility.value?.text).toBe('L 20');
+  expect(field()).toHaveValueText('L 20');
 });
 
 test('typing a bare number keeps the displayed unit, and a typed unit replaces it', async () => {
@@ -103,22 +103,22 @@ test('typing a bare number keeps the displayed unit, and a typed unit replaces i
   expect(input().value).toBe('1.50 s');
   expect([input().selectionStart, input().selectionEnd]).toEqual([0, 4]);
   await user.keyboard('1.2{Enter}');
-  expect(field().accessibility.value?.text).toBe('1.20 s');
+  expect(field()).toHaveValueText('1.20 s');
   await user.keyboard('{Enter}');
   expect(input().parent?.style.outlineWidth).toBe(defaultTheme.size.focusRing);
   await user.keyboard('{Control>}a{/Control}500 ms{Enter}');
-  expect(field().accessibility.value?.text).toBe('500 ms');
+  expect(field()).toHaveValueText('500 ms');
   await user.keyboard('{Enter}');
   // Shown in ms, a bare number is ms; a unit says otherwise.
   await user.keyboard('{Control>}a{/Control}2{Enter}');
-  expect(field().accessibility.value?.text).toBe('2 ms');
+  expect(field()).toHaveValueText('2 ms');
   await user.keyboard('{Enter}');
   await user.keyboard('{Control>}a{/Control}2 s{Enter}');
-  expect(field().accessibility.value?.text).toBe('2.00 s');
+  expect(field()).toHaveValueText('2.00 s');
   // Typing a unit with only the number selected replaces the old one.
   await user.keyboard('{Enter}');
   await user.keyboard('800 ms{Enter}');
-  expect(field().accessibility.value?.text).toBe('800 ms');
+  expect(field()).toHaveValueText('800 ms');
 });
 
 test('a value wider than the field is shown whole by making its text smaller', async () => {

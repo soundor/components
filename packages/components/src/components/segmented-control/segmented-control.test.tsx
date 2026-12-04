@@ -69,7 +69,7 @@ test('action controls expose live states and segmented keyboard focus skips disa
   const toggle = screen.getByRole('togglebutton', { name: 'Hold' });
   expect(toggle.style.height).toBe(50);
   await user.click(toggle);
-  expect(toggle.accessibility.state?.checked).toBe(true);
+  expect(toggle).toBeChecked();
   expect(toggle.style.backgroundColor).toBe(defaultTheme.color.accent);
   const first = screen.getByRole('radio', { name: 'A' });
   const third = screen.getByRole('radio', { name: 'C' });
@@ -78,6 +78,6 @@ test('action controls expose live states and segmented keyboard focus skips disa
   first.focus();
   await user.keyboard('{ArrowRight}');
   expect(third.focused).toBe(true);
-  expect(third.accessibility.state?.checked).toBe(true);
+  expect(third).toBeChecked();
   expect(first.focusable).toBe(false);
 });

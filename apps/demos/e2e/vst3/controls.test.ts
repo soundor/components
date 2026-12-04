@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { gestures, idOf, launch, normalized, shown } from './plugin';
+import { gestures, idOf, launch, normalized } from './plugin';
 
 // The gallery's controls, each bound to a parameter of the plugin.
 
@@ -9,7 +9,9 @@ test('automation from the host moves the knob', async () => {
 
   await plugin.parameter('Feedback').set(0.25);
 
-  await expect.poll(shown(plugin, 'Feedback')).toBe('0.250');
+  await expect(
+    plugin.getByRole('adjustable', { name: 'Feedback' }),
+  ).toHaveValueText('0.250');
 });
 
 test('a drag down on the fader lowers the gain', async () => {
@@ -26,7 +28,7 @@ test('the switch turns Bypass on, in one gesture', async () => {
 
   await plugin.getByRole('switch', { name: 'Bypass' }).click();
 
-  await expect.poll(normalized(plugin, 'Bypass')).toBe(1);
+  await expect(plugin.parameter('Bypass')).toHaveNormalizedValue(1);
   expect(gestures(edits.filter((edit) => edit.id === id))).toEqual([
     'begin',
     'end',
@@ -38,7 +40,7 @@ test('a segment chooses the mode', async () => {
 
   await plugin.getByRole('radio', { name: 'Free' }).click();
 
-  await expect.poll(normalized(plugin, 'Mode')).toBe(1);
+  await expect(plugin.parameter('Mode')).toHaveNormalizedValue(1);
 });
 
 test('a value typed into the ValueField reaches the parameter', async () => {

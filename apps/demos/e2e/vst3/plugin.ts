@@ -37,14 +37,6 @@ export async function idOf(plugin: Plugin, title: string): Promise<number> {
 export const gestures = (edits: readonly Edit[]) =>
   edits.filter((edit) => edit.type !== 'perform').map((edit) => edit.type);
 
-/** What a control reports as its value, as a screen reader reads it. */
-export const shown = (plugin: Plugin, name: string) => async () => {
-  const { value } = await plugin
-    .getByRole('adjustable', { name })
-    .getAccessibility();
-  return (value as { text?: string } | undefined)?.text;
-};
-
 /** A parameter's normalized value, as the host has it. */
 export const normalized = (plugin: Plugin, title: string) => async () =>
   (await plugin.parameter(title).get()).normalized;

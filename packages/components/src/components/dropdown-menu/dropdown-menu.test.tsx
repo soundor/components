@@ -88,7 +88,7 @@ describe('DropdownMenu', () => {
     await user.click(trigger);
     // The trigger's own press still runs.
     expect(onPress).toHaveBeenCalledTimes(1);
-    expect(trigger.accessibility.state?.expanded).toBe(true);
+    expect(trigger).toBeExpanded();
     const menu = screen.getByRole('menu', { name: 'Options' });
     // Opened by the pointer: the menu has focus, nothing highlighted.
     expect(menu.focused).toBe(true);
@@ -254,7 +254,7 @@ describe('DropdownMenu', () => {
     await user.click(screen.getByRole('button', { name: 'Options' }));
     const notch = screen.getByRole('menuitem', { name: 'Notch' });
     const peak = screen.getByRole('menuitem', { name: 'Peak' });
-    expect(notch.accessibility.state?.checked).toBe(true);
+    expect(notch).toBeChecked();
     expect(notch.style.backgroundColor).toBe(tokens.color.accent);
     expect(peak.style.backgroundColor).toBe('transparent');
     // No tick column: the label is the row's first child in both rows.
@@ -432,7 +432,7 @@ describe('DropdownMenu', () => {
     await user.keyboard('{Enter}');
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('menu', { name: 'View options' })).toBeDefined();
-    expect(trigger.accessibility.state?.expanded).toBe(true);
+    expect(trigger).toBeExpanded();
     await user.accessibilityAction(trigger, 'activate');
     expect(screen.queryByRole('menu')).toBeNull();
   });

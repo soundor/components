@@ -57,7 +57,7 @@ describe('Select', () => {
       />,
     );
     const control = screen.getByRole('combobox', { name: 'Filter' });
-    expect(control.accessibility.value?.text).toBe('Varies');
+    expect(control).toHaveValueText('Varies');
     expect(screen.getByText('Varies', { hidden: true }).style.color).toBe(
       tokens.color.textMuted,
     );
@@ -69,7 +69,7 @@ describe('Select', () => {
     expect(items[0]?.focused).toBe(true);
     await user.keyboard('{End}{Enter}');
     expect(onChange).toHaveBeenCalledExactlyOnceWith('peak');
-    expect(control.accessibility.value?.text).toBe('Varies');
+    expect(control).toHaveValueText('Varies');
   });
 
   test('icon-only renders option icons with row state while keeping the value accessible', async () => {
@@ -86,7 +86,7 @@ describe('Select', () => {
     );
     const user = userEvent.setup();
     const control = screen.getByRole('combobox', { name: 'Filter' });
-    expect(control.accessibility.value?.text).toBe('Low Pass');
+    expect(control).toHaveValueText('Low Pass');
     expect(icon).toHaveBeenCalledWith({
       active: false,
       checked: true,
@@ -118,7 +118,7 @@ describe('Select', () => {
       color: tokens.color.accentForeground,
     });
     await user.click(screen.getByRole('menuitem', { name: 'High Pass' }));
-    expect(control.accessibility.value?.text).toBe('High Pass');
+    expect(control).toHaveValueText('High Pass');
     expect(control.focused).toBe(true);
   });
   test('opens with a click, chooses with the keyboard skipping disabled options, and gives focus back', async () => {
@@ -133,11 +133,11 @@ describe('Select', () => {
     );
     const user = userEvent.setup();
     const field = screen.getByRole('combobox', { name: 'Filter Type' });
-    expect(field.accessibility.value?.text).toBe('High Pass');
+    expect(field).toHaveValueText('High Pass');
     expect(field.accessibility.state?.expanded).toBe(false);
 
     await user.click(field);
-    expect(field.accessibility.state?.expanded).toBe(true);
+    expect(field).toBeExpanded();
     const menu = screen.getByRole('menu', { name: 'Filter Type' });
     const items = within(menu).getAllByRole('menuitem');
     expect(items.map((item) => item.accessibility.label)).toEqual([
@@ -150,7 +150,7 @@ describe('Select', () => {
     // The chosen option has focus, and its tick, and is highlighted from
     // the start: the first focus comes before its pressable is attached.
     expect(items[1]!.focused).toBe(true);
-    expect(items[1]!.accessibility.state?.checked).toBe(true);
+    expect(items[1]).toBeChecked();
     expect(items[1]!.style.backgroundColor).toBe(tokens.color.selected);
     expect(items[0]!.style.backgroundColor).toBe('transparent');
     expect(items[2]!.accessibility.state?.disabled).toBe(true);
@@ -171,7 +171,7 @@ describe('Select', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith('notch');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(field.focused).toBe(true);
-    expect(field.accessibility.value?.text).toBe('Notch');
+    expect(field).toHaveValueText('Notch');
   });
 
   test('a bound choice parameter supplies options and label, and choosing the current value writes nothing', async () => {
@@ -186,7 +186,7 @@ describe('Select', () => {
     await render(<Select parameter={parameter} />);
     const user = userEvent.setup();
     const field = screen.getByRole('combobox', { name: 'Filter Type' });
-    expect(field.accessibility.value?.text).toBe('Saw');
+    expect(field).toHaveValueText('Saw');
 
     await user.click(field);
     await user.click(screen.getByRole('menuitem', { name: 'Saw' }));
@@ -198,11 +198,11 @@ describe('Select', () => {
     expect(parameter.set).toHaveBeenCalledExactlyOnceWith('square', {
       history: true,
     });
-    expect(field.accessibility.value?.text).toBe('Square');
+    expect(field).toHaveValueText('Square');
 
     // The host automates it: the field follows.
     await act(() => parameter.set('sine'));
-    expect(field.accessibility.value?.text).toBe('Sine');
+    expect(field).toHaveValueText('Sine');
   });
 
   test('a read-only parameter shows its value but does not open; disabled is not focusable', async () => {
@@ -249,7 +249,7 @@ describe('Select', () => {
     const user = userEvent.setup();
     const field = screen.getByRole('combobox', { name: 'Filter Type' });
     // Nothing chosen: the placeholder.
-    expect(field.accessibility.value?.text).toBe('Choose…');
+    expect(field).toHaveValueText('Choose…');
 
     for (let round = 0; round < 3; round++) {
       field.focus();
@@ -309,9 +309,9 @@ describe('Select', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'B' }));
     await user.click(screen.getByRole('menuitem', { name: 'Notch' }));
-    expect(
-      screen.getByRole('combobox', { name: 'B' }).accessibility.value?.text,
-    ).toBe('Notch');
+    expect(screen.getByRole('combobox', { name: 'B' })).toHaveValueText(
+      'Notch',
+    );
   });
 
   test('controlled open lists coexist, and Escape closes only the one with focus', async () => {
