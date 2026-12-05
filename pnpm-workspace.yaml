@@ -6,16 +6,16 @@ catalog:
   '@changesets/cli': ^3.0.3
   # The Chromium Playwright drives is the one this version installs.
   '@playwright/test': 1.65.1
-  '@soundor/config': ^0.22.0
-  '@soundor/environment': ^0.22.0
-  '@soundor/icons': ^0.3.0
-  '@soundor/react': ^0.22.0
-  '@soundor/testing-library': ^0.22.0
-  '@soundor/vitest': ^0.22.0
-  '@soundor/vitest-e2e': ^0.22.0
-  '@soundor/vst3-host': ^0.3.0
-  '@soundor/vst3-runtime': ^0.3.1
-  '@soundor/web-runtime': ^0.19.1
+  '@soundor/config': 0.23.0
+  '@soundor/environment': 0.23.0
+  '@soundor/icons': 0.5.0
+  '@soundor/react': 0.23.0
+  '@soundor/testing-library': 0.23.0
+  '@soundor/vitest': 0.23.0
+  '@soundor/vitest-e2e': 0.23.0
+  '@soundor/vst3-host': 0.3.3
+  '@soundor/vst3-runtime': 0.4.0
+  '@soundor/web-runtime': 0.20.0
   '@tailwindcss/vite': ^4.3.5
   '@tanstack/react-router': 1.170.46
   '@tanstack/react-start': 1.169.7
@@ -32,7 +32,7 @@ catalog:
   oxfmt: ^0.80.0
   oxlint: ^1.95.0
   react: ^19.3.1
-  soundor: ^0.22.0
+  soundor: 0.23.0
   react-dom: ^19.3.1
   shiki: ^4.6.0
   tailwindcss: ^4.3.5
@@ -42,43 +42,39 @@ catalog:
   typescript-6: npm:typescript@^6.0.3
   vite: ^8.4.0
   vitest: ^5.1.2
-  vitest-environment-soundor: ^0.22.0
+  vitest-environment-soundor: 0.23.0
 
 catalogMode: strict
 engineStrict: true
 minimumReleaseAge: 2880
-# The Soundor 0.22 release is the compatibility target for components,
+# The Soundor 0.23 release is the compatibility target for components,
 # with the web and VST3 runtimes and host released beside it.
 minimumReleaseAgeExclude:
-  - '@soundor/config@0.22.0'
-  - '@soundor/core@0.22.0'
-  - '@soundor/devtools-client@0.22.0'
-  - '@soundor/devtools-protocol@0.22.0'
-  - '@soundor/devtools-server@0.22.0'
-  - '@soundor/driver@0.22.0'
-  - '@soundor/engine@0.13.1'
-  - '@soundor/environment@0.22.0'
-  - '@soundor/expression@0.22.0'
-  - '@soundor/icons@0.3.0'
-  - '@soundor/react@0.22.0'
-  - '@soundor/runtime-sdk@0.22.0'
-  - '@soundor/test-runtime@0.22.0'
-  - '@soundor/testing-library@0.22.0'
-  - '@soundor/vitest@0.22.0'
-  - '@soundor/vitest-e2e@0.22.0'
-  - '@soundor/vst3-host@0.3.0'
-  - '@soundor/vst3-host-darwin-universal@0.3.0'
-  - '@soundor/vst3-host-linux-x64-gnu@0.3.0'
-  - '@soundor/vst3-host-win32-x64@0.3.0'
-  - '@soundor/vst3-runtime@0.3.1'
-  - '@soundor/web-runtime@0.19.1'
-  - 'soundor@0.22.0'
-  - 'vitest-environment-soundor@0.22.0'
+  - '@soundor/config@0.23.0'
+  - '@soundor/core@0.23.0'
+  - '@soundor/devtools-client@0.23.0'
+  - '@soundor/devtools-protocol@0.23.0'
+  - '@soundor/devtools-server@0.23.0'
+  - '@soundor/driver@0.23.0'
+  - '@soundor/engine@0.14.0'
+  - '@soundor/environment@0.23.0'
+  - '@soundor/expression@0.23.0'
+  - '@soundor/icons@0.5.0'
+  - '@soundor/react@0.23.0'
+  - '@soundor/runtime-sdk@0.23.0'
+  - '@soundor/test-runtime@0.23.0'
+  - '@soundor/testing-library@0.23.0'
+  - '@soundor/vitest@0.23.0'
+  - '@soundor/vitest-e2e@0.23.0'
+  - '@soundor/vst3-host@0.3.3'
+  - '@soundor/vst3-host-darwin-universal@0.3.3'
+  - '@soundor/vst3-host-linux-x64-gnu@0.3.3'
+  - '@soundor/vst3-host-win32-x64@0.3.3'
+  - '@soundor/vst3-runtime@0.4.0'
+  - '@soundor/web-runtime@0.20.0'
+  - 'soundor@0.23.0'
+  - 'vitest-environment-soundor@0.23.0'
 autoInstallPeers: false
 strictPeerDependencies: true
-# The demos use these icons until a release declares the 0.22 peer.
-peerDependencyRules:
-  allowedVersions:
-    '@soundor/icons@0.3.0>@soundor/react': '0.22.0'
 allowBuilds:
   esbuild: false
