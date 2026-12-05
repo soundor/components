@@ -47,7 +47,7 @@ npm (Yarn and bun are not supported):
 pnpm add @soundor/components
 ```
 
-It needs Soundor 0.22, `@soundor/react` 0.22, and React 19.3. Build with the
+It needs Soundor 0.23, `@soundor/react` 0.23, and React 19.3. Build with the
 Soundor CLI, which resolves the runtime imports and packages the bundled
 fonts.
 
