@@ -3,9 +3,9 @@ packages:
   - packages/*
 
 catalog:
-  '@changesets/cli': ^3.0.3
+  '@changesets/cli': ^3.1.0
   # The Chromium Playwright drives is the one this version installs.
-  '@playwright/test': 1.65.1
+  '@playwright/test': 1.65.2
   '@soundor/config': 0.23.0
   '@soundor/environment': 0.23.0
   '@soundor/icons': 0.5.0
@@ -18,29 +18,29 @@ catalog:
   '@soundor/web-runtime': 0.20.0
   '@tailwindcss/vite': ^4.3.5
   '@tanstack/react-router': 1.170.46
-  '@tanstack/react-start': 1.169.7
+  '@tanstack/react-start': 1.170.0
   '@types/mdx': ^2.0.13
   '@types/node': ^24.19.4
   '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
-  '@vitejs/plugin-react': ^6.2.1
+  '@vitejs/plugin-react': ^6.3.1
   fumadocs-core: ^16.17.7
-  fumadocs-mdx: ^15.6.4
-  fumadocs-typescript: ^5.5.2
+  fumadocs-mdx: ^15.6.6
+  fumadocs-typescript: ^5.6.5
   fumadocs-ui: npm:@fumadocs/base-ui@^16.17.7
-  lucide-react: ^1.82.0
-  oxfmt: ^0.80.0
-  oxlint: ^1.95.0
+  lucide-react: ^1.88.0
+  oxfmt: ^0.81.0
+  oxlint: ^1.96.0
   react: ^19.3.1
   soundor: 0.23.0
   react-dom: ^19.3.1
   shiki: ^4.6.0
   tailwindcss: ^4.3.5
-  tsdown: ^0.23.7
+  tsdown: ^0.23.8
   turbo: ^2.11.13
   typescript: ^7.0.2
   typescript-6: npm:typescript@^6.0.3
-  vite: ^8.4.0
+  vite: ^8.4.1
   vitest: ^5.1.2
   vitest-environment-soundor: 0.23.0
 
