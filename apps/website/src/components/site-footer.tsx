@@ -49,12 +49,12 @@ export function SiteFooter() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p>Controls and displays for Soundor audio plug-ins.</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link className={link} to="/docs/$" params={{ _splat: '' }}>
+            <Link className={link} to="/docs/$/" params={{ _splat: '' }}>
               Docs
             </Link>
             <Link
               className={link}
-              to="/docs/$"
+              to="/docs/$/"
               params={{ _splat: 'changelog' }}
             >
               Changelog
