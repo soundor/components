@@ -10,13 +10,14 @@ import DefaultSearchDialog, {
 import { RootProvider } from 'fumadocs-ui/provider/tanstack';
 
 import { Analytics } from '../components/analytics';
+import { pageUrl } from '../page-url';
 
 import styles from '../styles.css?url';
 
 const base = import.meta.env.BASE_URL;
 
 export const Route = createRootRoute({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
@@ -32,6 +33,14 @@ export const Route = createRootRoute({
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
+      ...matches
+        .slice(1)
+        .slice(-1)
+        .flatMap((page) =>
+          page.status === 'success'
+            ? [{ rel: 'canonical', href: pageUrl(page.pathname) }]
+            : [],
+        ),
       { rel: 'sitemap', type: 'application/xml', href: `${base}sitemap.xml` },
       { rel: 'stylesheet', href: styles },
       { rel: 'icon', href: `${base}icon.svg`, type: 'image/svg+xml' },

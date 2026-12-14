@@ -148,7 +148,7 @@ function Home() {
                   variant: 'primary',
                   className: 'gap-1.5 px-4 py-2.5',
                 })}
-                to="/docs/$"
+                to="/docs/$/"
                 params={{ _splat: '' }}
               >
                 Get started
@@ -159,7 +159,7 @@ function Home() {
                   variant: 'outline',
                   className: 'px-4 py-2.5',
                 })}
-                to="/docs/$"
+                to="/docs/$/"
                 params={{ _splat: 'components/button' }}
               >
                 Browse components
@@ -245,7 +245,7 @@ function Home() {
                     <h3>Install</h3>
                     <p>
                       Add the package to a{' '}
-                      <a href="https://soundor.dev/docs">Soundor project</a>.
+                      <a href="https://soundor.dev/docs/">Soundor project</a>.
                     </p>
                   </Step>
                   <Step>
@@ -289,7 +289,7 @@ function Home() {
                 variant: 'primary',
                 className: 'mt-6 gap-1.5 px-4 py-2.5',
               })}
-              to="/docs/$"
+              to="/docs/$/"
               params={{ _splat: '' }}
             >
               Read the docs
