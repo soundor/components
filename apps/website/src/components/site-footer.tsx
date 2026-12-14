@@ -68,6 +68,9 @@ export function SiteFooter() {
             <a className={link} href="https://soundor.dev/">
               Soundor
             </a>
+            <a className={link} href="https://blog.soundor.dev/">
+              Blog
+            </a>
           </nav>
         </div>
         <div className="border-t pt-6">
