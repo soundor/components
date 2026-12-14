@@ -30,10 +30,10 @@ function Legal() {
         .
       </p>
       <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
-        <a className={link} href="https://soundor.dev/privacy">
+        <a className={link} href="https://soundor.dev/privacy/">
           Privacy
         </a>
-        <a className={link} href="https://soundor.dev/brand">
+        <a className={link} href="https://soundor.dev/brand/">
           Brand
         </a>
       </nav>

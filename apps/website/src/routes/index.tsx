@@ -245,7 +245,7 @@ function Home() {
                     <h3>Install</h3>
                     <p>
                       Add the package to a{' '}
-                      <a href="https://soundor.dev/docs">Soundor project</a>.
+                      <a href="https://soundor.dev/docs/">Soundor project</a>.
                     </p>
                   </Step>
                   <Step>
