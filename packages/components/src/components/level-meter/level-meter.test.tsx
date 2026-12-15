@@ -1,11 +1,20 @@
-import { render, screen, userEvent } from '@soundor/testing-library/react';
+import {
+  act,
+  advanceTime,
+  render,
+  screen,
+  userEvent,
+} from '@soundor/testing-library/react';
+import { Profiler } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { LevelMeter } from '../../index';
+import { LevelMeter, type LevelMeterLevels } from '../../index';
+import { defaultTheme } from '../../theme';
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 test('meter exposes dB and latches its clip status until pressed', async () => {
@@ -96,4 +105,96 @@ test('formats the clip-reset name on an unnamed mono meter', async () => {
   expect(
     screen.getByRole('togglebutton', { name: 'Reset output clip' }),
   ).toBeDefined();
+});
+
+function levelSource(initial: LevelMeterLevels) {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    publish(next: LevelMeterLevels) {
+      current = next;
+      for (const listener of listeners) listener();
+    },
+    listeners,
+  };
+}
+
+/** How far up its track a channel's green segment reaches, in pixels. */
+function greenHeight(name: string) {
+  const track = screen.getByRole('progressbar', { name });
+  const green = track.children.find(
+    (bar) =>
+      bar.style.backgroundColor === defaultTheme.color.displayPositive &&
+      bar.style.display !== 'none',
+  );
+  return Number(green?.style.height ?? 0);
+}
+
+test('a live source draws its levels and tells them, with no React render', async () => {
+  const source = levelSource([-60, -60]);
+  const renders = vi.fn();
+  await render(
+    <Profiler id="meter" onRender={renders}>
+      <LevelMeter
+        label="Output"
+        source={source}
+        channelLabels={['left', 'right']}
+        fallRate={0}
+        length={120}
+      />
+    </Profiler>,
+  );
+  const left = screen.getByRole('progressbar', { name: 'Output, left' });
+  expect(left.accessibility.value?.text).toBe('−60.0 dB');
+  renders.mockClear();
+  source.publish([-24, -12]);
+  await advanceTime(20);
+  expect(renders).not.toHaveBeenCalled();
+  expect(left.accessibility.value?.text).toBe('−24.0 dB');
+  expect(
+    screen.getByRole('progressbar', { name: 'Output, right' }).accessibility
+      .value?.now,
+  ).toBe(-12);
+  // −24 dB is 36 of the 66 dB above −60: 36 / 66 of 120 px, and a pixel past the end.
+  expect(greenHeight('Output, left')).toBe(Math.round((36 / 66) * 120) + 1);
+});
+
+test('a live source latches the clip, which a press clears', async () => {
+  const source = levelSource(-12);
+  await render(<LevelMeter label="Output" source={source} />);
+  const clip = screen.getByRole('togglebutton', { name: 'Output clip' });
+  expect(clip.accessibility.state?.checked).toBe(false);
+  await act(() => source.publish(2));
+  await act(() => source.publish(-20));
+  expect(clip).toBeChecked();
+  await userEvent.setup().click(clip);
+  expect(clip.accessibility.state?.checked).toBe(false);
+});
+
+test('a live source sets the channels, and a change in their number renders', async () => {
+  const source = levelSource(-12);
+  await render(<LevelMeter label="Output" source={source} />);
+  expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+  await act(() => source.publish([-12, -18]));
+  expect(
+    screen.getByRole('progressbar', { name: 'Output, channel 2' }).accessibility
+      .value?.text,
+  ).toBe('−18.0 dB');
+});
+
+test('a meter takes a value or a source, not both', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const both = { value: -6, source: levelSource(-6) };
+  await expect(
+    render(
+      <LevelMeter label="Output" {...(both as unknown as { value: number })} />,
+    ),
+  ).rejects.toThrow('LevelMeter takes a value or a source, not both.');
 });

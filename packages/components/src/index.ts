@@ -77,7 +77,13 @@ export {
   type TextFieldIconState,
   type TextFieldProps,
 } from './components/text-field';
-export { LevelMeter, type LevelMeterProps } from './components/level-meter';
+export {
+  LevelMeter,
+  type LevelMeterData,
+  type LevelMeterLevels,
+  type LevelMeterOptions,
+  type LevelMeterProps,
+} from './components/level-meter';
 export {
   FrequencyKeyboard,
   type FrequencyKeyboardProps,
