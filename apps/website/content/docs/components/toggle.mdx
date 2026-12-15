@@ -7,6 +7,35 @@ Use `Toggle` for on/off state. Bind it to a boolean parameter or control it with
 
 <Demo name="toggle" height={150} />
 
+## Icons
+
+Give a Toggle an `icon`: a React node, or a function of its state that draws one, as a `Menu.Item`'s icon does. The function receives the label's `color` and whether the toggle is `on`, `mixed`, `hovered`, `pressed` and `disabled`, so a glyph can follow the label or change while on.
+
+```tsx
+import { Headphones } from '@soundor/icons/lucide';
+
+<Toggle
+  label="Solo band"
+  iconOnly
+  value={solo}
+  onChange={setSolo}
+  onColor={theme.color.displayWarning}
+  icon={({ color }) => <Headphones size={14} color={color} />}
+/>;
+```
+
+| Variant  | `icon`                         | `iconOnly` |
+| -------- | ------------------------------ | ---------- |
+| `button` | In place of the indicator dot. | Yes        |
+| `chip`   | Before the label.              | Yes        |
+| `switch` | No: the track shows the state. | No         |
+
+`iconOnly` shows the icon alone, in a square as wide as the size's height. The `label` is not shown, but it stays the accessible name, so keep it. A Toggle with no icon is unchanged: the button keeps its indicator and its minimum width.
+
+`onColor` colours the on state with any colour: the label and the icon while on, and, for a button, its edge over the selected surface in place of the accent's fill, which an icon in the accent's colour would disappear into. Without it, `color` decides as before.
+
+<Demo name="toggle-icon" height={110} />
+
 ## Keyboard and accessibility
 
 A Toggle is a tab stop, and `Enter` or `Space` switches it. It is announced as a switch or a toggle button, depending on `variant`, with its on or off state. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
@@ -18,4 +47,13 @@ See [Mixed values](/docs/components#mixed-values) for editing multiple items.
 <auto-type-table
   path="packages/components/src/components/toggle/toggle.tsx"
   name="ToggleProps"
+/>
+
+### Icon state
+
+What an `icon` function receives.
+
+<auto-type-table
+  path="packages/components/src/components/toggle/toggle.tsx"
+  name="ToggleIconState"
 />

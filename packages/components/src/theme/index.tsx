@@ -31,7 +31,7 @@ type Override<T> = T extends object ? { [K in keyof T]?: Override<T[K]> } : T;
 
 export interface ComponentSlots {
   Button: 'root' | 'label';
-  Toggle: 'root' | 'label' | 'indicator' | 'track' | 'mixed';
+  Toggle: 'root' | 'label' | 'indicator' | 'track' | 'mixed' | 'icon';
   SegmentedControl: 'root' | 'segment' | 'label';
   Select:
     | 'root'
