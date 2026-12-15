@@ -23,6 +23,28 @@ The caller owns `selectedIds`. Use stable IDs, give each item a label, and set
 list has one Tab stop: the last-focused enabled option, otherwise the first
 enabled selected option, or the first enabled option if none is selected.
 
+## Sections
+
+Give items a `section` to show them under a heading: a factory and a user bank of presets, or the effects of each kind. A section is a run of consecutive items with the same `section`; keep its items together, as a list with a section split in two throws. Items with no `section` stand outside any heading.
+
+<Demo name="selectable-list-sections" height={260} />
+
+```tsx
+<SelectableList
+  accessibilityLabel="Presets"
+  items={[
+    { id: 'init', label: 'Init' },
+    { id: 'hall', label: 'Concert Hall', section: 'Factory' },
+    { id: 'plate', label: 'Vocal Plate', section: 'Factory' },
+    { id: 'mine', label: 'My Hall', section: 'User' },
+  ]}
+  selectedIds={selectedIds}
+  onSelectionChange={setSelectedIds}
+/>
+```
+
+A heading is not an option. A screen reader hears each section as a group of the listbox named by its heading, and the heading is not read again as text. Arrow keys, Home, End and ranges pass over headings, and a press on one selects nothing: selection works on the items in list order, as without sections. Style headings and their groups with the `heading` and `section` slots.
+
 ## Selection modes
 
 - `single` (default): activation selects only that option.
@@ -54,7 +76,7 @@ from the first enabled selected item, or the clicked item if none is selected.
 By default, each label is vertically centered in its item.
 `renderItem(item, state)` replaces the visual content of an item. Keep it
 non-interactive; the list supplies the option's role, label and selected state.
-Style the `root`, `item` and `label` slots with `theme.components.SelectableList`,
+Style the `root`, `item`, `label`, `section` and `heading` slots with `theme.components.SelectableList`,
 `style`, or `styles`.
 
 ## Headless selection
@@ -68,11 +90,11 @@ Use [useSelection](/docs/headless/use-selection) directly when you need a custom
   name="SelectableListProps"
 />
 
-### SelectionItem
+### SelectableListItem
 
 <auto-type-table
-  path="packages/components/src/internal/selection.ts"
-  name="SelectionItem"
+  path="packages/components/src/components/selectable-list/index.tsx"
+  name="SelectableListItem"
 />
 
 ### SelectableListItemState
