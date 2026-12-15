@@ -26,6 +26,15 @@ A series' `source` is read when the plot draws. A notification requests a canvas
 
 Set `extend` to carry a series' first and last values horizontally to the plot edges, even when [marker spacing](/docs/components/plot/editing#handles-at-the-ends-of-an-axis) insets the mapped data. This suits an EQ response. Leave it off for data that does not continue past its ends, such as a transfer curve or envelope.
 
+## Fill opacity
+
+`Plot.Area` fills at a tenth of its series' `opacity`, and `Plot.Band` at a quarter. Set `fillOpacity` to change that fraction: `opacity` still scales the whole series. An area's line along its top follows `strokeWidth`, and a `strokeWidth` of 0 draws the fill alone, for a spectrum drawn as a soft shape.
+
+```tsx
+<Plot.Area source={spectrum} fillOpacity={0.35} strokeWidth={0} />
+<Plot.Band lower={lows} upper={highs} fillOpacity={0.5} />
+```
+
 ## Props
 
 ### Plot.Line and Plot.Steps

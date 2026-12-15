@@ -180,6 +180,11 @@ export type PlotStepsProps = PlotLineProps;
 export type PlotAreaProps = PlotLineProps & {
   /** Where the fill goes down to: the bottom of the y domain by default. */
   baseline?: number;
+  /**
+   * The fill's opacity, as a fraction of `opacity`: 0.1 by default. A
+   * `strokeWidth` of 0 draws the fill with no line along its top.
+   */
+  fillOpacity?: number;
 };
 export type PlotBarsProps = SeriesStyle &
   PlotSeriesSamples & {
@@ -193,8 +198,10 @@ export type PlotPointsProps = SeriesStyle &
   };
 
 /** A band's edges, or a live `source` of them. One of the two. */
-export type PlotBandProps = SeriesStyle &
-  (
+export type PlotBandProps = SeriesStyle & {
+  /** The fill's opacity, as a fraction of `opacity`: 0.25 by default. */
+  fillOpacity?: number;
+} & (
     | {
         lower: readonly Point[];
         upper: readonly Point[];
@@ -273,6 +280,7 @@ function useSeries(
     Stroke & {
       baseline?: number;
       radius?: number;
+      fillOpacity?: number;
       points?: readonly Point[];
       values?: ArrayLike<number>;
       lower?: readonly Point[];
@@ -296,7 +304,7 @@ function useSeries(
     extent: null,
   }));
   const { label, color, opacity, hideInReadout } = props;
-  const { strokeWidth, dash, extend, baseline, radius } = props;
+  const { strokeWidth, dash, extend, baseline, radius, fillOpacity } = props;
   // Every render: what it draws now, for the next frame.
   useLayoutEffect(() => {
     controller.updateSeries(layer, {
@@ -311,6 +319,7 @@ function useSeries(
         extend,
         baseline,
         radius,
+        fillOpacity,
       },
       data: source ? () => liveData(source) : () => data ?? undefined,
       extent,
