@@ -13,6 +13,15 @@ import {
   type StyleProps,
 } from '../../theme';
 
+function isControlColor(color: string): color is ControlColor {
+  return (
+    color === 'neutral' ||
+    color === 'lime' ||
+    color === 'lavender' ||
+    color === 'coral'
+  );
+}
+
 function point(c: number, radius: number, angle: number) {
   return { x: c + radius * Math.cos(angle), y: c + radius * Math.sin(angle) };
 }
@@ -28,7 +37,11 @@ function arc(c: number, radius: number, from: number, to: number) {
 export interface KnobProps
   extends MixedRangeProps, HostProps, StyleProps<'Knob'> {
   size?: ControlSize;
-  color?: ControlColor;
+  /**
+   * The value arc's and pointer's colour: one of the theme's accents, or any
+   * colour, as a Plot series takes. `neutral` by default.
+   */
+  color?: ControlColor | (string & {});
   showLabel?: boolean;
   showValue?: boolean;
   sweep?: number;
@@ -68,7 +81,9 @@ export function Knob({
   const a = point(middle, (d * 17) / 84, angle);
   const b = point(middle, (d * 23) / 84, angle);
   const stroke = theme.size.arcWidth * (size === 'sm' ? 5 / 6 : 1);
-  const accent = accents(theme, color);
+  const accent = isControlColor(color)
+    ? accents(theme, color)
+    : { fill: color, mark: color };
   return (
     <View
       style={slot('root', {

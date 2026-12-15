@@ -34,6 +34,14 @@ const [feedback, setFeedback] = useState(0.4);
 />;
 ```
 
+### Colour
+
+`color` sets the value arc and pointer: one of the theme's accents (`neutral`, the default, `lime`, `lavender` or `coral`), or any colour string, as a Plot series takes, so a knob can match the band or voice it edits.
+
+```tsx
+<Knob parameter={parameters.gain} color="#ff7a59" />
+```
+
 ## Keyboard and accessibility
 
 A read-only parameter's value can be focused and read without being edited. A `ContextMenu` can still offer Copy. A `disabled` knob cannot take focus.
