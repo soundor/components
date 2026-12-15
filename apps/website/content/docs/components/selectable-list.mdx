@@ -76,8 +76,57 @@ from the first enabled selected item, or the clicked item if none is selected.
 By default, each label is vertically centered in its item.
 `renderItem(item, state)` replaces the visual content of an item. Keep it
 non-interactive; the list supplies the option's role, label and selected state.
-Style the `root`, `item`, `label`, `section` and `heading` slots with `theme.components.SelectableList`,
+A button or toggle drawn inside an item is a Tab stop of its own, is not
+perceived by a screen reader (an option is read as a whole), and its press
+selects the item too: use `itemActions` instead.
+Style the `root`, `item`, `label`, `section`, `heading`, `actions` and `action` slots with `theme.components.SelectableList`,
 `style`, or `styles`.
+
+## Row actions and menus
+
+`itemActions` gives each item secondary actions, such as a favourite star and a "More" button, and `itemMenu` its context menu. The list stays one Tab stop and a listbox of options: the [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) does not allow controls inside an option, so an action is offered the way native lists offer row actions, as an action of the option and an item of its menu.
+
+<Demo name="selectable-list-actions" height={170} />
+
+```tsx
+import { Ellipsis, Star } from '@soundor/icons/lucide';
+
+<SelectableList
+  accessibilityLabel="Presets"
+  items={presets}
+  selectedIds={selectedIds}
+  onSelectionChange={setSelectedIds}
+  itemActions={(item) => [
+    {
+      label: 'Favourite',
+      checked: item.favourite,
+      icon: ({ color }) => <Star size={12} color={color} />,
+      onPress: () => toggleFavourite(item.id),
+    },
+    {
+      label: 'More',
+      icon: ({ color }) => <Ellipsis size={12} color={color} />,
+      opensMenu: true,
+    },
+  ]}
+  itemMenu={(item) => (
+    <>
+      <Menu.Item onPress={() => rename(item.id)}>Rename</Menu.Item>
+      <Menu.Item onPress={() => remove(item.id)}>Delete</Menu.Item>
+    </>
+  )}
+/>;
+```
+
+| Who           | Reaches an action by                                                                                        |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Pointer       | Its icon button at the end of the row. A press runs it and does not select the row.                         |
+| Keyboard      | Shift+F10 or the context menu key on the focused option: the menu lists the actions first, then `itemMenu`. |
+| Screen reader | The option's actions, after its own (where the platform offers custom actions), and its "Show menu".        |
+
+An action button never takes focus and is not an element of its own. An action with `opensMenu` (a "More" button) opens the item's menu beside the button in place of running something, so it needs `itemMenu` and is not listed again in the menu. A secondary press or a long touch on the row opens the same menu at the pointer. A `checked` action is ticked in the menu; its icon function receives `checked` and a `color` that turns positive while it is on. On the web, a menu item's tick is not yet told to a screen reader, so name a toggle by what it does, such as "Add to favourites", when that matters.
+
+Style the buttons with the `actions` and `action` slots.
 
 ## Headless selection
 
@@ -95,6 +144,22 @@ Use [useSelection](/docs/headless/use-selection) directly when you need a custom
 <auto-type-table
   path="packages/components/src/components/selectable-list/index.tsx"
   name="SelectableListItem"
+/>
+
+### SelectableListItemAction
+
+<auto-type-table
+  path="packages/components/src/components/selectable-list/index.tsx"
+  name="SelectableListItemAction"
+/>
+
+### SelectableListActionState
+
+What an action's `icon` function receives:
+
+<auto-type-table
+  path="packages/components/src/components/selectable-list/index.tsx"
+  name="SelectableListActionState"
 />
 
 ### SelectableListItemState

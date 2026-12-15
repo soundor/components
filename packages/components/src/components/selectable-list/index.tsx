@@ -1,12 +1,16 @@
 import { Pressable, Text, View } from '@soundor/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { AccessibilityActionEvent } from 'soundor:ui';
 
+import { requestContextMenu } from '../../internal/menu/context-menu-trigger';
 import {
   useSelection,
   type SelectionItem,
   type SelectionOptions,
 } from '../../internal/selection';
 import { ring, textStyle, useComponent, type StyleProps } from '../../theme';
+import { ContextMenu } from '../context-menu';
+import { Menu } from '../menu';
 
 export interface SelectableListItemState {
   selected: boolean;
@@ -24,6 +28,49 @@ export interface SelectableListItem<T extends string> extends SelectionItem<T> {
   section?: string;
 }
 
+/** What an item action's `icon` function is given. */
+export interface SelectableListActionState {
+  /** The colour for the icon: secondary text, or positive while checked. */
+  color: string;
+  /** The action's own `checked`. */
+  checked: boolean;
+  /** The pointer is over the action's button. */
+  hovered: boolean;
+  pressed: boolean;
+  /** The item is selected. */
+  selected: boolean;
+}
+
+/**
+ * A secondary action of an item, such as a favourite star or a "More"
+ * button: an icon button at the end of its row for the pointer, and for the
+ * keyboard and assistive technology an action of the option and an item of
+ * its menu. It is never focused itself: the list keeps one Tab stop.
+ */
+export type SelectableListItemAction = {
+  /** What it does: the action's and its menu item's name. */
+  label: string;
+  /** The button's icon, or a function of its state that draws one. */
+  icon: ReactNode | ((state: SelectableListActionState) => ReactNode);
+  /** On, for an action that toggles, such as a favourite: ticked in the menu. */
+  checked?: boolean;
+} & (
+  | {
+      /** Runs the action. It does not select the item. */
+      onPress: () => void;
+      opensMenu?: never;
+    }
+  | {
+      /**
+       * Opens the item's menu beside the button, in place of `onPress`: a
+       * "More" button. The menu is reached from the keyboard with Shift+F10
+       * or the context menu key, so this action is not offered again.
+       */
+      opensMenu: true;
+      onPress?: never;
+    }
+);
+
 export interface SelectableListProps<T extends string>
   extends SelectionOptions<T>, StyleProps<'SelectableList'> {
   /** The choices, in order; with `section`, under headings. */
@@ -33,12 +80,29 @@ export interface SelectableListProps<T extends string>
     item: SelectableListItem<T>,
     state: SelectableListItemState,
   ) => ReactNode;
+  /**
+   * An item's secondary actions, drawn at the end of its row. Each is also
+   * an accessibility action of the option and an item at the top of its
+   * menu, so the keyboard reaches it with Shift+F10 or the context menu key.
+   */
+  itemActions?: (
+    item: SelectableListItem<T>,
+  ) => readonly SelectableListItemAction[];
+  /**
+   * An item's context menu: `Menu.Item`s, `Menu.Divider`s and `Menu.Label`s,
+   * after its actions. It opens with a secondary press or long touch on the
+   * row, Shift+F10 or the context menu key on the focused option, and a
+   * screen reader's "Show menu".
+   */
+  itemMenu?: (item: SelectableListItem<T>) => ReactNode;
 }
 
 /** A controlled selection of named items in a row or column. */
 export function SelectableList<T extends string>({
   accessibilityLabel,
   renderItem,
+  itemActions,
+  itemMenu,
   style,
   styles,
   ...options
@@ -49,10 +113,36 @@ export function SelectableList<T extends string>({
   const option = (item: SelectableListItem<T>) => {
     const selected = selectedIds.includes(item.id);
     const disabled = Boolean(item.disabled);
-    return (
+    const actions = itemActions?.(item) ?? [];
+    const menu = itemMenu?.(item);
+    if (actions.some((action) => action.opensMenu) && menu == null)
+      throw new Error(
+        'SelectableList: an action that opensMenu needs an itemMenu for the item.',
+      );
+    // The actions a press runs, offered to assistive technology by label.
+    const offered = actions.flatMap((action, index) =>
+      action.onPress ? [{ name: `itemAction${index}`, action }] : [],
+    );
+    const row = (
       <Pressable
         key={item.id}
         ref={(node) => selection.attach(item.id, node)}
+        accessibilityActions={
+          offered.length > 0
+            ? offered.map(({ name, action }) => ({
+                name,
+                label: action.label,
+              }))
+            : undefined
+        }
+        onAccessibilityAction={
+          offered.length > 0
+            ? (event: AccessibilityActionEvent) =>
+                offered
+                  .find(({ name }) => name === event.actionName)
+                  ?.action.onPress?.()
+            : undefined
+        }
         accessibilityRole="option"
         accessibilityLabel={item.label}
         accessibilityState={{ selected, disabled }}
@@ -80,8 +170,8 @@ export function SelectableList<T extends string>({
           })
         }
       >
-        {({ focusVisible, hovered }) =>
-          renderItem ? (
+        {({ focusVisible, hovered }) => {
+          const content = renderItem ? (
             renderItem(item, {
               selected,
               disabled,
@@ -99,9 +189,56 @@ export function SelectableList<T extends string>({
             >
               {item.label}
             </Text>
-          )
-        }
+          );
+          if (actions.length === 0) return content;
+          return (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.spaceSm,
+              }}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>{content}</View>
+              <View
+                style={slot('actions', {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.spaceXs,
+                })}
+              >
+                {actions.map((action, index) => (
+                  <ItemActionButton
+                    key={index}
+                    action={action}
+                    selected={selected}
+                    disabled={disabled}
+                  />
+                ))}
+              </View>
+            </View>
+          );
+        }}
       </Pressable>
+    );
+    if (actions.length === 0 && menu == null) return row;
+    return (
+      <ContextMenu key={item.id} disabled={disabled}>
+        <ContextMenu.Trigger>{row}</ContextMenu.Trigger>
+        <ContextMenu.Content>
+          {offered.map(({ name, action }) => (
+            <Menu.Item
+              key={name}
+              checked={action.checked}
+              onPress={action.onPress}
+            >
+              {action.label}
+            </Menu.Item>
+          ))}
+          {offered.length > 0 && menu != null && <Menu.Divider />}
+          {menu}
+        </ContextMenu.Content>
+      </ContextMenu>
     );
   };
   return (
@@ -172,4 +309,68 @@ function sections<T extends string>(items: readonly SelectableListItem<T>[]) {
     runs.push({ section: item.section, items: [item] });
   }
   return runs;
+}
+
+/**
+ * An item action's button: for the pointer only, so not a Pressable, which
+ * would take focus. It is not an element of its own to assistive technology
+ * either; the option offers its action instead. A click runs it without
+ * selecting the item.
+ */
+function ItemActionButton({
+  action,
+  selected,
+  disabled,
+}: {
+  action: SelectableListItemAction;
+  selected: boolean;
+  disabled: boolean;
+}) {
+  const { theme, slot } = useComponent('SelectableList', {});
+  const checked = action.checked ?? false;
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  // On as a chip Toggle is.
+  const color = checked ? theme.color.positive : theme.color.textSecondary;
+  return (
+    <View
+      accessible={false}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => {
+        setHovered(false);
+        setPressed(false);
+      }}
+      onPointerDown={() => setPressed(!disabled)}
+      onPointerUp={() => setPressed(false)}
+      onClick={(event) => {
+        // The row's own press would select it.
+        event.stopPropagation();
+        if (disabled) return;
+        if (action.opensMenu) {
+          if (event.currentTarget) requestContextMenu(event.currentTarget);
+        } else action.onPress();
+      }}
+      style={slot('action', {
+        width: 20,
+        height: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: theme.radius.radiusSm,
+        backgroundColor:
+          hovered && !disabled ? theme.color.surfaceInset : undefined,
+        opacity: pressed ? theme.opacity.opacityPressed : 1,
+        cursor: disabled ? 'default' : 'pointer',
+      })}
+    >
+      {typeof action.icon === 'function'
+        ? action.icon({
+            color,
+            checked,
+            hovered,
+            pressed,
+            selected,
+          })
+        : action.icon}
+    </View>
+  );
 }

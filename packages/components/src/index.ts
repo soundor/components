@@ -19,7 +19,9 @@ export {
 export {
   SelectableList,
   type SelectableListProps,
+  type SelectableListActionState,
   type SelectableListItem,
+  type SelectableListItemAction,
   type SelectableListItemState,
 } from './components/selectable-list';
 export type { SelectionItem, SelectionMode } from './internal/selection';

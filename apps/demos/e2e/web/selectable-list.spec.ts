@@ -56,3 +56,70 @@ test('section headings name groups of options, and the keyboard passes over them
     'true',
   );
 });
+
+test.describe('row actions', () => {
+  test.beforeEach(async ({ page }) => {
+    await openDemo(page, 'selectable-list-actions');
+  });
+
+  test('the actions are not elements of their own: the options are the only stops', async ({
+    page,
+  }) => {
+    const list = page.getByRole('listbox', { name: 'Presets' });
+    await expect(list).toMatchAriaSnapshot(`
+      - listbox "Presets":
+        - option "Concert Hall" [selected]
+        - option "Vocal Plate"
+        - option "Drum Room"
+    `);
+    // Nothing in the list takes focus but its options.
+    const focusable = await list.evaluate((node) =>
+      [...node.querySelectorAll('[tabindex]')].map((element) =>
+        element.getAttribute('role'),
+      ),
+    );
+    expect(focusable).toEqual(['option', 'option', 'option']);
+  });
+
+  test('a press on the star toggles it without selecting the row', async ({
+    page,
+  }) => {
+    const star = (name: string) =>
+      page.getByRole('option', { name }).locator('svg').first().innerHTML();
+    expect(await star('Drum Room')).not.toBe(await star('Vocal Plate'));
+    const room = page.getByRole('option', { name: 'Drum Room' });
+    const box = await room.boundingBox();
+    if (!box) throw new Error('The row is not laid out');
+    // The star, the first of the two buttons at the end of the row.
+    await page.mouse.click(box.x + box.width - 42, box.y + box.height / 2);
+    await expect(room).toHaveAttribute('aria-selected', 'false');
+    await expect(
+      page.getByRole('option', { selected: true }),
+    ).toHaveAccessibleName('Concert Hall');
+    // On: drawn as the favourite Vocal Plate's star is.
+    await expect.poll(() => star('Drum Room')).toBe(await star('Vocal Plate'));
+  });
+
+  test('"More" and Shift+F10 open the row menu', async ({ page }) => {
+    const plate = page.getByRole('option', { name: 'Vocal Plate' });
+    const box = await plate.boundingBox();
+    if (!box) throw new Error('The row is not laid out');
+    await page.mouse.click(box.x + box.width - 18, box.y + box.height / 2);
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+    await expect(page.getByLabel('Last action')).toHaveText(
+      'Rename Vocal Plate',
+    );
+    await expect(plate).toHaveAttribute('aria-selected', 'false');
+
+    await page.getByRole('option', { name: 'Concert Hall' }).click();
+    await page.keyboard.press('ArrowDown');
+    await expect(plate).toBeFocused();
+    await page.keyboard.press('Shift+F10');
+    await expect(page.getByRole('menu')).toBeVisible();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Last action')).toHaveText(
+      'Delete Vocal Plate',
+    );
+  });
+});

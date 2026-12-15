@@ -19,7 +19,8 @@ import {
   useState,
 } from 'react';
 import type { Ref } from 'react';
-import type { AccessibilityAction, PointerEvent, UiNode } from 'soundor:ui';
+import { PointerEvent } from 'soundor:ui';
+import type { AccessibilityAction, UiNode } from 'soundor:ui';
 
 import { useMergedRef, type HostProps } from '../host';
 
@@ -91,4 +92,19 @@ export function useContextMenuTrigger(
         showContextMenuAction,
       ];
   return { ref, accessibilityActions };
+}
+
+/**
+ * Asks for the menu of what holds `node`, beside `node`, with its first item
+ * focused: what Shift+F10 asks for, from a button of the control's own, such
+ * as a list row's "More". The `contextmenu` bubbles to the trigger's node.
+ */
+export function requestContextMenu(node: UiNode) {
+  node.dispatchEvent(
+    new PointerEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      pointerType: '',
+    }),
+  );
 }
