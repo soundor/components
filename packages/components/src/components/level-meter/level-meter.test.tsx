@@ -198,3 +198,139 @@ test('a meter takes a value or a source, not both', async () => {
     ),
   ).rejects.toThrow('LevelMeter takes a value or a source, not both.');
 });
+
+/** Where a channel's peak tick is, as a fraction of its track. */
+function peakAt(name: string) {
+  const track = screen.getByRole('progressbar', { name });
+  const tick = track.children.find(
+    (bar) => bar.style.backgroundColor === defaultTheme.color.displayText,
+  );
+  return tick && parseFloat(String(tick.style.bottom)) / 100;
+}
+
+test('with rms, the bar is the RMS level and the tick the peak', async () => {
+  await render(
+    <LevelMeter
+      label="Output"
+      value={-6}
+      rms={-18}
+      fallRate={0}
+      length={132}
+    />,
+  );
+  const meter = screen.getByRole('progressbar', { name: 'Output' });
+  expect(meter.accessibility.value?.now).toBe(-18);
+  expect(meter.accessibility.value?.text).toBe('−18.0 dB RMS, peak −6.0 dB');
+  // −18 dB is 42 of the 66 dB above −60: 84 of 132 px, the green up to −6.
+  expect(greenHeight('Output')).toBe(85);
+  expect(peakAt('Output')).toBeCloseTo(54 / 66);
+});
+
+test('without rms, the bar and the tick are the value, as before', async () => {
+  await render(
+    <LevelMeter label="Output" value={-18} fallRate={0} length={132} />,
+  );
+  expect(greenHeight('Output')).toBe(85);
+  expect(peakAt('Output')).toBeCloseTo(42 / 66);
+  expect(
+    screen.getByRole('progressbar', { name: 'Output' }).accessibility.value
+      ?.text,
+  ).toBe('−18.0 dB');
+});
+
+test('per-channel rms goes with each channel', async () => {
+  await render(
+    <LevelMeter
+      label="Output"
+      value={[-6, -12]}
+      rms={[-18, -30]}
+      channelLabels={['left', 'right']}
+      fallRate={0}
+    />,
+  );
+  expect(
+    screen.getByRole('progressbar', { name: 'Output, right' }).accessibility
+      .value?.text,
+  ).toBe('−30.0 dB RMS, peak −12.0 dB');
+});
+
+test('a kept clip shows as given, latches nothing, and a press reports its channel', async () => {
+  const onClipReset = vi.fn<(channel: number) => void>();
+  const user = userEvent.setup();
+  const app = await render(
+    <LevelMeter
+      label="Output"
+      value={[-12, -12]}
+      channelLabels={['left', 'right']}
+      clipped={[true, false]}
+      onClipReset={onClipReset}
+    />,
+  );
+  const left = screen.getByRole('togglebutton', { name: 'Output clip, left' });
+  const right = screen.getByRole('togglebutton', {
+    name: 'Output clip, right',
+  });
+  expect(left).toBeChecked();
+  expect(right.accessibility.state?.checked).toBe(false);
+  // Over the clip level: not latched here, the app says.
+  await app.rerender(
+    <LevelMeter
+      label="Output"
+      value={[-12, 3]}
+      channelLabels={['left', 'right']}
+      clipped={[true, false]}
+      onClipReset={onClipReset}
+    />,
+  );
+  expect(right.accessibility.state?.checked).toBe(false);
+  await user.click(left);
+  expect(onClipReset).toHaveBeenCalledExactlyOnceWith(0);
+  // Still lit until the app clears it.
+  expect(left).toBeChecked();
+  await app.rerender(
+    <LevelMeter
+      label="Output"
+      value={[-12, -12]}
+      channelLabels={['left', 'right']}
+      clipped={false}
+      onClipReset={onClipReset}
+    />,
+  );
+  expect(left.accessibility.state?.checked).toBe(false);
+});
+
+test('without clipped, the meter latches as before and still reports a reset', async () => {
+  const onClipReset = vi.fn<(channel: number) => void>();
+  const app = await render(
+    <LevelMeter label="Output" value={-12} onClipReset={onClipReset} />,
+  );
+  await app.rerender(
+    <LevelMeter label="Output" value={2} onClipReset={onClipReset} />,
+  );
+  const clip = screen.getByRole('togglebutton', { name: 'Output clip' });
+  expect(clip).toBeChecked();
+  await userEvent.setup().click(clip);
+  expect(clip.accessibility.state?.checked).toBe(false);
+  expect(onClipReset).toHaveBeenCalledExactlyOnceWith(0);
+});
+
+test('a live meter takes a kept clip too', async () => {
+  const source = levelSource(-12);
+  await render(<LevelMeter label="Output" source={source} clipped />);
+  expect(
+    screen.getByRole('togglebutton', { name: 'Output clip' }),
+  ).toBeChecked();
+});
+
+test('rms goes with a value, not a source', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const both = { source: levelSource(-6), rms: -12 };
+  await expect(
+    render(
+      <LevelMeter
+        label="Output"
+        {...(both as unknown as { source: ReturnType<typeof levelSource> })}
+      />,
+    ),
+  ).rejects.toThrow('LevelMeter takes rms with a value, not a source.');
+});
