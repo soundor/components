@@ -1,6 +1,6 @@
 import { Text, TextInput, View } from '@soundor/react';
-import { useRef, useState } from 'react';
-import type { UiNode } from 'soundor:ui';
+import { useRef, useState, type ReactNode } from 'react';
+import type { KeyboardEvent, UiNode } from 'soundor:ui';
 
 import {
   extraActions,
@@ -39,6 +39,24 @@ export interface TextFieldProps
   size?: ControlSize;
   /** Width in pixels; the text scrolls inside it. */
   width?: number;
+  /**
+   * Decoration before the text, such as a search icon: not focusable, not
+   * pressable (a press on it focuses the field), and not perceived by
+   * assistive technology. Give an icon no `label`.
+   */
+  leading?: ReactNode;
+  /**
+   * Esc empties the field while it has text, calling `onChange` with ''.
+   * In an empty field, Esc goes on to the views around it, to close a
+   * popover, for example. Off by default: Esc is never the field's.
+   */
+  clearOnEscape?: boolean;
+  /**
+   * Keys pressed in the field that it does not use itself, such as
+   * ArrowDown to move into a list of results. Call `preventDefault()` on
+   * one you handle.
+   */
+  onKeyDown?: (event: KeyboardEvent) => void;
 }
 
 export function TextField({
@@ -52,6 +70,9 @@ export function TextField({
   error,
   size = 'md',
   width = 160,
+  leading,
+  clearOnEscape = false,
+  onKeyDown,
   disabled = false,
   ...props
 }: TextFieldProps) {
@@ -106,10 +127,29 @@ export function TextField({
         style={style}
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={() => setHovered(false)}
-        onPointerDown={() => {
-          if (!disabled) input.current?.focus();
+        onPointerDown={(event) => {
+          // A press in the text is the input's own: the caret, a selection.
+          if (disabled || event.target === input.current) return;
+          // Around it, on the padding or a leading icon, it focuses the
+          // input, and not the press's own focus change, which would take
+          // focus back.
+          event.preventDefault();
+          input.current?.focus();
         }}
       >
+        {leading != null && (
+          <View
+            accessible={false}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              marginRight: theme.spacing.spaceSm,
+              pointerEvents: 'none',
+            }}
+          >
+            {leading}
+          </View>
+        )}
         {disabled ? (
           // There is no disabled input: the text is shown, and can be neither
           // focused nor edited.
@@ -147,6 +187,25 @@ export function TextField({
               onChange?.(next);
             }}
             onSubmitEditing={(next) => onSubmit?.(next)}
+            onKeyDown={(event) => {
+              if (
+                clearOnEscape &&
+                event.key === 'Escape' &&
+                own.value !== '' &&
+                !event.shiftKey &&
+                !event.ctrlKey &&
+                !event.altKey &&
+                !event.metaKey
+              ) {
+                // Used here: not passed on, to close what holds the field.
+                event.preventDefault();
+                event.stopPropagation();
+                own.setOwn('');
+                onChange?.('');
+                return;
+              }
+              onKeyDown?.(event);
+            }}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
           />

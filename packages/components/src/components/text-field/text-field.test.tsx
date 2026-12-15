@@ -1,8 +1,11 @@
+import { View } from '@soundor/react';
+import { Svg } from '@soundor/react/svg';
 import { render, screen, userEvent } from '@soundor/testing-library/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent, UiNode } from 'soundor:ui';
 import { expect, test, vi } from 'vitest';
 
-import { TextField } from '../../index';
+import { Button, TextField } from '../../index';
 
 test('TextField edits its own text, reports each change and submits on Enter', async () => {
   const user = userEvent.setup();
@@ -56,4 +59,91 @@ test('TextField says why a value is wrong and cannot be edited while disabled', 
     screen.getByRole('textinput', { name: 'Tag' }).accessibility.hint,
   ).toBe('Use letters only');
   expect(screen.queryByRole('textinput', { name: 'Locked' })).toBeNull();
+});
+
+test('a leading decoration is not perceived and takes no tab stop', async () => {
+  const user = userEvent.setup();
+  await render(
+    <TextField
+      label="Search"
+      leading={<Svg width={12} height={12} viewBox={[0, 0, 12, 12]} />}
+    />,
+  );
+  const input = screen.getByRole('textinput', { name: 'Search' });
+  const decoration = input.parent!.children[0]!;
+  expect(decoration).not.toBe(input);
+  expect(decoration.accessibility.role).toBeFalsy();
+  expect(screen.queryByRole('image', { hidden: true })).toBeNull();
+  // The field is the first tab stop, and the decoration none.
+  await user.tab();
+  expect(input.focused).toBe(true);
+});
+
+test('with clearOnEscape, Esc empties a field with text and keeps it; in an empty field it goes on', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn<(text: string) => void>();
+  const outer = vi.fn<(key: string) => void>();
+  await render(
+    <View onKeyDown={(event: KeyboardEvent) => outer(event.key)}>
+      <TextField
+        label="Search"
+        defaultValue="hall"
+        clearOnEscape
+        onChange={onChange}
+      />
+    </View>,
+  );
+  const input = screen.getByRole('textinput', { name: 'Search' });
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  expect(onChange).toHaveBeenLastCalledWith('');
+  expect(input.value).toBe('');
+  expect(outer).not.toHaveBeenCalledWith('Escape');
+  await user.keyboard('{Escape}');
+  expect(outer).toHaveBeenCalledWith('Escape');
+  expect(onChange).toHaveBeenCalledOnce();
+});
+
+test('without clearOnEscape, Esc leaves the text and goes on', async () => {
+  const user = userEvent.setup();
+  const outer = vi.fn<(key: string) => void>();
+  await render(
+    <View onKeyDown={(event: KeyboardEvent) => outer(event.key)}>
+      <TextField label="Search" defaultValue="hall" />
+    </View>,
+  );
+  const input = screen.getByRole('textinput', { name: 'Search' });
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  expect(input.value).toBe('hall');
+  expect(outer).toHaveBeenCalledWith('Escape');
+});
+
+test('onKeyDown gets the keys the field does not use: ArrowDown can move into a list', async () => {
+  const user = userEvent.setup();
+  function Fixture() {
+    const first = useRef<UiNode>(null);
+    return (
+      <>
+        <TextField
+          label="Search"
+          clearOnEscape
+          defaultValue="ha"
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            first.current?.focus();
+          }}
+        />
+        <Button ref={first}>Hall</Button>
+      </>
+    );
+  }
+  await render(<Fixture />);
+  const input = screen.getByRole('textinput', { name: 'Search' });
+  await user.click(input);
+  await user.keyboard('l');
+  expect(input.focused).toBe(true);
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('button', { name: 'Hall' }).focused).toBe(true);
 });
