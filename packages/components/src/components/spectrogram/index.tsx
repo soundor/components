@@ -1,9 +1,9 @@
-import { Canvas, View } from '@soundor/react';
+import { Canvas, View, type StyleProp } from '@soundor/react';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
 import type { PlotSource } from '../../chart/series';
-import { clamp, type Domain } from '../../internal/scale';
-import { useComponent, type StyleProps } from '../../theme';
+import { clamp, type Domain, type ValueScale } from '../../internal/scale';
+import { useComponent, useTheme, type StyleProps } from '../../theme';
 import { fillBox, useCanvasBox, useDrawing } from '../shared/display';
 import { createHistory, type SpectrumFrame } from './history';
 
@@ -33,19 +33,69 @@ export interface SpectrogramProps extends StyleProps<'Spectrogram'> {
 export function Spectrogram({
   width,
   height,
-  source,
   frequencyRange = [20, 20000],
   frequencyScale = 'log',
+  orientation = 'horizontal',
+  style,
+  styles,
+  ...props
+}: SpectrogramProps) {
+  const { theme, slot } = useComponent('Spectrogram', { style, styles });
+  return (
+    <View
+      style={slot('root', {
+        width,
+        height,
+        overflow: 'hidden',
+        borderRadius: theme.radius.radiusLg,
+        backgroundColor: theme.color.display,
+      })}
+    >
+      <SpectrogramCanvas
+        {...props}
+        width={width}
+        height={height}
+        frequencyRange={frequencyRange}
+        frequencyScale={frequencyScale}
+        orientation={orientation}
+        style={slot('canvas', { ...fillBox, pointerEvents: 'none' })}
+      />
+    </View>
+  );
+}
+
+/** What a spectrogram's canvas takes: its own, or a Plot's frame and axis. */
+export interface SpectrogramCanvasProps extends Omit<
+  SpectrogramProps,
+  'frequencyRange' | 'frequencyScale' | 'orientation' | 'style' | 'styles'
+> {
+  frequencyRange: Domain;
+  frequencyScale: ValueScale;
+  orientation: 'horizontal' | 'vertical';
+  style: StyleProp;
+}
+
+/**
+ * The sweep: its history and its canvas, drawn incrementally. The
+ * standalone Spectrogram lays it in its own box, Plot.Spectrogram in the
+ * Plot's frame.
+ */
+export function SpectrogramCanvas({
+  width,
+  height,
+  source,
+  frequencyRange,
+  frequencyScale,
   amplitudeRange = [-90, 0],
   historyLength = 192,
   bins = 96,
-  orientation = 'horizontal',
+  orientation,
   colorMap,
   resetKey,
   accessibilityLabel = 'Spectrogram',
-  ...styles
-}: SpectrogramProps) {
-  const { theme, slot } = useComponent('Spectrogram', styles);
+  style,
+}: SpectrogramCanvasProps) {
+  const theme = useTheme();
   const box = useCanvasBox(width, height);
   const [low, high] = frequencyRange;
   const [floor, ceiling] = amplitudeRange;
@@ -134,21 +184,11 @@ export function Spectrogram({
     return unsubscribe;
   }, [source, history, invalidate]);
   return (
-    <View
-      style={slot('root', {
-        width,
-        height,
-        overflow: 'hidden',
-        borderRadius: theme.radius.radiusLg,
-        backgroundColor: theme.color.display,
-      })}
-    >
-      <Canvas
-        ref={box.node}
-        accessibilityRole="image"
-        accessibilityLabel={accessibilityLabel}
-        style={slot('canvas', { ...fillBox, pointerEvents: 'none' })}
-      />
-    </View>
+    <Canvas
+      ref={box.node}
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel}
+      style={style}
+    />
   );
 }

@@ -115,6 +115,7 @@ export {
   type PlotPointsProps,
   type PlotProps,
   type PlotSeriesSamples,
+  type PlotSpectrogramProps,
   type PlotStepsProps,
 } from './components/plot';
 export { XYPad, type XYPadProps } from './components/xy-pad';

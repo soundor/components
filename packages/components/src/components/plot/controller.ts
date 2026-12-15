@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react';
+import type { PortalHost } from '@soundor/react';
+import { createContext, useContext, useLayoutEffect } from 'react';
 import type { UiNode } from 'soundor:ui';
 
 import type { Axis, Coordinates } from '../../chart/geometry';
@@ -314,6 +315,26 @@ export interface PlotSpace {
 }
 
 export const SpaceContext = createContext<PlotSpace | null>(null);
+
+/**
+ * Where a part draws under the Plot's canvas, beneath its grid and series:
+ * shown only while a part is attached to it.
+ */
+export interface PlotUnderlay {
+  host: PortalHost;
+  /** Shows the host while the part is there; returns what detaches it. */
+  attach: () => () => void;
+}
+
+export const UnderlayContext = createContext<PlotUnderlay | null>(null);
+
+/** The Plot's underlay, for a part to portal into, while it is mounted. */
+export function usePlotUnderlay(part: string) {
+  const underlay = useContext(UnderlayContext);
+  if (!underlay) throw new Error(`${part} belongs inside a Plot.`);
+  useLayoutEffect(() => underlay.attach(), [underlay]);
+  return underlay.host;
+}
 
 export function usePlotController(part: string) {
   const controller = useContext(ControllerContext);

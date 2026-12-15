@@ -1,4 +1,5 @@
 import { PlotFrequencyKeyboard } from '../frequency-keyboard';
+import { PlotSpectrogram } from '../spectrogram/plot-spectrogram';
 import { parts } from './parts';
 import { PlotRoot } from './plot';
 
@@ -8,9 +9,11 @@ import { PlotRoot } from './plot';
  */
 export const Plot = Object.assign(PlotRoot, parts, {
   FrequencyKeyboard: PlotFrequencyKeyboard,
+  Spectrogram: PlotSpectrogram,
 });
 
 export type { PlotAxis, PlotProps } from './plot';
+export type { PlotSpectrogramProps } from '../spectrogram/plot-spectrogram';
 export type { PlotAxisReference } from './controller';
 export type { PlotSelection, PlotGroupDrag } from './selection';
 export type {

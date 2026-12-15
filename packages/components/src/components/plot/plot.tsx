@@ -1,4 +1,4 @@
-import { Canvas, View } from '@soundor/react';
+import { Canvas, Portal, View, createPortalHost } from '@soundor/react';
 import {
   useLayoutEffect,
   useMemo,
@@ -57,6 +57,7 @@ import {
   ControllerContext,
   PlotController,
   SpaceContext,
+  UnderlayContext,
   type SeriesLayer,
   type PlotAxisReference,
   type AxisSide,
@@ -347,6 +348,15 @@ export function PlotRoot({
     [coordinates, x, y, captioned, resolve, selection],
   );
   const pointer = useRef<Point | null>(null);
+  // Views under the canvas (Plot.Spectrogram), only while there are some.
+  const [underlays, setUnderlays] = useState(0);
+  const [underlay] = useState(() => ({
+    host: createPortalHost(),
+    attach: () => {
+      setUnderlays((count) => count + 1);
+      return () => setUnderlays((count) => count - 1);
+    },
+  }));
   const marquee = useRef<{
     origin: Point;
     point: Point;
@@ -541,6 +551,12 @@ export function PlotRoot({
           : undefined
       }
     >
+      {underlays > 0 && (
+        <Portal.Host
+          host={underlay.host}
+          style={{ ...fillBox, pointerEvents: 'none' }}
+        />
+      )}
       <Canvas
         ref={node}
         accessibilityRole="image"
@@ -576,7 +592,11 @@ export function PlotRoot({
         />
       )}
       <ControllerContext.Provider value={controller}>
-        <SpaceContext.Provider value={space}>{children}</SpaceContext.Provider>
+        <SpaceContext.Provider value={space}>
+          <UnderlayContext.Provider value={underlay}>
+            {children}
+          </UnderlayContext.Provider>
+        </SpaceContext.Provider>
       </ControllerContext.Provider>
       <DisplayHeader
         title={title}

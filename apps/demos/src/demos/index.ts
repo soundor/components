@@ -28,6 +28,7 @@ import PlotCompressor from './plot-compressor';
 import PlotEdit from './plot-edit';
 import PlotEnvelope from './plot-envelope';
 import PlotEq from './plot-eq';
+import PlotSpectrogram from './plot-spectrogram';
 import PlotSpectrum from './plot-spectrum';
 import PlotWaveform from './plot-waveform';
 import Popover from './popover';
@@ -115,4 +116,5 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'level-meter-stereo': LevelMeterStereo,
   'level-meter-live': LevelMeterLive,
   'level-meter-rms': LevelMeterRms,
+  'plot-spectrogram': PlotSpectrogram,
 };
