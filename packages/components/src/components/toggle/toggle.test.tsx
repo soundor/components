@@ -1,4 +1,4 @@
-import { Text, View } from '@soundor/react';
+import { Text } from '@soundor/react';
 import { render, screen, userEvent } from '@soundor/testing-library/react';
 import { expect, test, vi } from 'vitest';
 
@@ -9,6 +9,9 @@ import {
   type ToggleIconState,
 } from '../../index';
 import { defaultTheme, ThemeProvider } from '../../theme';
+
+/** An icon that draws a star as text, for tests to find. */
+const Star = () => <Text>★</Text>;
 
 test.each(['button', 'chip', 'switch'] as const)(
   'a mixed %s announces indeterminate and resolves to on by default',
@@ -46,7 +49,7 @@ test('an icon-only toggle is a square named by its label, which is not shown', a
     <Toggle
       label="Solo"
       iconOnly
-      icon={<Text>★</Text>}
+      icon={Star}
       value={false}
       onChange={onChange}
     />,
@@ -57,6 +60,7 @@ test('an icon-only toggle is a square named by its label, which is not shown', a
   expect(width).toBe(height);
   expect(minWidth).toBeUndefined();
   expect(screen.getByText('★', { hidden: true })).toBeDefined();
+
   await user.click(control);
   expect(onChange).toHaveBeenCalledExactlyOnceWith(true);
 });
@@ -183,16 +187,9 @@ test('a toggle without an icon keeps its indicator and minimum width', async () 
 test('icon-only is refused where it has no meaning', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await expect(
-    render(<Toggle label="Bypass" variant="switch" icon={<View />} />),
+    render(<Toggle label="Bypass" variant="switch" icon={Star} />),
   ).rejects.toThrow('variant="switch"');
   await expect(render(<Toggle label="Bypass" iconOnly />)).rejects.toThrow(
     '`iconOnly` needs an `icon` or a `renderIcon`',
-  );
-  await expect(
-    render(
-      <Toggle label="Bypass" icon={<View />} renderIcon={() => <View />} />,
-    ),
-  ).rejects.toThrow(
-    '`renderIcon` takes an icon component as `icon`, not a node',
   );
 });

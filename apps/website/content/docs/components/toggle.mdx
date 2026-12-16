@@ -9,7 +9,7 @@ Use `Toggle` for on/off state. Bind it to a boolean parameter or control it with
 
 ## Icons
 
-Give a Toggle an `icon`. An icon component, such as one from `@soundor/icons`, is drawn at the toggle's icon size (12 px on a chip; 12, 14 or 16 px on a button of size `sm`, `md` or `lg`) in its label's colour, so it follows the on state and any `label` style from the theme or `styles`. A node is drawn as given.
+Give a Toggle an `icon`: an icon component, such as one from `@soundor/icons`. It is drawn at the toggle's icon size (12 px on a chip; 12, 14 or 16 px on a button of size `sm`, `md` or `lg`) in its label's colour, so it follows the on state and any `label` style from the theme or `styles`.
 
 ```tsx
 import { Headphones } from '@soundor/icons/lucide';
@@ -35,7 +35,7 @@ import { Headphones } from '@soundor/icons/lucide';
 
 ### Drawing the icon for the state
 
-`renderIcon` draws the icon in place of `icon`. It receives the toggle's state (`on`, `mixed`, `hovered`, `pressed`, `disabled`), the props to spread on an icon (`size` and the label's `color`), and `icon` when it is a component. Use it for what is not a style: another icon while on, or an icon's own props.
+`renderIcon` draws the icon's place in place of `icon`. It receives the toggle's state (`on`, `mixed`, `hovered`, `pressed`, `disabled`), the props to spread on an icon (`size` and the label's `color`), and `icon`. Use it for what is not a style: another icon while on, an icon's own props, or another glyph of the icon's size, such as a band's colour swatch.
 
 ```tsx
 <Toggle
@@ -48,7 +48,14 @@ import { Headphones } from '@soundor/icons/lucide';
 />
 ```
 
-With `icon` given, `renderIcon` lets a component of your own fix how its icons are drawn while each use chooses the icon. Without `icon`, it draws its own glyph with the same props. `renderIcon` with a node as `icon` throws: a node cannot be drawn again with other props.
+With `icon` given, `renderIcon` lets a component of your own fix how its icons are drawn while each use chooses the icon. Without `icon`, it draws its own glyph with the same props:
+
+```tsx
+<Toggle
+  label="Band 1"
+  renderIcon={(_, { size }) => <Swatch size={size} color={band.color} />}
+/>
+```
 
 ## Keyboard and accessibility
 

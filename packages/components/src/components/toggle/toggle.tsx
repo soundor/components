@@ -1,5 +1,4 @@
 import { Pressable, View } from '@soundor/react';
-import type { ReactNode } from 'react';
 
 import { extraActions, type HostProps } from '../../internal/host';
 import type { MixedProps } from '../../internal/mixed';
@@ -16,12 +15,7 @@ import {
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
 import { Content } from '../shared/content';
-import {
-  checkIcon,
-  drawIcon,
-  type IconRenderer,
-  type IconType,
-} from '../shared/icon';
+import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
 
 /** What a Toggle's `renderIcon` is given, with the icon's props. */
 export interface ToggleIconState {
@@ -42,15 +36,15 @@ export interface ToggleProps
   label?: string;
   /**
    * An icon component, such as one from `@soundor/icons`, drawn at the
-   * toggle's icon size in its label's colour; or a node, drawn as given. The
-   * button variant shows it in place of the indicator, the chip before the
-   * label. Not used by the switch variant.
+   * toggle's icon size in its label's colour. The button variant shows it in
+   * place of the indicator, the chip before the label. Not used by the
+   * switch variant.
    */
-  icon?: ReactNode | IconType;
+  icon?: IconType;
   /**
-   * Draws the icon for the toggle's state, in place of drawing `icon`: given
-   * the state, the props to spread on an icon (its size and the label's
-   * colour), and `icon` when it is a component.
+   * Draws the icon's place for the toggle's state, in place of drawing
+   * `icon`: given the state, the props to spread (the icon's size and the
+   * label's colour), and `icon`. It may draw any other glyph of that size.
    */
   renderIcon?: IconRenderer<ToggleIconState>;
   /**
@@ -101,7 +95,6 @@ export function Toggle({
     );
   if (iconOnly && !hasIcon)
     throw new Error('Toggle: `iconOnly` needs an `icon` or a `renderIcon`.');
-  checkIcon('Toggle', icon, renderIcon);
   const host = { accessibilityActions, onAccessibilityAction };
   const { theme, slot } = useComponent('Toggle', props);
   const c = theme.color;
