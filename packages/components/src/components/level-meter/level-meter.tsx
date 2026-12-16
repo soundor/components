@@ -31,8 +31,16 @@ export type LevelMeterLevels =
  */
 export type LevelMeterData =
   | {
-      /** The level in dB, or one per channel. */
+      /**
+       * The level in dB, or one per channel. With `rms`, the peak level,
+       * drawn as the held tick over the RMS bar.
+       */
       value: LevelMeterLevels;
+      /**
+       * The RMS level in dB, or one per channel, drawn as the bar, with
+       * `value` as the peak tick. Without it the bar is `value`.
+       */
+      rms?: LevelMeterLevels;
       source?: never;
     }
   | {
@@ -43,12 +51,23 @@ export type LevelMeterData =
        */
       source: PlotSource<LevelMeterLevels>;
       value?: never;
+      rms?: never;
     };
 
 export type LevelMeterProps = LevelMeterOptions & LevelMeterData;
 
 export interface LevelMeterOptions extends StyleProps<'LevelMeter'> {
   label?: string;
+  /**
+   * Whether each channel's clip indicator is lit, for a clip you keep, such
+   * as the processor's: one for every channel, or one per channel. Given,
+   * the meter latches nothing itself and a press on an indicator calls
+   * `onClipReset`. Without it, an indicator lights when the level reaches
+   * `clipAt` and stays lit until pressed.
+   */
+  clipped?: boolean | readonly boolean[];
+  /** A clip indicator was pressed: the channel's index, from 0. */
+  onClipReset?: (channel: number) => void;
   /** Accessible channel names, in value order. Unnamed channels in a multi-channel meter are numbered. */
   channelLabels?: readonly string[];
   /** Returns the full accessible name of the clip-reset button. The channel is undefined for unnamed mono. */
@@ -74,12 +93,17 @@ interface MeterState {
   time: number;
 }
 
+/**
+ * The next frame of a falling bar and its held peak. The peak follows the
+ * bar, or `peakTarget` above it: a peak level over an RMS bar.
+ */
 function meterFrame(
   previous: MeterState,
   target: number,
   time: number,
   fallRate: number,
   hold: number,
+  peakTarget?: number,
 ): MeterState {
   const level =
     fallRate <= 0
@@ -89,16 +113,22 @@ function meterFrame(
           previous.level -
             (Math.max(0, time - previous.time) * fallRate) / 1000,
         );
-  if (target >= previous.peak)
-    return { level, peak: level, holdUntil: time + hold * 1000, time };
+  const top = peakTarget === undefined ? level : Math.max(level, peakTarget);
+  if ((peakTarget ?? target) >= previous.peak)
+    return { level, peak: top, holdUntil: time + hold * 1000, time };
   const decay = Math.max(0, time - Math.max(previous.time, previous.holdUntil));
   const peak =
     time < previous.holdUntil
       ? previous.peak
       : fallRate <= 0
-        ? level
-        : Math.max(level, previous.peak - (decay * fallRate) / 1000);
+        ? top
+        : Math.max(top, previous.peak - (decay * fallRate) / 1000);
   return { level, peak, holdUntil: previous.holdUntil, time };
+}
+
+/** Where a peak rests once it has fallen. */
+function restingPeak(target: number, peakTarget: number | undefined) {
+  return peakTarget === undefined ? target : Math.max(target, peakTarget);
 }
 
 /** What a channel draws, from its level and peak in dB. */
@@ -192,6 +222,11 @@ interface ChannelScale {
 
 interface ChannelProps {
   value?: number;
+  /** With an RMS bar: its level, and `value` the peak. */
+  rms?: { level: number | undefined };
+  /** The clip indicator as the app keeps it; undefined latches it here. */
+  clipped: boolean | undefined;
+  onClipReset: () => void;
   label: string;
   clipResetLabel: string;
   min: number;
@@ -208,6 +243,9 @@ interface ChannelProps {
 
 function Channel({
   value,
+  rms,
+  clipped: kept,
+  onClipReset,
   label,
   clipResetLabel,
   min,
@@ -222,10 +260,13 @@ function Channel({
   styles,
 }: ChannelProps) {
   const { theme } = useComponent('LevelMeter', styles);
-  const target = levelOf(value, min, max);
+  const target = levelOf(rms ? rms.level : value, min, max);
+  const peakTarget = rms && levelOf(value, min, max);
+  const resting = restingPeak(target, peakTarget);
   const overload = value !== undefined && value >= clipAt;
-  const [shown, setShown] = useState({ level: target, peak: target });
-  const [clipped, setClipped] = useState(overload);
+  const [shown, setShown] = useState({ level: target, peak: resting });
+  const [latched, setClipped] = useState(overload);
+  const clipped = kept ?? latched;
   const latestClip = useRef(overload);
   const state = useRef<MeterState | null>(null);
   useLayoutEffect(() => {
@@ -237,25 +278,32 @@ function Channel({
     function tick(time: number) {
       const previous = state.current ?? {
         level: target,
-        peak: target,
+        peak: resting,
         time,
         holdUntil: time + peakHold * 1000,
       };
-      const next = meterFrame(previous, target, time, fallRate, peakHold);
+      const next = meterFrame(
+        previous,
+        target,
+        time,
+        fallRate,
+        peakHold,
+        peakTarget,
+      );
       state.current = next;
       setShown((current) =>
         current.level === next.level && current.peak === next.peak
           ? current
           : next,
       );
-      if (next.level !== target || next.peak !== target)
+      if (next.level !== target || next.peak !== resting)
         frame = requestAnimationFrame(tick);
     }
     tick(performance.now());
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
-  }, [target, fallRate, peakHold]);
+  }, [target, peakTarget, resting, fallRate, peakHold]);
 
   const c = theme.color;
   const { segments, peak } = channelGeometry(
@@ -268,12 +316,18 @@ function Channel({
       label={label}
       clipResetLabel={clipResetLabel}
       clipped={clipped}
-      onClipReset={() => setClipped(false)}
+      onClipReset={() => {
+        if (kept === undefined) setClipped(false);
+        onClipReset();
+      }}
       accessibilityValue={{
         min,
         max,
         now: target,
-        text: formatters.decibels(target),
+        text:
+          peakTarget === undefined
+            ? formatters.decibels(target)
+            : `${formatters.decibels(target)} RMS, peak ${formatters.decibels(peakTarget)}`,
       }}
       length={length}
       thickness={thickness}
@@ -297,6 +351,8 @@ function Channel({
 function LiveChannel({
   source,
   index,
+  clipped: kept,
+  onClipReset,
   label,
   clipResetLabel,
   min,
@@ -309,12 +365,13 @@ function LiveChannel({
   thickness,
   vertical,
   styles,
-}: Omit<ChannelProps, 'value'> & {
+}: Omit<ChannelProps, 'value' | 'rms'> & {
   source: PlotSource<LevelMeterLevels>;
   index: number;
 }) {
   const { theme } = useComponent('LevelMeter', styles);
-  const [clipped, setClipped] = useState(false);
+  const [latched, setClipped] = useState(false);
+  const clipped = kept ?? latched;
   const track = useRef<UiNode>(null);
   /** The four segments, then the peak tick. */
   const bars = useRef<(UiNode | null)[]>([]);
@@ -445,7 +502,10 @@ function LiveChannel({
       label={label}
       clipResetLabel={clipResetLabel}
       clipped={clipped}
-      onClipReset={() => setClipped(false)}
+      onClipReset={() => {
+        if (kept === undefined) setClipped(false);
+        onClipReset();
+      }}
       trackRef={track}
       length={length}
       thickness={thickness}
@@ -574,7 +634,10 @@ function ChannelView({
 
 export function LevelMeter({
   value,
+  rms,
   source,
+  clipped,
+  onClipReset,
   label = 'Level',
   channelLabels,
   clipResetLabel,
@@ -593,6 +656,9 @@ export function LevelMeter({
   const { theme, slot } = useComponent('LevelMeter', styles);
   if (source !== undefined && value !== undefined)
     throw new Error('LevelMeter takes a value or a source, not both.');
+  if (source !== undefined && rms !== undefined)
+    throw new Error('LevelMeter takes rms with a value, not a source.');
+  const rmsLevels = rms === undefined ? undefined : channelsOf(rms);
   const count = useChannelCount(source);
   const levels = source
     ? Array.from({ length: count }, () => undefined)
@@ -617,6 +683,13 @@ export function LevelMeter({
           <MeterChannel
             key={index}
             value={level}
+            rms={rmsLevels && { level: rmsLevels[index] }}
+            clipped={
+              typeof clipped === 'boolean'
+                ? clipped
+                : clipped && (clipped[index] ?? false)
+            }
+            onClipReset={() => onClipReset?.(index)}
             source={source}
             index={index}
             label={`${label}${channelSuffix}`}

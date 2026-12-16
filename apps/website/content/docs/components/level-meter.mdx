@@ -15,6 +15,27 @@ Pass one value per channel. Peaks hold for `peakHold` seconds and then fall at `
 
 <Demo name="level-meter-stereo" height={290} />
 
+### Peak and RMS
+
+Pass `rms` beside `value` to draw the RMS level as the bar, with `value` as the peak tick over it: the tick holds for `peakHold` seconds and then falls, the bar falls at `fallRate`. Each takes a level or one per channel. A screen reader hears both, as "−18.0 dB RMS, peak −6.0 dB". Without `rms`, the bar and the tick are `value`, as before.
+
+### A clip you keep
+
+By default an indicator latches when the level reaches `clipAt` and stays lit until pressed. When the processor keeps its own clip state, pass `clipped`, one boolean for every channel or one per channel: the meter shows it, latches nothing itself, and a press calls `onClipReset` with the channel's index, for you to clear. `onClipReset` is called for a press on a latching meter too.
+
+<Demo name="level-meter-rms" height={260} />
+
+```tsx
+<LevelMeter
+  label="Master"
+  value={peaks}
+  rms={rms}
+  clipped={clips}
+  onClipReset={(channel) => clearClip(channel)}
+  channelLabels={['left', 'right']}
+/>
+```
+
 ### Live levels
 
 Levels that change every frame need not go through React. Give the meter a `source` in place of `value`: an object with `get()` and `subscribe(listener)`, as a [Plot series' live data](/docs/guides/live-plot-data) takes. `get()` returns a level in dB, or one per channel, and each notification draws the meter on the next frame, with no React render. The number of channels is the number of levels `get()` returns; only a change in that number, or the clip indicator latching, renders. A meter takes `value` or `source`, not both.
@@ -40,7 +61,7 @@ A screen reader is told the level as it changes, at the precision it is read (0.
 
 ## Keyboard and accessibility
 
-Each channel is announced as a progress bar with its label and level. The clip indicator is a separate toggle button, reachable with `Tab` and cleared with `Enter` or `Space`. Its pressed state indicates whether clipping is latched. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
+Each channel is announced as a progress bar with its label and level. The clip indicator is a separate toggle button, reachable with `Tab` and cleared with `Enter` or `Space`. Its pressed state indicates whether clipping is latched, or, with `clipped`, whether the channel is shown as clipped. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
 
 Use `channelLabels` to name channels in the same order as `value`. Names are appended to the meter's `label`, so the stereo example's progress bars are named "Master, left" and "Master, right". Missing or empty names fall back to "channel 1", "channel 2", and so on for multi-channel meters. An unnamed mono meter uses just `label`.
 
