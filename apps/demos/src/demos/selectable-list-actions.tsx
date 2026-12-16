@@ -1,5 +1,7 @@
 import { Menu, SelectableList } from '@soundor/components';
-import { Ellipsis, Star } from '@soundor/icons/lucide';
+import { useTheme } from '@soundor/components/theme';
+import { Star } from '@soundor/icons/tabler';
+import { Star as StarFilled } from '@soundor/icons/tabler/filled';
 import { Text, View } from '@soundor/react';
 import { useState } from 'react';
 
@@ -10,6 +12,7 @@ const presets = [
 ];
 
 export default function Demo() {
+  const theme = useTheme();
   const [ids, select] = useState<readonly string[]>(['hall']);
   const [favourites, setFavourites] = useState<readonly string[]>(['plate']);
   const [last, setLast] = useState('');
@@ -27,17 +30,19 @@ export default function Demo() {
               label: 'Favourite',
               checked: favourite,
               icon: Star,
+              // On, a filled gold star: the state reads by its shape.
+              renderIcon: ({ checked }, props, Icon) =>
+                checked ? (
+                  <StarFilled {...props} color={theme.color.warning} />
+                ) : (
+                  Icon && <Icon {...props} />
+                ),
               onPress: () =>
                 setFavourites(
                   favourite
                     ? favourites.filter((id) => id !== item.id)
                     : [...favourites, item.id],
                 ),
-            },
-            {
-              label: 'More',
-              icon: Ellipsis,
-              opensMenu: true,
             },
           ];
         }}

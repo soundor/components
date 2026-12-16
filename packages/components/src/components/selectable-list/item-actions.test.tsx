@@ -263,3 +263,52 @@ test('an action needs an icon or a renderIcon', async () => {
     'the action "Favourite" needs an `icon` or a `renderIcon`',
   );
 });
+
+/** The box an action's icon is drawn in, in the named row. */
+function actionBox(row: string, glyph: string) {
+  const option = screen.getByRole('option', { name: row });
+  return within(option).getByText(glyph, { hidden: true }).parent!;
+}
+
+test('actions show on the hovered or focused row, and hidden ones take no press', async () => {
+  const user = userEvent.setup();
+  await render(<Presets />);
+  for (const row of ['Hall', 'Plate'])
+    for (const glyph of ['☆', '…']) {
+      expect(actionBox(row, glyph).style.opacity).toBe(0);
+      expect(actionBox(row, glyph).style.pointerEvents).toBe('none');
+    }
+  await user.pointer({ target: screen.getByRole('option', { name: 'Plate' }) });
+  expect(actionBox('Plate', '☆').style.opacity).toBe(1);
+  expect(actionBox('Plate', '☆').style.pointerEvents).toBe('auto');
+  expect(actionBox('Hall', '☆').style.opacity).toBe(0);
+  await user.pointer({ target: screen.getByRole('button', { name: 'After' }) });
+  expect(actionBox('Plate', '☆').style.opacity).toBe(0);
+  // The list's Tab stop is the selected Hall.
+  await user.tab();
+  await user.tab();
+  expect(screen.getByRole('option', { name: 'Hall' }).focused).toBe(true);
+  expect(actionBox('Hall', '…').style.opacity).toBe(1);
+  expect(actionBox('Plate', '…').style.opacity).toBe(0);
+});
+
+test('a checked action always shows: it is the row state', async () => {
+  await render(
+    <SelectableList
+      accessibilityLabel="Presets"
+      items={presets}
+      selectedIds={[]}
+      onSelectionChange={() => {}}
+      itemActions={(item) => [
+        {
+          label: 'Favourite',
+          checked: item.id === 'plate',
+          icon: item.id === 'plate' ? FilledStar : Star,
+          onPress: () => {},
+        },
+      ]}
+    />,
+  );
+  expect(actionBox('Plate', '★').style.opacity).toBe(1);
+  expect(actionBox('Hall', '☆').style.opacity).toBe(0);
+});

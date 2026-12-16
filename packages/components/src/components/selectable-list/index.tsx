@@ -91,7 +91,8 @@ export interface SelectableListProps<T extends string>
     state: SelectableListItemState,
   ) => ReactNode;
   /**
-   * An item's secondary actions, drawn at the end of its row. Each is also
+   * An item's secondary actions, drawn at the end of its row: on the row
+   * under the pointer or with focus, and a `checked` one always. Each is also
    * an accessibility action of the option and an item at the top of its
    * menu, so the keyboard reaches it with Shift+F10 or the context menu key.
    */
@@ -180,7 +181,7 @@ export function SelectableList<T extends string>({
           })
         }
       >
-        {({ focusVisible, hovered }) => {
+        {({ focusVisible, focused, hovered }) => {
           const content = renderItem ? (
             renderItem(item, {
               selected,
@@ -223,6 +224,7 @@ export function SelectableList<T extends string>({
                     action={action}
                     selected={selected}
                     disabled={disabled}
+                    revealed={hovered || focused}
                   />
                 ))}
               </View>
@@ -332,10 +334,13 @@ function ItemActionButton({
   action,
   selected,
   disabled,
+  revealed,
 }: {
   action: SelectableListItemAction;
   selected: boolean;
   disabled: boolean;
+  /** The row is hovered or focused: its actions show. */
+  revealed: boolean;
 }) {
   const { theme, slot } = useComponent('SelectableList', {});
   const checked = action.checked ?? false;
@@ -347,6 +352,10 @@ function ItemActionButton({
     throw new Error(
       `SelectableList: the action "${action.label}" needs an \`icon\` or a \`renderIcon\`.`,
     );
+  // A checked action is the row's state, so it always shows. The others show
+  // on the hovered or focused row; hidden, they keep their room, so the label
+  // does not move, and take no press.
+  const shown = revealed || checked;
   return (
     <View
       accessible={false}
@@ -373,7 +382,8 @@ function ItemActionButton({
         borderRadius: theme.radius.radiusSm,
         backgroundColor:
           hovered && !disabled ? theme.color.surfaceInset : undefined,
-        opacity: pressed ? theme.opacity.opacityPressed : 1,
+        opacity: !shown ? 0 : pressed ? theme.opacity.opacityPressed : 1,
+        pointerEvents: shown ? 'auto' : 'none',
         cursor: disabled ? 'default' : 'pointer',
       })}
     >

@@ -90,8 +90,8 @@ test.describe('row actions', () => {
     const room = page.getByRole('option', { name: 'Drum Room' });
     const box = await room.boundingBox();
     if (!box) throw new Error('The row is not laid out');
-    // The star, the first of the two buttons at the end of the row.
-    await page.mouse.click(box.x + box.width - 42, box.y + box.height / 2);
+    // The star, at the end of the row: shown under the pointer.
+    await page.mouse.click(box.x + box.width - 18, box.y + box.height / 2);
     await expect(room).toHaveAttribute('aria-selected', 'false');
     await expect(
       page.getByRole('option', { selected: true }),
@@ -100,11 +100,9 @@ test.describe('row actions', () => {
     await expect.poll(() => star('Drum Room')).toBe(await star('Vocal Plate'));
   });
 
-  test('"More" and Shift+F10 open the row menu', async ({ page }) => {
+  test('a right-click and Shift+F10 open the row menu', async ({ page }) => {
     const plate = page.getByRole('option', { name: 'Vocal Plate' });
-    const box = await plate.boundingBox();
-    if (!box) throw new Error('The row is not laid out');
-    await page.mouse.click(box.x + box.width - 18, box.y + box.height / 2);
+    await plate.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Rename' }).click();
     await expect(page.getByLabel('Last action')).toHaveText(
       'Rename Vocal Plate',
