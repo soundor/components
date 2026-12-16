@@ -3,8 +3,8 @@ title: Select
 description: One value from a list of options, in a compact field.
 ---
 
-For visual choices, set the option's `icon` to a React node or a function that
-receives the option state and returns a node.
+For visual choices, set the option's `icon` to an icon component, such as one
+from `@soundor/icons`, or draw it with `renderIcon`.
 Options retain their labels for keyboard navigation and assistive technology. `iconOnly` hides
 the chosen text when an icon exists; give the trigger a meaningful `label`
 or `accessibilityLabel`. `renderOption` replaces the visual row content,
@@ -27,7 +27,7 @@ import { parameters } from 'soundor:parameters';
 ```
 
 For a parameter-bound Select, `options` can attach icons by value, for example
-`options={[{ value: 'lowpass', icon: <FilterIcon /> }]}`. The parameter still
+`options={[{ value: 'lowpass', icon: LowPassIcon }]}`. The parameter still
 supplies the choices, labels, and order. `value`, `defaultValue`, and `onChange`
 can't be passed with a parameter; use `parameter.subscribe` to observe changes.
 
@@ -56,10 +56,12 @@ With a `placeholder` and no value, the field shows the placeholder until somethi
 
 ## Disabled options, states and custom rows
 
-Pass `state.color` to `@soundor/icons` to use the same foreground as the label.
-That color adapts to hovered or keyboard-focused, selected, and disabled rows.
-The icon renderer also runs for the chosen value in the trigger and receives the
-appropriate color there. For a fixed-color icon, pass a React node as `option.icon`.
+An option's `icon` is drawn at the Select's icon size (12, 14 or 16 px for `sm`,
+`md` or `lg`) in its label's colour, which adapts to hovered or keyboard-focused,
+selected, and disabled rows, and to the chosen value in the trigger.
+`renderIcon` draws the icon's place for the row's state instead, given the
+props to spread (`size` and `color`) and `icon`: for an icon with props of its
+own, a fixed colour, or another glyph of the icon's size.
 
 ```tsx
 import { Select } from '@soundor/components';
@@ -72,12 +74,12 @@ import { WaveSine, WaveSquare } from '@soundor/icons/phosphor';
     {
       value: 'sine',
       label: 'Sine',
-      icon: ({ color }) => <WaveSine size={16} color={color} />,
+      icon: WaveSine,
     },
     {
       value: 'square',
       label: 'Square',
-      icon: ({ color }) => <WaveSquare size={16} color={color} />,
+      icon: WaveSquare,
     },
   ]}
 />;
@@ -135,7 +137,7 @@ Pass `options` with either `value` and `onChange` for a controlled field, or `de
 
 ### SelectOptionState
 
-The state passed to `renderOption` and option icon renderers:
+The state passed to `renderOption` and to an option's `renderIcon`:
 
 <auto-type-table
   path="packages/components/src/components/select/select.tsx"

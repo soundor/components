@@ -44,6 +44,12 @@ import {
   type ControlSize,
   type Theme,
 } from '../../theme';
+import {
+  controlIconSize,
+  drawIcon,
+  type IconRenderer,
+  type IconType,
+} from '../shared/icon';
 import { CheckIcon, SubmenuIcon } from '../shared/icons';
 
 export interface MenuRowState {
@@ -462,9 +468,10 @@ export interface MenuRowProps {
   label: string;
   /** Shown, dimmed, and skipped by the keyboard. */
   disabled?: boolean;
-  /** Before the label: a small glyph of your own, in the label's colour. */
-  icon?: ReactNode;
-  renderIcon?: (state: MenuRowState) => ReactNode;
+  /** Before the label: an icon component, at the menu's icon size in the label's colour. */
+  icon?: IconType;
+  /** Draws the icon's place for the row's state, in place of drawing `icon`. */
+  renderIcon?: IconRenderer<MenuRowState>;
   highlightChecked?: boolean;
   hideCheckmark?: boolean;
   /** Read after the label, for what it is not clear from it. */
@@ -606,7 +613,12 @@ export function MenuRow({
     disabled,
     color: foreground,
   };
-  const visualIcon = render ? undefined : (renderIcon?.(state) ?? icon);
+  const visualIcon = render
+    ? undefined
+    : drawIcon(icon, renderIcon, state, {
+        size: controlIconSize(size),
+        color: foreground,
+      });
   return (
     <View
       {...press.pressableProps}
@@ -650,10 +662,8 @@ export function MenuRow({
             <View
               accessible={false}
               style={part('icon', {
-                width: renderIcon ? undefined : 14,
+                minWidth: controlIconSize(size),
                 alignItems: 'center',
-                opacity:
-                  disabled && !renderIcon ? theme.opacity.opacityDisabled : 1,
               })}
             >
               {visualIcon}

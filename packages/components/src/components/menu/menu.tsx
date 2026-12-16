@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-
+import type { IconRenderer, IconType } from '../shared/icon';
 import {
   MenuDivider,
   MenuHeading,
@@ -20,11 +19,17 @@ export interface MenuItemProps {
   /** Shown, dimmed, and skipped by the keyboard. */
   disabled?: boolean;
   /**
-   * Before the label: a small glyph of your own, in the label's colour. A
-   * function draws it from the row's state, in `state.color` to follow the
-   * label as the row is highlighted or chosen.
+   * Before the label: an icon component, such as one from `@soundor/icons`,
+   * drawn at the menu's icon size in the label's colour, which follows the
+   * row as it is highlighted or chosen.
    */
-  icon?: ReactNode | ((state: MenuItemState) => ReactNode);
+  icon?: IconType;
+  /**
+   * Draws the icon's place for the row's state, in place of drawing `icon`:
+   * given the state, the props to spread (the icon's size and the label's
+   * colour), and `icon`. It may draw any other glyph of the icon's size.
+   */
+  renderIcon?: IconRenderer<MenuItemState>;
   /** Read after the label, for what it is not clear from it. */
   hint?: string;
   /**
@@ -42,7 +47,7 @@ export interface MenuItemProps {
   checkedStyle?: 'tick' | 'highlight';
 }
 
-/** What an item's `icon` function draws from. */
+/** What an item's `renderIcon` draws from. */
 export type MenuItemState = MenuRowState;
 
 function Item({
@@ -50,6 +55,7 @@ function Item({
   onPress,
   disabled,
   icon,
+  renderIcon,
   hint,
   checked,
   checkedStyle = 'tick',
@@ -60,8 +66,8 @@ function Item({
       label={children}
       select={onPress}
       disabled={disabled}
-      icon={typeof icon === 'function' ? undefined : icon}
-      renderIcon={typeof icon === 'function' ? icon : undefined}
+      icon={icon}
+      renderIcon={renderIcon}
       hint={hint}
       checked={checked}
       highlightChecked={highlight}

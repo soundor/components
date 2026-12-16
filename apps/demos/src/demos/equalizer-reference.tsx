@@ -31,7 +31,9 @@ const shapes: readonly SelectOption<Shape>[] = (
   ] as const
 ).map((option) => ({
   ...option,
-  icon: ({ color }) => <FilterIcon shape={option.value} color={color} />,
+  renderIcon: (_: unknown, { color }: { color: string }) => (
+    <FilterIcon shape={option.value} color={color} />
+  ),
 }));
 type Band = {
   id: string;

@@ -31,10 +31,10 @@ const icons = {
   noise: Waveform,
 } satisfies Record<Wave, typeof WaveSine>;
 
-const visualWaves: SelectOption<Wave>[] = waves.map((option) => {
-  const Icon = icons[option.value];
-  return { ...option, icon: ({ color }) => <Icon size={16} color={color} /> };
-});
+const visualWaves: SelectOption<Wave>[] = waves.map((option) => ({
+  ...option,
+  icon: icons[option.value],
+}));
 
 export default function Demo() {
   return (

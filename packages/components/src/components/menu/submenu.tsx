@@ -18,6 +18,8 @@ import {
 import { boxOf } from '../../internal/popup/anchor';
 import { Popup, type DismissReason } from '../../internal/popup/popup';
 import { useTheme } from '../../theme';
+import type { IconRenderer, IconType } from '../shared/icon';
+import type { MenuItemState } from './menu';
 import {
   MenuList,
   MenuRow,
@@ -59,8 +61,13 @@ export interface MenuSubTriggerProps {
   children: string;
   /** Shown, dimmed, and skipped by the keyboard: its submenu does not open. */
   disabled?: boolean;
-  /** Before the label: a small glyph of your own, in the label's colour. */
-  icon?: ReactNode;
+  /**
+   * Before the label: an icon component, such as one from `@soundor/icons`,
+   * drawn at the menu's icon size in the label's colour.
+   */
+  icon?: IconType;
+  /** Draws the icon's place for the row's state, in place of drawing `icon`. */
+  renderIcon?: IconRenderer<MenuItemState>;
   /** Read after the label, for what it is not clear from it. */
   hint?: string;
 }
@@ -208,6 +215,7 @@ export function SubTrigger({
   children,
   disabled = false,
   icon,
+  renderIcon,
   hint,
 }: MenuSubTriggerProps) {
   const sub = useSub('Menu.SubTrigger');
@@ -245,6 +253,7 @@ export function SubTrigger({
       label={children}
       disabled={disabled}
       icon={icon}
+      renderIcon={renderIcon}
       hint={hint}
       component="Menu.SubTrigger"
       nodeRef={sub.attach}

@@ -26,13 +26,36 @@ import {
   type MenuRowState,
 } from '../menu/menu-list';
 import type { ActionProps } from '../shared/action';
+import {
+  controlIconSize,
+  drawIcon,
+  type IconRenderer,
+  type IconType,
+} from '../shared/icon';
 import { ChevronIcon } from '../shared/icons';
 
 /** One of a Select's options. */
 export type SelectOption<T extends string> = ChoiceOption<T> & {
-  /** A fixed icon or a renderer that can use the label's color from state. */
-  icon?: ReactNode | ((state: SelectOptionState) => ReactNode);
+  /**
+   * An icon component, such as one from `@soundor/icons`, drawn at the
+   * Select's icon size in the option's label colour, in the menu and, for
+   * the chosen option, in the trigger.
+   */
+  icon?: IconType;
+  /**
+   * Draws the option's icon for its state, in place of drawing `icon`:
+   * given the state, the props to spread (the icon's size and the label's
+   * colour), and `icon`. It may draw any other glyph of the icon's size.
+   */
+  renderIcon?: IconRenderer<SelectOptionState>;
 };
+
+/** An option's icon and its renderer, without its other fields. */
+function pickIcon<T extends string>(
+  option: Pick<SelectOption<T>, 'icon' | 'renderIcon'> | undefined,
+) {
+  return { icon: option?.icon, renderIcon: option?.renderIcon };
+}
 
 /** A generated choice parameter: `parameters.filterType`. */
 export type SelectParameter<T extends string> = ChoiceParameter<T>;
@@ -88,7 +111,10 @@ export interface SelectParameterProps<
 > extends SelectBaseProps<T> {
   parameter: SelectParameter<T>;
   /** Optional icons matched by value. The parameter owns option labels and order. */
-  options?: readonly Pick<SelectOption<NoInfer<T>>, 'value' | 'icon'>[];
+  options?: readonly Pick<
+    SelectOption<NoInfer<T>>,
+    'value' | 'icon' | 'renderIcon'
+  >[];
   value?: never;
   defaultValue?: never;
   onChange?: never;
@@ -149,8 +175,9 @@ export function Select<T extends string>({
   const options: readonly SelectOption<T>[] = parameter
     ? parameter.info.options.map((option) => ({
         ...option,
-        icon: suppliedOptions?.find(({ value }) => value === option.value)
-          ?.icon,
+        ...pickIcon(
+          suppliedOptions?.find(({ value }) => value === option.value),
+        ),
       }))
     : (suppliedOptions ?? []);
   const readOnly = readOnlyProp || parameter?.info.access === 'readOnly';
@@ -208,16 +235,15 @@ export function Select<T extends string>({
     accessibilityHint ?? description ?? (readOnly ? 'Read only' : chosen?.hint);
   const hovered = press.hovered && !readOnly;
   const iconSize = size === 'lg' ? 12 : 10;
-  const iconFor = (option: SelectOption<T>, state: SelectOptionState) =>
-    typeof option.icon === 'function' ? option.icon(state) : option.icon;
+  const chosenColor = disabled ? c.textDisabled : c.text;
   const chosenIcon =
     chosen && !renderValue
-      ? iconFor(chosen, {
-          active: false,
-          checked: true,
-          disabled,
-          color: disabled ? c.textDisabled : c.text,
-        })
+      ? drawIcon(
+          chosen.icon,
+          chosen.renderIcon,
+          { active: false, checked: true, disabled, color: chosenColor },
+          { size: controlIconSize(size), color: chosenColor },
+        )
       : null;
   return (
     <View
@@ -353,11 +379,8 @@ export function Select<T extends string>({
                 checked={option.value === chosen?.value}
                 highlightChecked
                 hideCheckmark={hideCheckmark}
-                renderIcon={
-                  option.icon != null
-                    ? (state) => iconFor(option, state)
-                    : undefined
-                }
+                icon={option.icon}
+                renderIcon={option.renderIcon}
                 render={
                   renderOption
                     ? (state) => renderOption(option, state)

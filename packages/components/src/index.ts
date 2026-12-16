@@ -1,4 +1,8 @@
-export { Button, type ButtonProps } from './components/button';
+export {
+  Button,
+  type ButtonIconState,
+  type ButtonProps,
+} from './components/button';
 export {
   Toggle,
   type ToggleIconState,
