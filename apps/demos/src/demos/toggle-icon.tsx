@@ -1,9 +1,11 @@
 import { Toggle } from '@soundor/components';
+import { useTheme } from '@soundor/components/theme';
 import { Headphones, Power, Snowflake } from '@soundor/icons/lucide';
 import { View } from '@soundor/react';
 import { useState } from 'react';
 
 export default function Demo() {
+  const theme = useTheme();
   const [on, setOn] = useState(true);
   const [solo, setSolo] = useState(false);
   const [frozen, setFrozen] = useState(false);
@@ -19,7 +21,7 @@ export default function Demo() {
       <Toggle
         label="Solo band"
         iconOnly
-        color="coral"
+        color={theme.color.displayWarning}
         value={solo}
         onChange={setSolo}
         icon={Headphones}

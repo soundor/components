@@ -13,15 +13,6 @@ import {
   type StyleProps,
 } from '../../theme';
 
-function isControlColor(color: string): color is ControlColor {
-  return (
-    color === 'neutral' ||
-    color === 'lime' ||
-    color === 'lavender' ||
-    color === 'coral'
-  );
-}
-
 function point(c: number, radius: number, angle: number) {
   return { x: c + radius * Math.cos(angle), y: c + radius * Math.sin(angle) };
 }
@@ -81,9 +72,7 @@ export function Knob({
   const a = point(middle, (d * 17) / 84, angle);
   const b = point(middle, (d * 23) / 84, angle);
   const stroke = theme.size.arcWidth * (size === 'sm' ? 5 / 6 : 1);
-  const accent = isControlColor(color)
-    ? accents(theme, color)
-    : { fill: color, mark: color };
+  const accent = accents(theme, color);
   return (
     <View
       style={slot('root', {

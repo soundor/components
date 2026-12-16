@@ -6,6 +6,7 @@ import { useControlValue, type ComponentParameter } from '../../internal/range';
 import {
   accents,
   controlHeight,
+  isControlColor,
   ring,
   textStyle,
   useComponent,
@@ -61,7 +62,13 @@ export interface ToggleProps
   mixedPress?: 'on' | 'off';
   variant?: 'button' | 'chip' | 'switch';
   size?: ControlSize;
-  color?: ControlColor;
+  /**
+   * The colour while on: one of the theme's accents, or any colour. An
+   * accent fills a button with its soft shade and colours its label and
+   * edge; any other colour is used for the label, icon and edge, over the
+   * selected surface, and for a chip's label in place of positive green.
+   */
+  color?: ControlColor | (string & {});
 }
 
 function colorOf(style: { color?: unknown } | undefined) {
@@ -110,7 +117,9 @@ export function Toggle({
   const foreground =
     variant === 'chip'
       ? on
-        ? c.positive
+        ? isControlColor(color)
+          ? c.positive
+          : color
         : c.textSecondary
       : on
         ? accent.foreground
@@ -246,7 +255,12 @@ export function Toggle({
                 paddingHorizontal: 2,
                 borderRadius: theme.radius.radiusLg,
                 borderWidth: theme.size.borderHairline,
-                backgroundColor: on ? accent.soft : c.surfaceInset,
+                // Any colour fills the track itself, for the thumb to show.
+                backgroundColor: on
+                  ? isControlColor(color)
+                    ? accent.soft
+                    : accent.fill
+                  : c.surfaceInset,
                 borderColor: on ? accent.edge : c.border,
               })}
             >

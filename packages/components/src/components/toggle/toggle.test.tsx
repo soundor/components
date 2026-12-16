@@ -193,3 +193,51 @@ test('icon-only is refused where it has no meaning', async () => {
     '`iconOnly` needs an `icon` or a `renderIcon`',
   );
 });
+
+test('any colour colours the on state of each variant', async () => {
+  const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+  const { rerender } = await render(
+    <Toggle label="Solo" color="#ffb020" icon={Glyph} value />,
+  );
+  const button = screen.getByRole('togglebutton', { name: 'Solo' });
+  expect(button.style).toMatchObject({
+    borderColor: '#ffb020',
+    backgroundColor: defaultTheme.color.selected,
+  });
+  expect(screen.getByText('SOLO', { hidden: true }).style.color).toBe(
+    '#ffb020',
+  );
+  expect(Glyph.mock.lastCall?.[0].color).toBe('#ffb020');
+  await rerender(
+    <Toggle label="Solo" color="#ffb020" variant="chip" icon={Glyph} value />,
+  );
+  expect(screen.getByText('SOLO', { hidden: true }).style.color).toBe(
+    '#ffb020',
+  );
+  await rerender(
+    <Toggle label="Solo" color="#ffb020" variant="switch" value />,
+  );
+  const track = screen.getByRole('switch', { name: 'Solo' }).children[0]!;
+  expect(track.style).toMatchObject({
+    backgroundColor: '#ffb020',
+    borderColor: '#ffb020',
+  });
+  // Off, the colour is not shown.
+  await rerender(<Toggle label="Solo" color="#ffb020" value={false} />);
+  expect(
+    screen.getByRole('togglebutton', { name: 'Solo' }).style,
+  ).toMatchObject({ borderColor: defaultTheme.color.border });
+});
+
+test('an accent keeps a chip positive and a button filled, as before', async () => {
+  const { rerender } = await render(
+    <Toggle label="Solo" color="coral" variant="chip" value />,
+  );
+  expect(screen.getByText('SOLO', { hidden: true }).style.color).toBe(
+    defaultTheme.color.positive,
+  );
+  await rerender(<Toggle label="Solo" color="coral" value />);
+  expect(
+    screen.getByRole('togglebutton', { name: 'Solo' }).style,
+  ).toMatchObject({ backgroundColor: defaultTheme.color.coralSoft });
+});
