@@ -2,8 +2,13 @@ import { Text, View } from '@soundor/react';
 import { render, screen, userEvent } from '@soundor/testing-library/react';
 import { expect, test, vi } from 'vitest';
 
-import { Toggle, type ToggleIconState } from '../../index';
-import { defaultTheme } from '../../theme';
+import {
+  Toggle,
+  type IconProps,
+  type IconRenderer,
+  type ToggleIconState,
+} from '../../index';
+import { defaultTheme, ThemeProvider } from '../../theme';
 
 test.each(['button', 'chip', 'switch'] as const)(
   'a mixed %s announces indeterminate and resolves to on by default',
@@ -56,54 +61,117 @@ test('an icon-only toggle is a square named by its label, which is not shown', a
   expect(onChange).toHaveBeenCalledExactlyOnceWith(true);
 });
 
-test.each(['button', 'chip'] as const)(
-  'a %s draws its icon from its state, in onColor while on',
-  async (variant) => {
-    const icon = vi.fn((state: ToggleIconState) => (
-      <View style={{ width: 14, height: 14, backgroundColor: state.color }} />
-    ));
-    const user = userEvent.setup();
+test.each([
+  [
+    'button',
+    'md',
+    14,
+    defaultTheme.color.text,
+    defaultTheme.color.accentForeground,
+  ],
+  [
+    'button',
+    'lg',
+    16,
+    defaultTheme.color.text,
+    defaultTheme.color.accentForeground,
+  ],
+  [
+    'chip',
+    'md',
+    12,
+    defaultTheme.color.textSecondary,
+    defaultTheme.color.positive,
+  ],
+] as const)(
+  "a %s (%s) draws an icon component at %i px in its label's colour",
+  async (variant, size, px, off, on) => {
+    const Glyph = vi.fn<(props: IconProps) => null>(() => null);
     const { rerender } = await render(
-      <Toggle label="Freeze" variant={variant} icon={icon} value={false} />,
+      <Toggle
+        label="Freeze"
+        variant={variant}
+        size={size}
+        icon={Glyph}
+        value={false}
+      />,
     );
-    expect(icon).toHaveBeenLastCalledWith(
-      expect.objectContaining({ on: false, mixed: false, disabled: false }),
-    );
-    expect(screen.getByText('FREEZE', { hidden: true })).toBeDefined();
-    await user.pointer({
-      target: screen.getByRole('togglebutton', { name: 'Freeze' }),
-    });
-    expect(icon).toHaveBeenLastCalledWith(
-      expect.objectContaining({ hovered: true }),
-    );
+    expect(Glyph.mock.lastCall?.[0]).toEqual({ size: px, color: off });
+    expect(screen.getByText('FREEZE', { hidden: true }).style.color).toBe(off);
     await rerender(
       <Toggle
         label="Freeze"
         variant={variant}
-        icon={icon}
+        size={size}
+        icon={Glyph}
         value
-        onColor="#ffb020"
       />,
     );
-    expect(icon).toHaveBeenLastCalledWith(
-      expect.objectContaining({ on: true, color: '#ffb020' }),
-    );
-    expect(screen.getByText('FREEZE', { hidden: true }).style.color).toBe(
-      '#ffb020',
-    );
-    if (variant === 'button')
-      expect(
-        screen.getByRole('togglebutton', { name: 'Freeze' }).style
-          .backgroundColor,
-      ).toBe(defaultTheme.color.selected);
-    await rerender(
-      <Toggle label="Freeze" variant={variant} icon={icon} value mixed />,
-    );
-    expect(icon).toHaveBeenLastCalledWith(
-      expect.objectContaining({ on: false, mixed: true }),
-    );
+    expect(Glyph.mock.lastCall?.[0]).toEqual({ size: px, color: on });
+    expect(screen.getByText('FREEZE', { hidden: true }).style.color).toBe(on);
   },
 );
+
+test('renderIcon draws from the state, the icon props and the icon', async () => {
+  const Glyph: (props: IconProps & { weight?: number }) => null = () => null;
+  const renderIcon = vi.fn<IconRenderer<ToggleIconState>>(
+    (state, props, Icon) =>
+      Icon && <Icon {...props} weight={state.on ? 2 : 1} />,
+  );
+  const user = userEvent.setup();
+  const { rerender } = await render(
+    <Toggle
+      label="Freeze"
+      icon={Glyph}
+      renderIcon={renderIcon}
+      value={false}
+    />,
+  );
+  expect(renderIcon).toHaveBeenLastCalledWith(
+    {
+      on: false,
+      mixed: false,
+      hovered: false,
+      pressed: false,
+      disabled: false,
+    },
+    { size: 14, color: defaultTheme.color.text },
+    Glyph,
+  );
+  await user.pointer({
+    target: screen.getByRole('togglebutton', { name: 'Freeze' }),
+  });
+  expect(renderIcon.mock.lastCall?.[0]).toMatchObject({ hovered: true });
+  await rerender(<Toggle label="Freeze" renderIcon={renderIcon} value mixed />);
+  const [state, , Icon] = renderIcon.mock.lastCall ?? [];
+  expect(state).toMatchObject({ on: false, mixed: true });
+  expect(Icon).toBeUndefined();
+});
+
+test('the icon follows a label colour from the theme or the instance', async () => {
+  const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+  const { rerender } = await render(
+    <ThemeProvider
+      theme={{ components: { Toggle: { label: { color: '#ffb020' } } } }}
+    >
+      <Toggle label="Freeze" icon={Glyph} value />
+    </ThemeProvider>,
+  );
+  expect(Glyph.mock.lastCall?.[0].color).toBe('#ffb020');
+  await rerender(
+    <ThemeProvider
+      theme={{ components: { Toggle: { label: { color: '#ffb020' } } } }}
+    >
+      <Toggle
+        label="Freeze"
+        icon={Glyph}
+        value
+        styles={{ label: { color: '#30c0ff' } }}
+      />
+    </ThemeProvider>,
+  );
+  expect(Glyph.mock.lastCall?.[0].color).toBe('#30c0ff');
+});
 
 test('a toggle without an icon keeps its indicator and minimum width', async () => {
   await render(<Toggle label="Bypass" />);
@@ -118,6 +186,13 @@ test('icon-only is refused where it has no meaning', async () => {
     render(<Toggle label="Bypass" variant="switch" icon={<View />} />),
   ).rejects.toThrow('variant="switch"');
   await expect(render(<Toggle label="Bypass" iconOnly />)).rejects.toThrow(
-    '`iconOnly` needs an `icon`',
+    '`iconOnly` needs an `icon` or a `renderIcon`',
+  );
+  await expect(
+    render(
+      <Toggle label="Bypass" icon={<View />} renderIcon={() => <View />} />,
+    ),
+  ).rejects.toThrow(
+    '`renderIcon` takes an icon component as `icon`, not a node',
   );
 });

@@ -9,7 +9,7 @@ Use `Toggle` for on/off state. Bind it to a boolean parameter or control it with
 
 ## Icons
 
-Give a Toggle an `icon`: a React node, or a function of its state that draws one, as a `Menu.Item`'s icon does. The function receives the label's `color` and whether the toggle is `on`, `mixed`, `hovered`, `pressed` and `disabled`, so a glyph can follow the label or change while on.
+Give a Toggle an `icon`. An icon component, such as one from `@soundor/icons`, is drawn at the toggle's icon size (12 px on a chip; 12, 14 or 16 px on a button of size `sm`, `md` or `lg`) in its label's colour, so it follows the on state and any `label` style from the theme or `styles`. A node is drawn as given.
 
 ```tsx
 import { Headphones } from '@soundor/icons/lucide';
@@ -17,10 +17,9 @@ import { Headphones } from '@soundor/icons/lucide';
 <Toggle
   label="Solo band"
   iconOnly
+  icon={Headphones}
   value={solo}
   onChange={setSolo}
-  onColor={theme.color.displayWarning}
-  icon={({ color }) => <Headphones size={14} color={color} />}
 />;
 ```
 
@@ -32,9 +31,24 @@ import { Headphones } from '@soundor/icons/lucide';
 
 `iconOnly` shows the icon alone, in a square as wide as the size's height. The `label` is not shown, but it stays the accessible name, so keep it. A Toggle with no icon is unchanged: the button keeps its indicator and its minimum width.
 
-`onColor` colours the on state with any colour: the label and the icon while on, and, for a button, its edge over the selected surface in place of the accent's fill, which an icon in the accent's colour would disappear into. Without it, `color` decides as before.
-
 <Demo name="toggle-icon" height={110} />
+
+### Drawing the icon for the state
+
+`renderIcon` draws the icon in place of `icon`. It receives the toggle's state (`on`, `mixed`, `hovered`, `pressed`, `disabled`), the props to spread on an icon (`size` and the label's `color`), and `icon` when it is a component. Use it for what is not a style: another icon while on, or an icon's own props.
+
+```tsx
+<Toggle
+  label="Freeze"
+  variant="chip"
+  icon={Snowflake}
+  renderIcon={({ on }, props, Icon) =>
+    Icon && <Icon {...props} strokeWidth={on ? 2.5 : 1.75} />
+  }
+/>
+```
+
+With `icon` given, `renderIcon` lets a component of your own fix how its icons are drawn while each use chooses the icon. Without `icon`, it draws its own glyph with the same props. `renderIcon` with a node as `icon` throws: a node cannot be drawn again with other props.
 
 ## Keyboard and accessibility
 
@@ -51,9 +65,18 @@ See [Mixed values](/docs/components#mixed-values) for editing multiple items.
 
 ### Icon state
 
-What an `icon` function receives.
+What `renderIcon` receives first.
 
 <auto-type-table
   path="packages/components/src/components/toggle/toggle.tsx"
   name="ToggleIconState"
+/>
+
+### IconProps
+
+What `renderIcon` receives second, and what an icon component is drawn with.
+
+<auto-type-table
+  path="packages/components/src/components/shared/icon.tsx"
+  name="IconProps"
 />

@@ -22,6 +22,11 @@ export {
   type SelectableListItemState,
 } from './components/selectable-list';
 export type { SelectionItem, SelectionMode } from './internal/selection';
+export type {
+  IconProps,
+  IconRenderer,
+  IconType,
+} from './components/shared/icon';
 export {
   DropdownMenu,
   type DropdownMenuContentProps,

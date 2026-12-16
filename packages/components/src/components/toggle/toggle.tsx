@@ -16,11 +16,15 @@ import {
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
 import { Content } from '../shared/content';
+import {
+  checkIcon,
+  drawIcon,
+  type IconRenderer,
+  type IconType,
+} from '../shared/icon';
 
-/** What a Toggle's `icon` function is given. */
+/** What a Toggle's `renderIcon` is given, with the icon's props. */
 export interface ToggleIconState {
-  /** The label's foreground: `onColor` while on, when it is given. */
-  color: string;
   on: boolean;
   mixed: boolean;
   hovered: boolean;
@@ -37,23 +41,24 @@ export interface ToggleProps
    */
   label?: string;
   /**
-   * An icon, or a function of the toggle's state that draws one, as
-   * `Menu.Item`'s does. The button variant shows it in place of the
-   * indicator, the chip before the label. Not used by the switch variant.
+   * An icon component, such as one from `@soundor/icons`, drawn at the
+   * toggle's icon size in its label's colour; or a node, drawn as given. The
+   * button variant shows it in place of the indicator, the chip before the
+   * label. Not used by the switch variant.
    */
-  icon?: ReactNode | ((state: ToggleIconState) => ReactNode);
+  icon?: ReactNode | IconType;
+  /**
+   * Draws the icon for the toggle's state, in place of drawing `icon`: given
+   * the state, the props to spread on an icon (its size and the label's
+   * colour), and `icon` when it is a component.
+   */
+  renderIcon?: IconRenderer<ToggleIconState>;
   /**
    * Show the icon alone, in a square of the size's height. `label` stays the
-   * accessible name. Needs `icon`; button and chip variants only.
+   * accessible name. Needs `icon` or `renderIcon`; button and chip variants
+   * only.
    */
   iconOnly?: boolean;
-  /**
-   * Any colour for the on state, in place of `color`'s: the label's and
-   * icon's foreground while on, and for a button its edge, over the selected
-   * surface rather than the accent's fill. By default a button is filled
-   * with `color`'s accent and a chip's label is positive.
-   */
-  onColor?: string;
   offLabel?: string;
   value?: boolean;
   defaultValue?: boolean;
@@ -65,12 +70,16 @@ export interface ToggleProps
   color?: ControlColor;
 }
 
+function colorOf(style: { color?: unknown } | undefined) {
+  return typeof style?.color === 'string' ? style.color : undefined;
+}
+
 export function Toggle({
   parameter,
   label = parameter?.info.label,
   icon,
+  renderIcon,
   iconOnly = false,
-  onColor,
   offLabel,
   value,
   defaultValue = false,
@@ -85,12 +94,14 @@ export function Toggle({
   onAccessibilityAction,
   ...props
 }: ToggleProps) {
-  if (variant === 'switch' && (icon != null || iconOnly))
+  const hasIcon = icon != null || renderIcon !== undefined;
+  if (variant === 'switch' && (hasIcon || iconOnly))
     throw new Error(
-      'Toggle: `icon` and `iconOnly` are for the button and chip variants, not variant="switch".',
+      'Toggle: `icon`, `renderIcon` and `iconOnly` are for the button and chip variants, not variant="switch".',
     );
-  if (iconOnly && icon == null)
-    throw new Error('Toggle: `iconOnly` needs an `icon`.');
+  if (iconOnly && !hasIcon)
+    throw new Error('Toggle: `iconOnly` needs an `icon` or a `renderIcon`.');
+  checkIcon('Toggle', icon, renderIcon);
   const host = { accessibilityActions, onAccessibilityAction };
   const { theme, slot } = useComponent('Toggle', props);
   const c = theme.color;
@@ -106,11 +117,19 @@ export function Toggle({
   const foreground =
     variant === 'chip'
       ? on
-        ? (onColor ?? c.positive)
+        ? c.positive
         : c.textSecondary
       : on
-        ? (onColor ?? accent.foreground)
+        ? accent.foreground
         : c.text;
+  // The icon follows the label: its colour, after the theme's and the
+  // instance's label styles.
+  const iconColor =
+    colorOf(props.styles?.label) ??
+    colorOf(theme.components.Toggle?.label) ??
+    foreground;
+  const iconSize =
+    variant === 'chip' ? 12 : size === 'sm' ? 12 : size === 'lg' ? 16 : 14;
   const labelStyle =
     variant === 'chip'
       ? [
@@ -167,18 +186,8 @@ export function Toggle({
             borderRadius:
               size === 'lg' ? theme.radius.radiusLg : theme.radius.radiusMd,
             borderWidth: theme.size.borderHairline,
-            borderColor: hovered
-              ? c.borderStrong
-              : on
-                ? (onColor ?? accent.edge)
-                : c.border,
-            // With its own colour, on is that colour on the selected surface,
-            // not the accent's fill, which it may not show on.
-            backgroundColor: on
-              ? onColor === undefined
-                ? accent.soft
-                : c.selected
-              : c.surface,
+            borderColor: hovered ? c.borderStrong : on ? accent.edge : c.border,
+            backgroundColor: on ? accent.soft : c.surface,
           },
           variant === 'chip' && {
             paddingVertical: theme.spacing.spaceXs,
@@ -195,7 +204,7 @@ export function Toggle({
     >
       {({ hovered, pressed }) => (
         <>
-          {icon != null && (
+          {hasIcon && (
             <View
               accessible={false}
               style={slot('icon', {
@@ -203,19 +212,15 @@ export function Toggle({
                 justifyContent: 'center',
               })}
             >
-              {typeof icon === 'function'
-                ? icon({
-                    color: foreground,
-                    on,
-                    mixed,
-                    hovered,
-                    pressed,
-                    disabled,
-                  })
-                : icon}
+              {drawIcon(
+                icon,
+                renderIcon,
+                { on, mixed, hovered, pressed, disabled },
+                { size: iconSize, color: iconColor },
+              )}
             </View>
           )}
-          {icon == null &&
+          {!hasIcon &&
             (variant === 'button' || (variant === 'chip' && mixed)) && (
               <View
                 style={slot('indicator', [
