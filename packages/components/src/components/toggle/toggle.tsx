@@ -15,11 +15,44 @@ import {
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
 import { Content } from '../shared/content';
+import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
+
+/** What a Toggle's `renderIcon` is given, with the icon's props. */
+export interface ToggleIconState {
+  on: boolean;
+  mixed: boolean;
+  hovered: boolean;
+  pressed: boolean;
+  disabled: boolean;
+}
 
 export interface ToggleProps
   extends ActionProps, HostProps, StyleProps<'Toggle'>, MixedProps {
   parameter?: ComponentParameter<boolean>;
+  /**
+   * The visible label, and the accessible name. With `iconOnly` it is the
+   * accessible name only.
+   */
   label?: string;
+  /**
+   * An icon component, such as one from `@soundor/icons`, drawn at the
+   * toggle's icon size in its label's colour. The button variant shows it in
+   * place of the indicator, the chip before the label. Not used by the
+   * switch variant.
+   */
+  icon?: IconType;
+  /**
+   * Draws the icon's place for the toggle's state, in place of drawing
+   * `icon`: given the state, the props to spread (the icon's size and the
+   * label's colour), and `icon`. It may draw any other glyph of that size.
+   */
+  renderIcon?: IconRenderer<ToggleIconState>;
+  /**
+   * Show the icon alone, in a square of the size's height. `label` stays the
+   * accessible name. Needs `icon` or `renderIcon`; button and chip variants
+   * only.
+   */
+  iconOnly?: boolean;
   offLabel?: string;
   value?: boolean;
   defaultValue?: boolean;
@@ -31,9 +64,16 @@ export interface ToggleProps
   color?: ControlColor;
 }
 
+function colorOf(style: { color?: unknown } | undefined) {
+  return typeof style?.color === 'string' ? style.color : undefined;
+}
+
 export function Toggle({
   parameter,
   label = parameter?.info.label,
+  icon,
+  renderIcon,
+  iconOnly = false,
   offLabel,
   value,
   defaultValue = false,
@@ -48,6 +88,13 @@ export function Toggle({
   onAccessibilityAction,
   ...props
 }: ToggleProps) {
+  const hasIcon = icon != null || renderIcon !== undefined;
+  if (variant === 'switch' && (hasIcon || iconOnly))
+    throw new Error(
+      'Toggle: `icon`, `renderIcon` and `iconOnly` are for the button and chip variants, not variant="switch".',
+    );
+  if (iconOnly && !hasIcon)
+    throw new Error('Toggle: `iconOnly` needs an `icon` or a `renderIcon`.');
   const host = { accessibilityActions, onAccessibilityAction };
   const { theme, slot } = useComponent('Toggle', props);
   const c = theme.color;
@@ -60,18 +107,35 @@ export function Toggle({
     size === 'lg'
       ? controlHeight(theme, size) + 10
       : controlHeight(theme, size);
+  const foreground =
+    variant === 'chip'
+      ? on
+        ? c.positive
+        : c.textSecondary
+      : on
+        ? accent.foreground
+        : c.text;
+  // The icon follows the label: its colour, after the theme's and the
+  // instance's label styles.
+  const iconColor =
+    colorOf(props.styles?.label) ??
+    colorOf(theme.components.Toggle?.label) ??
+    foreground;
+  const iconSize =
+    variant === 'chip' ? 12 : size === 'sm' ? 12 : size === 'lg' ? 16 : 14;
   const labelStyle =
     variant === 'chip'
       ? [
-          textStyle(theme, 'button', on ? c.positive : c.textSecondary),
+          textStyle(theme, 'button', foreground),
           { fontSize: 9, letterSpacing: 0.8 },
         ]
       : variant === 'switch'
         ? [textStyle(theme, 'body'), { fontWeight: 500 }]
         : [
-            textStyle(theme, 'button', on ? accent.foreground : c.text),
+            textStyle(theme, 'button', foreground),
             { fontSize: size === 'lg' ? 12 : 11, letterSpacing: 1 },
           ];
+  const square = iconOnly && { width: height, height, paddingHorizontal: 0 };
   return (
     <Pressable
       {...extraActions(host, ['activate'])}
@@ -110,7 +174,7 @@ export function Toggle({
           },
           variant === 'button' && {
             height,
-            minWidth: height * 2.4,
+            minWidth: iconOnly ? undefined : height * 2.4,
             paddingHorizontal: theme.spacing.spaceLg,
             borderRadius:
               size === 'lg' ? theme.radius.radiusLg : theme.radius.radiusMd,
@@ -127,57 +191,85 @@ export function Toggle({
                 ? c.surface
                 : 'transparent',
           },
+          square,
         ])
       }
     >
-      {(variant === 'button' || (variant === 'chip' && mixed)) && (
-        <View
-          style={slot('indicator', [
-            {
-              width: 6,
-              height: 6,
-              borderRadius: theme.radius.radiusFull,
-              backgroundColor: on ? accent.foreground : c.textDisabled,
-            },
-            mixed &&
-              slot('mixed', {
-                height: theme.size.borderHairline,
-                backgroundColor: c.textMuted,
-              }),
-          ])}
-        />
+      {({ hovered, pressed }) => (
+        <>
+          {hasIcon && (
+            <View
+              accessible={false}
+              style={slot('icon', {
+                alignItems: 'center',
+                justifyContent: 'center',
+              })}
+            >
+              {drawIcon(
+                icon,
+                renderIcon,
+                { on, mixed, hovered, pressed, disabled },
+                { size: iconSize, color: iconColor },
+              )}
+            </View>
+          )}
+          {!hasIcon &&
+            (variant === 'button' || (variant === 'chip' && mixed)) && (
+              <View
+                style={slot('indicator', [
+                  {
+                    width: 6,
+                    height: 6,
+                    borderRadius: theme.radius.radiusFull,
+                    backgroundColor: on ? accent.foreground : c.textDisabled,
+                  },
+                  mixed &&
+                    slot('mixed', {
+                      height: theme.size.borderHairline,
+                      backgroundColor: c.textMuted,
+                    }),
+                ])}
+              />
+            )}
+          {variant === 'switch' && (
+            <View
+              style={slot('track', {
+                width: 28,
+                height: 16,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: mixed
+                  ? 'center'
+                  : on
+                    ? 'flex-end'
+                    : 'flex-start',
+                paddingHorizontal: 2,
+                borderRadius: theme.radius.radiusLg,
+                borderWidth: theme.size.borderHairline,
+                backgroundColor: on ? accent.soft : c.surfaceInset,
+                borderColor: on ? accent.edge : c.border,
+              })}
+            >
+              <View
+                style={slot('indicator', [
+                  {
+                    width: 10,
+                    height: 10,
+                    borderRadius: theme.radius.radiusFull,
+                    backgroundColor: c.control,
+                  },
+                  mixed && slot('mixed', { backgroundColor: c.textMuted }),
+                ])}
+              />
+            </View>
+          )}
+          {!iconOnly && (
+            <Content style={slot('label', labelStyle)}>
+              {variant === 'switch' ? shown : shown?.toUpperCase()}
+            </Content>
+          )}
+        </>
       )}
-      {variant === 'switch' && (
-        <View
-          style={slot('track', {
-            width: 28,
-            height: 16,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: mixed ? 'center' : on ? 'flex-end' : 'flex-start',
-            paddingHorizontal: 2,
-            borderRadius: theme.radius.radiusLg,
-            borderWidth: theme.size.borderHairline,
-            backgroundColor: on ? accent.soft : c.surfaceInset,
-            borderColor: on ? accent.edge : c.border,
-          })}
-        >
-          <View
-            style={slot('indicator', [
-              {
-                width: 10,
-                height: 10,
-                borderRadius: theme.radius.radiusFull,
-                backgroundColor: c.control,
-              },
-              mixed && slot('mixed', { backgroundColor: c.textMuted }),
-            ])}
-          />
-        </View>
-      )}
-      <Content style={slot('label', labelStyle)}>
-        {variant === 'switch' ? shown : shown?.toUpperCase()}
-      </Content>
     </Pressable>
   );
 }

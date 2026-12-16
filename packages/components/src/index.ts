@@ -1,5 +1,9 @@
 export { Button, type ButtonProps } from './components/button';
-export { Toggle, type ToggleProps } from './components/toggle';
+export {
+  Toggle,
+  type ToggleIconState,
+  type ToggleProps,
+} from './components/toggle';
 export {
   SegmentedControl,
   type SegmentedControlProps,
@@ -18,6 +22,11 @@ export {
   type SelectableListItemState,
 } from './components/selectable-list';
 export type { SelectionItem, SelectionMode } from './internal/selection';
+export type {
+  IconProps,
+  IconRenderer,
+  IconType,
+} from './components/shared/icon';
 export {
   DropdownMenu,
   type DropdownMenuContentProps,
