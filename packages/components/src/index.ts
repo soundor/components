@@ -79,7 +79,10 @@ export { ValueField, type ValueFieldProps } from './components/value-field';
 export {
   TextField,
   type TextFieldIconState,
+  type TextFieldLeading,
+  type TextFieldOptions,
   type TextFieldProps,
+  type TextFieldTrailing,
 } from './components/text-field';
 export {
   LevelMeter,

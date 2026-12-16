@@ -33,7 +33,77 @@ export interface TextFieldIconState {
   empty: boolean;
 }
 
-export interface TextFieldProps
+/**
+ * Before the text: an icon, or a short text such as a currency sign. One of
+ * the two.
+ */
+export type TextFieldLeading =
+  | {
+      /**
+       * An icon before the text, such as a search icon: an icon component,
+       * such as one from `@soundor/icons`, drawn at the field's icon size in
+       * muted text. It is a picture only: not focusable, not pressable (a
+       * press on it focuses the field), and not perceived by assistive
+       * technology.
+       */
+      leadingIcon?: IconType;
+      /**
+       * Draws the leading icon's place for the field's state, in place of
+       * drawing `leadingIcon`: given the state, the props to spread (the
+       * icon's size and colour), and `leadingIcon`.
+       */
+      renderLeadingIcon?: IconRenderer<TextFieldIconState>;
+      leadingText?: never;
+    }
+  | {
+      /**
+       * A short text before the field's text, such as `$` or `https://`, in
+       * muted text. It is not part of the value and is not editable; a press
+       * on it focuses the field. Assistive technology reads it in the
+       * field's hint.
+       */
+      leadingText: string;
+      leadingIcon?: never;
+      renderLeadingIcon?: never;
+    };
+
+/**
+ * After the text: an icon, or a short text such as a unit. One of the two.
+ */
+export type TextFieldTrailing =
+  | {
+      /**
+       * An icon after the text, such as a status or lock icon: drawn as
+       * `leadingIcon` is, at the field's icon size in muted text, and like
+       * it a picture only. It is not a button: put a clear or reveal button
+       * beside the field.
+       */
+      trailingIcon?: IconType;
+      /**
+       * Draws the trailing icon's place for the field's state, in place of
+       * drawing `trailingIcon`: given the state, the props to spread (the
+       * icon's size and colour), and `trailingIcon`.
+       */
+      renderTrailingIcon?: IconRenderer<TextFieldIconState>;
+      trailingText?: never;
+    }
+  | {
+      /**
+       * A short text after the field's text, such as a unit (`ms`, `Hz`), in
+       * muted text. It is not part of the value and is not editable; a press
+       * on it focuses the field. Assistive technology reads it in the
+       * field's hint.
+       */
+      trailingText: string;
+      trailingIcon?: never;
+      renderTrailingIcon?: never;
+    };
+
+export type TextFieldProps = TextFieldOptions &
+  TextFieldLeading &
+  TextFieldTrailing;
+
+export interface TextFieldOptions
   extends ActionProps, HostProps, StyleProps<'TextField'> {
   /** Shown above the field, and what assistive technology calls it. */
   label?: string;
@@ -54,32 +124,6 @@ export interface TextFieldProps
   size?: ControlSize;
   /** Width in pixels; the text scrolls inside it. */
   width?: number;
-  /**
-   * An icon before the text, such as a search icon: an icon component, such
-   * as one from `@soundor/icons`, drawn at the field's icon size in muted
-   * text. It is a picture only: not focusable, not pressable (a press on it
-   * focuses the field), and not perceived by assistive technology.
-   */
-  leadingIcon?: IconType;
-  /**
-   * Draws the leading icon's place for the field's state, in place of
-   * drawing `leadingIcon`: given the state, the props to spread (the icon's
-   * size and colour), and `leadingIcon`.
-   */
-  renderLeadingIcon?: IconRenderer<TextFieldIconState>;
-  /**
-   * An icon after the text, such as a status or lock icon: drawn as
-   * `leadingIcon` is, at the field's icon size in muted text, and like it a
-   * picture only. It is not a button: put a clear or reveal button beside
-   * the field.
-   */
-  trailingIcon?: IconType;
-  /**
-   * Draws the trailing icon's place for the field's state, in place of
-   * drawing `trailingIcon`: given the state, the props to spread (the icon's
-   * size and colour), and `trailingIcon`.
-   */
-  renderTrailingIcon?: IconRenderer<TextFieldIconState>;
   /**
    * Esc empties the field while it has text, calling `onChange` with ''.
    * In an empty field, Esc goes on to the views around it, to close a
@@ -109,11 +153,29 @@ export function TextField({
   renderLeadingIcon,
   trailingIcon,
   renderTrailingIcon,
+  leadingText,
+  trailingText,
   clearOnEscape = false,
   onKeyDown,
   disabled = false,
   ...props
 }: TextFieldProps) {
+  if (
+    leadingText !== undefined &&
+    (leadingIcon !== undefined || renderLeadingIcon !== undefined)
+  ) {
+    throw new Error(
+      'TextField takes a `leadingText` or a `leadingIcon` (or `renderLeadingIcon`), not both.',
+    );
+  }
+  if (
+    trailingText !== undefined &&
+    (trailingIcon !== undefined || renderTrailingIcon !== undefined)
+  ) {
+    throw new Error(
+      'TextField takes a `trailingText` or a `trailingIcon` (or `renderTrailingIcon`), not both.',
+    );
+  }
   const { theme, slot } = useComponent('TextField', props);
   const c = theme.color;
   const own = useControlValue(undefined, value, defaultValue);
@@ -126,7 +188,16 @@ export function TextField({
   const text = { ...textStyle(theme, 'body', c.text), lineHeight };
   const message = invalid ? error : description;
   const name = props.accessibilityLabel ?? label ?? 'Text';
-  const hint = invalid ? error : (props.accessibilityHint ?? description);
+  // A leading or trailing text, a unit say, means something: it is read
+  // with the field's hint, after the help or the error.
+  const hint =
+    [
+      invalid ? error : (props.accessibilityHint ?? description),
+      leadingText,
+      trailingText,
+    ]
+      .filter((part) => part !== undefined && part !== '')
+      .join(', ') || undefined;
   const style = slot('control', {
     height: controlHeight(theme, size),
     paddingHorizontal: theme.spacing.spaceMd,
@@ -155,6 +226,27 @@ export function TextField({
     size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
     color: c.textMuted,
   };
+  // A text beside the field's own, in its type and muted: like an icon, not
+  // an element of its own, and a press on it focuses the input.
+  const textBox = (
+    content: string | undefined,
+    side: 'marginRight' | 'marginLeft',
+  ) =>
+    content !== undefined && (
+      <Text
+        accessible={false}
+        numberOfLines={1}
+        style={{
+          ...text,
+          color: c.textMuted,
+          flexShrink: 0,
+          [side]: theme.spacing.spaceXs,
+          pointerEvents: 'none',
+        }}
+      >
+        {content}
+      </Text>
+    );
   // An icon is a picture beside the text: not perceived, and a press on it
   // goes to the field around it, which focuses the input.
   const iconBox = (
@@ -206,6 +298,7 @@ export function TextField({
           input.current?.focus();
         }}
       >
+        {textBox(leadingText, 'marginRight')}
         {iconBox(leadingIcon, renderLeadingIcon, 'marginRight')}
         {disabled ? (
           // There is no disabled input: the text is shown, and can be neither
@@ -268,6 +361,7 @@ export function TextField({
           />
         )}
         {iconBox(trailingIcon, renderTrailingIcon, 'marginLeft')}
+        {textBox(trailingText, 'marginLeft')}
       </View>
       {message && (
         <Text

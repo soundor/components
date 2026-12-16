@@ -45,6 +45,7 @@ import Spectrogram from './spectrogram';
 import Submenu from './submenu';
 import SynthVoice from './synth-voice';
 import TextField from './text-field';
+import TextFieldAffix from './text-field-affix';
 import TextFieldSearch from './text-field-search';
 import TextFieldStates from './text-field-states';
 import TextFieldStatus from './text-field-status';
@@ -89,6 +90,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'text-field-states': TextFieldStates,
   'text-field-search': TextFieldSearch,
   'text-field-status': TextFieldStatus,
+  'text-field-affix': TextFieldAffix,
   'value-field': ValueField,
   'value-field-overflow': ValueFieldOverflow,
   'value-field-plain': ValueFieldPlain,

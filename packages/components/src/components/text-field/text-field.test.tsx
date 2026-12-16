@@ -268,3 +268,54 @@ test("renderTrailingIcon draws for the field's state, without a trailingIcon", a
     empty: false,
   });
 });
+
+test('leadingText and trailingText sit around the text, out of the value, and are read with the hint', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn<(text: string) => void>();
+  await render(
+    <TextField
+      label="Delay"
+      leadingText="≈"
+      trailingText="ms"
+      description="Up to 2000"
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole('textinput', { name: 'Delay' });
+  const leading = screen.getByText('≈', { hidden: true });
+  const trailing = screen.getByText('ms', { hidden: true });
+  expect(input.parent!.children).toEqual([leading, input, trailing]);
+  // Read in the hint, not as texts of their own.
+  for (const part of [leading, trailing]) {
+    expect(part.accessibility.accessible).toBe(false);
+    expect(part.style.color).toBe(defaultTheme.color.textMuted);
+  }
+  expect(input.accessibility.hint).toBe('Up to 2000, ≈, ms');
+  await user.tab();
+  await user.keyboard('25');
+  expect(onChange).toHaveBeenLastCalledWith('25');
+});
+
+test('a side takes a text or an icon, not both', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await expect(
+    render(
+      // @ts-expect-error leadingText and leadingIcon are one or the other
+      <TextField label="Price" leadingText="$" leadingIcon={Search} />,
+    ),
+  ).rejects.toThrow(
+    'TextField takes a `leadingText` or a `leadingIcon` (or `renderLeadingIcon`), not both.',
+  );
+  await expect(
+    render(
+      // @ts-expect-error trailingText and renderTrailingIcon are one or the other
+      <TextField
+        label="Delay"
+        trailingText="ms"
+        renderTrailingIcon={() => null}
+      />,
+    ),
+  ).rejects.toThrow(
+    'TextField takes a `trailingText` or a `trailingIcon` (or `renderTrailingIcon`), not both.',
+  );
+});
