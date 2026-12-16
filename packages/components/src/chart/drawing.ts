@@ -225,7 +225,7 @@ export function drawSeries(
         Number.isFinite(y.map(sampleY(data, i)))
       );
     };
-    ctx.globalAlpha *= 0.25;
+    ctx.globalAlpha *= clamp(config.fillOpacity ?? 0.25);
     for (let i = 0; i < Math.min(length, upper.length);) {
       if (!valid(i)) {
         i++;
@@ -328,12 +328,15 @@ export function drawSeries(
     if (type === 'area') {
       trace(true);
       const alpha = ctx.globalAlpha;
-      ctx.globalAlpha = alpha * 0.1;
+      ctx.globalAlpha = alpha * clamp(config.fillOpacity ?? 0.1);
       ctx.fill();
       ctx.globalAlpha = alpha;
     }
-    trace(false);
-    ctx.stroke();
+    // An area of width 0 is its fill alone: a canvas ignores a lineWidth of 0.
+    if (type !== 'area' || config.strokeWidth !== 0) {
+      trace(false);
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }

@@ -41,8 +41,23 @@ function stubCanvas() {
   );
   const strokes: string[] = [];
   const calls = { clearRect: [] as number[][], setTransform: [] as number[][] };
+  /** Each fill and stroke drawn: its colour and its alpha. */
+  const paints: { op: 'fill' | 'stroke'; color: string; alpha: number }[] = [];
+  const saved: number[] = [];
   const ctx = new Proxy({} as Record<string | symbol, unknown>, {
     get(target, key) {
+      if (key === 'globalAlpha') return target[key] ?? 1;
+      if (key === 'save')
+        return () => saved.push(Number(target['globalAlpha'] ?? 1));
+      if (key === 'restore')
+        return () => (target['globalAlpha'] = saved.pop() ?? 1);
+      if (key === 'fill' || key === 'stroke')
+        return () =>
+          paints.push({
+            op: key,
+            color: String(target[key === 'fill' ? 'fillStyle' : 'strokeStyle']),
+            alpha: Number(target['globalAlpha'] ?? 1),
+          });
       if (key in target) return target[key];
       if (key === 'measureText') return () => ({ width: 5 });
       if (key === 'clearRect' || key === 'setTransform')
@@ -87,7 +102,7 @@ function stubCanvas() {
         {} as ResizeObserver,
       );
     });
-  return { calls, strokes, resize };
+  return { calls, strokes, paints, resize };
 }
 
 function liveSource<T>(initial: T) {
@@ -640,3 +655,69 @@ export function contracts(source: {
     </Plot>
   );
 }
+
+test('an area and a band fill at their fillOpacity, 0.1 and 0.25 of the series by default', async () => {
+  const canvas = stubCanvas();
+  const points = [
+    [0, 0],
+    [1, 1],
+  ] as const;
+  const band = { lower: [...points], upper: [...points] };
+  function Fixture({ area, fill }: { area?: number; fill?: number }) {
+    return (
+      <Plot width={260} height={160}>
+        <Plot.Area
+          color="#00000a"
+          opacity={0.5}
+          points={points}
+          fillOpacity={area}
+        />
+        <Plot.Band color="#00000b" opacity={0.5} {...band} fillOpacity={fill} />
+      </Plot>
+    );
+  }
+  const fills = () =>
+    canvas.paints
+      .filter(({ op, color }) => op === 'fill' && color.startsWith('#00000'))
+      .slice(-2)
+      .map(({ color, alpha }) => [color, alpha]);
+  const { rerender } = await render(<Fixture />);
+  await canvas.resize(260, 160);
+  expect(fills()).toEqual([
+    ['#00000a', 0.05],
+    ['#00000b', 0.125],
+  ]);
+  await rerender(<Fixture area={0.4} fill={0.6} />);
+  await advanceTime(20);
+  expect(fills()).toEqual([
+    ['#00000a', 0.2],
+    ['#00000b', 0.3],
+  ]);
+});
+
+test('an area with a strokeWidth of 0 draws its fill with no line', async () => {
+  const canvas = stubCanvas();
+  const points = [
+    [0, 0],
+    [1, 1],
+  ] as const;
+  const { rerender } = await render(
+    <Plot width={260} height={160}>
+      <Plot.Area color="#00000a" points={points} />
+    </Plot>,
+  );
+  await canvas.resize(260, 160);
+  const drawn = () =>
+    canvas.paints
+      .filter(({ color }) => color === '#00000a')
+      .map(({ op }) => op);
+  expect(drawn()).toEqual(['fill', 'stroke']);
+  canvas.paints.length = 0;
+  await rerender(
+    <Plot width={260} height={160}>
+      <Plot.Area color="#00000a" points={points} strokeWidth={0} />
+    </Plot>,
+  );
+  await advanceTime(20);
+  expect(drawn()).toEqual(['fill']);
+});

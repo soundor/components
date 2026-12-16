@@ -18,6 +18,11 @@ export interface PlotSeries extends PlotSeriesData {
   strokeWidth?: number;
   dash?: readonly number[];
   opacity?: number;
+  /**
+   * An area's or a band's fill, as a fraction of `opacity`: 0.1 for an area
+   * and 0.25 for a band by default.
+   */
+  fillOpacity?: number;
   radius?: number;
   hideInReadout?: boolean;
   /**
