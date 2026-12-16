@@ -70,6 +70,24 @@ import { Check, CircleX } from '@soundor/icons/lucide';
 />;
 ```
 
+### Units and prefixes
+
+`leadingText` and `trailingText` put a short text before or after the field's text, in muted text: a unit such as `ms` or `Hz`, a currency sign, a scheme such as `https://`. The text is not part of the value: `onChange` and `onSubmit` get only what was typed. It is not editable, and a press on it focuses the field. A side takes a text or an icon, not both. Assistive technology reads the texts in the field's hint, after the `description` or the `error`.
+
+<Demo name="text-field-affix" height={160} />
+
+```tsx
+<TextField
+  label="Pre-delay"
+  value={delay}
+  onChange={setDelay}
+  trailingText="ms"
+  description="0 to 2000"
+/>;
+
+<TextField label="Impulse URL" leadingText="https://" />;
+```
+
 ## Usage
 
 ```tsx
@@ -88,7 +106,21 @@ The field is a text input, so the platform's own editing and selection shortcuts
 
 <auto-type-table
   path="packages/components/src/components/text-field/text-field.tsx"
-  name="TextFieldProps"
+  name="TextFieldOptions"
+/>
+
+### Leading and trailing
+
+Each side takes an icon (`leadingIcon` or `renderLeadingIcon`, `trailingIcon` or `renderTrailingIcon`) or a text (`leadingText`, `trailingText`), not both: TypeScript refuses both, and so does the field at run time. The two sides are independent.
+
+<auto-type-table
+  path="packages/components/src/components/text-field/text-field.tsx"
+  name="TextFieldLeading"
+/>
+
+<auto-type-table
+  path="packages/components/src/components/text-field/text-field.tsx"
+  name="TextFieldTrailing"
 />
 
 ### TextFieldIconState
