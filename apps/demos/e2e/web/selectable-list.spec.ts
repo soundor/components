@@ -100,6 +100,28 @@ test.describe('row actions', () => {
     await expect.poll(() => star('Drum Room')).toBe(await star('Vocal Plate'));
   });
 
+  test('the star tells what it does on hover, and a click hides it', async ({
+    page,
+  }) => {
+    const room = page.getByRole('option', { name: 'Drum Room' });
+    const box = await room.boundingBox();
+    if (!box) throw new Error('The row is not laid out');
+    const tip = page.getByText('Favourite', { exact: true });
+    // On the row's label: its buttons show, but nothing is told.
+    await page.mouse.move(box.x + 40, box.y + box.height / 2);
+    await page.waitForTimeout(700);
+    await expect(tip).toHaveCount(0);
+    // On the star, at the row's end.
+    await page.mouse.move(box.x + box.width - 18, box.y + box.height / 2);
+    await expect(tip).toBeVisible();
+    const star = await tip.boundingBox();
+    if (!star) throw new Error('The tooltip is not laid out');
+    expect(star.y + star.height).toBeLessThanOrEqual(box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(tip).toHaveCount(0);
+  });
+
   test('a right-click and Shift+F10 open the row menu', async ({ page }) => {
     const plate = page.getByRole('option', { name: 'Vocal Plate' });
     await plate.click({ button: 'right' });

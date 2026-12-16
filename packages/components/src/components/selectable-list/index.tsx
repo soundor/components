@@ -12,6 +12,7 @@ import { ring, textStyle, useComponent, type StyleProps } from '../../theme';
 import { ContextMenu } from '../context-menu';
 import { Menu } from '../menu';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
+import { Tooltip } from '../tooltip';
 
 export interface SelectableListItemState {
   selected: boolean;
@@ -356,43 +357,48 @@ function ItemActionButton({
   // on the hovered or focused row; hidden, they keep their room, so the label
   // does not move, and take no press.
   const shown = revealed || checked;
+  // An icon alone does not say what it does: its label shows on hover. The
+  // keyboard and assistive technology have the same label in the menu and
+  // the option's actions; a hidden button takes no pointer, so no tooltip.
   return (
-    <View
-      accessible={false}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => {
-        setHovered(false);
-        setPressed(false);
-      }}
-      onPointerDown={() => setPressed(!disabled)}
-      onPointerUp={() => setPressed(false)}
-      onClick={(event) => {
-        // The row's own press would select it.
-        event.stopPropagation();
-        if (disabled) return;
-        if (action.opensMenu) {
-          if (event.currentTarget) requestContextMenu(event.currentTarget);
-        } else action.onPress();
-      }}
-      style={slot('action', {
-        width: 20,
-        height: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: theme.radius.radiusSm,
-        backgroundColor:
-          hovered && !disabled ? theme.color.surfaceInset : undefined,
-        opacity: !shown ? 0 : pressed ? theme.opacity.opacityPressed : 1,
-        pointerEvents: shown ? 'auto' : 'none',
-        cursor: disabled ? 'default' : 'pointer',
-      })}
-    >
-      {drawIcon(
-        action.icon,
-        action.renderIcon,
-        { checked, hovered, pressed, selected },
-        { size: 12, color },
-      )}
-    </View>
+    <Tooltip content={action.label}>
+      <View
+        accessible={false}
+        onPointerEnter={() => setHovered(true)}
+        onPointerLeave={() => {
+          setHovered(false);
+          setPressed(false);
+        }}
+        onPointerDown={() => setPressed(!disabled)}
+        onPointerUp={() => setPressed(false)}
+        onClick={(event) => {
+          // The row's own press would select it.
+          event.stopPropagation();
+          if (disabled) return;
+          if (action.opensMenu) {
+            if (event.currentTarget) requestContextMenu(event.currentTarget);
+          } else action.onPress();
+        }}
+        style={slot('action', {
+          width: 20,
+          height: 20,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: theme.radius.radiusSm,
+          backgroundColor:
+            hovered && !disabled ? theme.color.surfaceInset : undefined,
+          opacity: !shown ? 0 : pressed ? theme.opacity.opacityPressed : 1,
+          pointerEvents: shown ? 'auto' : 'none',
+          cursor: disabled ? 'default' : 'pointer',
+        })}
+      >
+        {drawIcon(
+          action.icon,
+          action.renderIcon,
+          { checked, hovered, pressed, selected },
+          { size: 12, color },
+        )}
+      </View>
+    </Tooltip>
   );
 }

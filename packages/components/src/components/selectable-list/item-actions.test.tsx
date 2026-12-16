@@ -1,12 +1,13 @@
 import { Text } from '@soundor/react';
 import {
+  advanceTime,
   render,
   screen,
   userEvent,
   within,
 } from '@soundor/testing-library/react';
 import { useState } from 'react';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import {
   Button,
@@ -18,6 +19,10 @@ import {
   type SelectableListItemAction,
 } from '../../index';
 import { defaultTheme } from '../../theme';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const Star = () => <Text>☆</Text>;
 const FilledStar = () => <Text>★</Text>;
@@ -311,4 +316,19 @@ test('a checked action always shows: it is the row state', async () => {
   );
   expect(actionBox('Plate', '★').style.opacity).toBe(1);
   expect(actionBox('Hall', '☆').style.opacity).toBe(0);
+});
+
+test('an action button shows its label on hover, and a press hides it', async () => {
+  vi.useFakeTimers();
+  await render(<Presets />);
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const tip = () => screen.queryByText('Favourite', { hidden: true });
+  await user.pointer({ target: screen.getByRole('option', { name: 'Plate' }) });
+  await user.pointer({ target: actionBox('Plate', '☆') });
+  await advanceTime(400);
+  expect(tip()).toBeNull();
+  await advanceTime(200);
+  expect(tip()).not.toBeNull();
+  await user.click(actionBox('Plate', '☆'));
+  expect(tip()).toBeNull();
 });
