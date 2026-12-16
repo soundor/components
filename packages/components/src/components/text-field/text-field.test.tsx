@@ -202,3 +202,69 @@ test("renderLeadingIcon draws for the field's state", async () => {
     empty: false,
   });
 });
+
+test('a trailing icon comes after the text, is not perceived and takes no tab stop', async () => {
+  const user = userEvent.setup();
+  const Lock = vi.fn<(props: IconProps) => null>(() => null);
+  await render(
+    <View>
+      <TextField label="Path" leadingIcon={Search} trailingIcon={Lock} />
+      <Button>Browse</Button>
+    </View>,
+  );
+  const input = screen.getByRole('textinput', { name: 'Path' });
+  const [leading, middle, trailing] = input.parent!.children;
+  expect(middle).toBe(input);
+  expect(leading!.accessibility.role).toBeFalsy();
+  expect(trailing!.accessibility.role).toBeFalsy();
+  expect(Lock.mock.lastCall?.[0]).toEqual({
+    size: 12,
+    color: defaultTheme.color.textMuted,
+  });
+  await user.tab();
+  expect(input.focused).toBe(true);
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Browse' }).focused).toBe(true);
+});
+
+test.each([
+  ['sm', 10],
+  ['lg', 14],
+] as const)(
+  'a trailing icon component is drawn at %s size, %i px',
+  async (size, px) => {
+    const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+    await render(<TextField label="Path" size={size} trailingIcon={Glyph} />);
+    expect(Glyph.mock.lastCall?.[0]).toEqual({
+      size: px,
+      color: defaultTheme.color.textMuted,
+    });
+  },
+);
+
+test("renderTrailingIcon draws for the field's state, without a trailingIcon", async () => {
+  const user = userEvent.setup();
+  const renderTrailingIcon = vi.fn<IconRenderer<TextFieldIconState>>(
+    () => null,
+  );
+  await render(
+    <TextField label="Name" renderTrailingIcon={renderTrailingIcon} />,
+  );
+  expect(renderTrailingIcon).toHaveBeenLastCalledWith(
+    {
+      focused: false,
+      hovered: false,
+      invalid: false,
+      disabled: false,
+      empty: true,
+    },
+    { size: 12, color: defaultTheme.color.textMuted },
+    undefined,
+  );
+  await user.tab();
+  await user.keyboard('a');
+  expect(renderTrailingIcon.mock.lastCall?.[0]).toMatchObject({
+    focused: true,
+    empty: false,
+  });
+});

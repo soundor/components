@@ -46,6 +46,30 @@ import { Search } from '@soundor/icons/lucide';
 />;
 ```
 
+### Trailing icon
+
+`trailingIcon` puts an icon after the text, drawn as `leadingIcon` is: at the field's icon size in muted text, a picture that takes no focus and is not perceived. `renderTrailingIcon` draws it for the field's state, like `renderLeadingIcon`: here a tick while the preset name is free and a cross in the danger colour while it is taken. It is not a button: put a clear, reveal or browse button beside the field. The state it shows must also be in the field itself, as `error` is here, since assistive technology does not see the icon.
+
+<Demo name="text-field-status" height={110} />
+
+```tsx
+import { Check, CircleX } from '@soundor/icons/lucide';
+
+<TextField
+  label="Save preset as"
+  value={name}
+  onChange={setName}
+  error={taken ? 'A preset with this name exists' : undefined}
+  renderTrailingIcon={({ invalid, empty }, { size }) =>
+    empty ? null : invalid ? (
+      <CircleX size={size} color={theme.color.danger} />
+    ) : (
+      <Check size={size} color={theme.color.positive} />
+    )
+  }
+/>;
+```
+
 ## Usage
 
 ```tsx
@@ -69,7 +93,7 @@ The field is a text input, so the platform's own editing and selection shortcuts
 
 ### TextFieldIconState
 
-What `renderLeadingIcon` receives first; the icon's props are [IconProps](/docs/components/toggle#iconprops).
+What `renderLeadingIcon` and `renderTrailingIcon` receive first; the icon's props are [IconProps](/docs/components/toggle#iconprops).
 
 <auto-type-table
   path="packages/components/src/components/text-field/text-field.tsx"

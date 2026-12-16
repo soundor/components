@@ -47,6 +47,7 @@ import SynthVoice from './synth-voice';
 import TextField from './text-field';
 import TextFieldSearch from './text-field-search';
 import TextFieldStates from './text-field-states';
+import TextFieldStatus from './text-field-status';
 import TextFieldValidation from './text-field-validation';
 import Toggle from './toggle';
 import ToggleIcon from './toggle-icon';
@@ -87,6 +88,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'text-field-validation': TextFieldValidation,
   'text-field-states': TextFieldStates,
   'text-field-search': TextFieldSearch,
+  'text-field-status': TextFieldStatus,
   'value-field': ValueField,
   'value-field-overflow': ValueFieldOverflow,
   'value-field-plain': ValueFieldPlain,
