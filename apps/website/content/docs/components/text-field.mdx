@@ -23,7 +23,7 @@ The field does not judge the text. Pass `error` when it is wrong and the border 
 
 ### Search
 
-`leading` puts a decoration before the text, such as a search icon. An icon component, such as one from `@soundor/icons`, is drawn at the field's icon size (10, 12 or 14 px for `sm`, `md` or `lg`) in muted text; a node is drawn as given. It is only a picture: it takes no focus, a press on it focuses the field as a press anywhere on the field does, and assistive technology does not perceive it, so give an icon no `label`. The field has no buttons inside it: put a clear or filter button beside it.
+`leadingIcon` puts an icon before the text, such as a search icon: an icon component, such as one from `@soundor/icons`, drawn at the field's icon size (10, 12 or 14 px for `sm`, `md` or `lg`) in muted text. It is only a picture: it takes no focus, a press on it focuses the field as a press anywhere on the field does, and assistive technology does not perceive it, so give an icon no `label`. `renderLeadingIcon` draws the icon's place for the field's state (`focused`, `hovered`, `invalid`, `disabled`, `empty`), given the props to spread and `leadingIcon`: a spinner while a search runs, say. The field has no buttons inside it: put a clear or filter button beside it.
 
 `clearOnEscape` lets `Esc` empty the field while it has text, calling `onChange` with `''`. In an empty field `Esc` goes on to the views around it, so a second press can close the popover or panel that holds the search. `onKeyDown` receives the keys the field does not use itself, such as `ArrowDown` to move focus into the results; call `preventDefault()` on one you handle.
 
@@ -37,7 +37,7 @@ import { Search } from '@soundor/icons/lucide';
   value={query}
   onChange={setQuery}
   clearOnEscape
-  leading={Search}
+  leadingIcon={Search}
   onKeyDown={(event) => {
     if (event.key !== 'ArrowDown') return;
     event.preventDefault();
@@ -65,4 +65,13 @@ The field is a text input, so the platform's own editing and selection shortcuts
 <auto-type-table
   path="packages/components/src/components/text-field/text-field.tsx"
   name="TextFieldProps"
+/>
+
+### TextFieldIconState
+
+What `renderLeadingIcon` receives first; the icon's props are [IconProps](/docs/components/toggle#iconprops).
+
+<auto-type-table
+  path="packages/components/src/components/text-field/text-field.tsx"
+  name="TextFieldIconState"
 />

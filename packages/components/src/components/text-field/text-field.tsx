@@ -1,5 +1,5 @@
 import { Text, TextInput, View } from '@soundor/react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import type { KeyboardEvent, UiNode } from 'soundor:ui';
 
 import {
@@ -17,7 +17,18 @@ import {
   type StyleProps,
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
-import { drawIcon, type IconType } from '../shared/icon';
+import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
+
+/** What a TextField's `renderLeadingIcon` is given, with the icon's props. */
+export interface TextFieldIconState {
+  focused: boolean;
+  hovered: boolean;
+  /** It has an `error` to show. */
+  invalid: boolean;
+  disabled: boolean;
+  /** It has no text. */
+  empty: boolean;
+}
 
 export interface TextFieldProps
   extends ActionProps, HostProps, StyleProps<'TextField'> {
@@ -41,13 +52,18 @@ export interface TextFieldProps
   /** Width in pixels; the text scrolls inside it. */
   width?: number;
   /**
-   * Decoration before the text, such as a search icon: not focusable, not
-   * pressable (a press on it focuses the field), and not perceived by
-   * assistive technology. An icon component, such as one from
-   * `@soundor/icons`, is drawn at the field's icon size in muted text; a
-   * node is drawn as given. Give an icon no `label`.
+   * An icon before the text, such as a search icon: an icon component, such
+   * as one from `@soundor/icons`, drawn at the field's icon size in muted
+   * text. It is a picture only: not focusable, not pressable (a press on it
+   * focuses the field), and not perceived by assistive technology.
    */
-  leading?: ReactNode | IconType;
+  leadingIcon?: IconType;
+  /**
+   * Draws the leading icon's place for the field's state, in place of
+   * drawing `leadingIcon`: given the state, the props to spread (the icon's
+   * size and colour), and `leadingIcon`.
+   */
+  renderLeadingIcon?: IconRenderer<TextFieldIconState>;
   /**
    * Esc empties the field while it has text, calling `onChange` with ''.
    * In an empty field, Esc goes on to the views around it, to close a
@@ -73,7 +89,8 @@ export function TextField({
   error,
   size = 'md',
   width = 160,
-  leading,
+  leadingIcon,
+  renderLeadingIcon,
   clearOnEscape = false,
   onKeyDown,
   disabled = false,
@@ -140,7 +157,7 @@ export function TextField({
           input.current?.focus();
         }}
       >
-        {leading != null && (
+        {(leadingIcon !== undefined || renderLeadingIcon !== undefined) && (
           <View
             accessible={false}
             style={{
@@ -150,10 +167,15 @@ export function TextField({
               pointerEvents: 'none',
             }}
           >
-            {drawIcon(leading, undefined, undefined, {
-              size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
-              color: c.textMuted,
-            })}
+            {drawIcon(
+              leadingIcon,
+              renderLeadingIcon,
+              { focused, hovered, invalid, disabled, empty: own.value === '' },
+              {
+                size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
+                color: c.textMuted,
+              },
+            )}
           </View>
         )}
         {disabled ? (

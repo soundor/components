@@ -21,7 +21,7 @@ export default function Demo() {
         value={query}
         onChange={setQuery}
         clearOnEscape
-        leading={Search}
+        leadingIcon={Search}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown') return;
           event.preventDefault();

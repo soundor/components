@@ -5,7 +5,13 @@ import { useRef, useState } from 'react';
 import type { KeyboardEvent, UiNode } from 'soundor:ui';
 import { expect, test, vi } from 'vitest';
 
-import { Button, TextField, type IconProps } from '../../index';
+import {
+  Button,
+  TextField,
+  type IconProps,
+  type IconRenderer,
+  type TextFieldIconState,
+} from '../../index';
 import { defaultTheme } from '../../theme';
 
 test('TextField edits its own text, reports each change and submits on Enter', async () => {
@@ -62,14 +68,14 @@ test('TextField says why a value is wrong and cannot be edited while disabled', 
   expect(screen.queryByRole('textinput', { name: 'Locked' })).toBeNull();
 });
 
-test('a leading decoration is not perceived and takes no tab stop', async () => {
+/** An icon drawn as an SVG, as one from @soundor/icons is. */
+const Search = ({ size }: IconProps) => (
+  <Svg width={size} height={size} viewBox={[0, 0, 12, 12]} />
+);
+
+test('a leading icon is not perceived and takes no tab stop', async () => {
   const user = userEvent.setup();
-  await render(
-    <TextField
-      label="Search"
-      leading={<Svg width={12} height={12} viewBox={[0, 0, 12, 12]} />}
-    />,
-  );
+  await render(<TextField label="Search" leadingIcon={Search} />);
   const input = screen.getByRole('textinput', { name: 'Search' });
   const decoration = input.parent!.children[0]!;
   expect(decoration).not.toBe(input);
@@ -157,10 +163,42 @@ test.each([
   'a leading icon component is drawn at %s size, %i px, in muted text',
   async (size, px) => {
     const Glyph = vi.fn<(props: IconProps) => null>(() => null);
-    await render(<TextField label="Search" size={size} leading={Glyph} />);
+    await render(<TextField label="Search" size={size} leadingIcon={Glyph} />);
     expect(Glyph.mock.lastCall?.[0]).toEqual({
       size: px,
       color: defaultTheme.color.textMuted,
     });
   },
 );
+
+test("renderLeadingIcon draws for the field's state", async () => {
+  const user = userEvent.setup();
+  const renderLeadingIcon = vi.fn<IconRenderer<TextFieldIconState>>(
+    (_state, props, Icon) => Icon && <Icon {...props} />,
+  );
+  await render(
+    <TextField
+      label="Search"
+      leadingIcon={Search}
+      renderLeadingIcon={renderLeadingIcon}
+      error="Not found"
+    />,
+  );
+  expect(renderLeadingIcon).toHaveBeenLastCalledWith(
+    {
+      focused: false,
+      hovered: false,
+      invalid: true,
+      disabled: false,
+      empty: true,
+    },
+    { size: 12, color: defaultTheme.color.textMuted },
+    Search,
+  );
+  await user.tab();
+  await user.keyboard('a');
+  expect(renderLeadingIcon.mock.lastCall?.[0]).toMatchObject({
+    focused: true,
+    empty: false,
+  });
+});
