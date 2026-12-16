@@ -234,8 +234,30 @@ export function ring(theme: Theme, visible: boolean, offset = 2): Style {
   };
 }
 
-export function accents(theme: Theme, color: ControlColor) {
+/** Whether a control's `color` names one of the theme's accents. */
+export function isControlColor(color: string): color is ControlColor {
+  return (
+    color === 'neutral' ||
+    color === 'lime' ||
+    color === 'lavender' ||
+    color === 'coral'
+  );
+}
+
+/**
+ * The shades a control's `color` resolves to: an accent's, from the theme,
+ * or one colour for each but `soft`, which is the selected surface.
+ */
+export function accents(theme: Theme, color: ControlColor | (string & {})) {
   const c = theme.color;
+  if (!isControlColor(color))
+    return {
+      fill: color,
+      mark: color,
+      soft: c.selected,
+      edge: color,
+      foreground: color,
+    };
   if (color === 'neutral')
     return {
       fill: c.trackFill,

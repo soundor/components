@@ -7,6 +7,19 @@ Use `Toggle` for on/off state. Bind it to a boolean parameter or control it with
 
 <Demo name="toggle" height={150} />
 
+## Colour
+
+`color` is the colour of the on state; off, a Toggle is neutral. One of the theme's accents (`neutral`, the default, `lime`, `lavender` or `coral`) fills a button with its soft shade and colours its label, icon and edge with the accent's foreground and strong shades. Any other colour, such as a token of your theme or a band's colour, colours the label, icon and edge itself over the selected surface, a switch's track, and a chip's label in place of its positive green.
+
+```tsx
+<Toggle
+  label="Solo band"
+  iconOnly
+  icon={Headphones}
+  color={theme.color.displayWarning}
+/>
+```
+
 ## Icons
 
 Give a Toggle an `icon`: an icon component, such as one from `@soundor/icons`. It is drawn at the toggle's icon size (12 px on a chip; 12, 14 or 16 px on a button of size `sm`, `md` or `lg`) in its label's colour, so it follows the on state and any `label` style from the theme or `styles`.

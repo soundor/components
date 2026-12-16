@@ -28,7 +28,11 @@ function arc(c: number, radius: number, from: number, to: number) {
 export interface KnobProps
   extends MixedRangeProps, HostProps, StyleProps<'Knob'> {
   size?: ControlSize;
-  color?: ControlColor;
+  /**
+   * The value arc's and pointer's colour: one of the theme's accents, or any
+   * colour, as a Plot series takes. `neutral` by default.
+   */
+  color?: ControlColor | (string & {});
   showLabel?: boolean;
   showValue?: boolean;
   sweep?: number;

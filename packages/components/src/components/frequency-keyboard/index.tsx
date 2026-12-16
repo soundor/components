@@ -5,6 +5,7 @@ import { createScale, type Domain } from '../../internal/scale';
 import { useComponent, type StyleProps } from '../../theme';
 import { usePlotSpace } from '../plot/controller';
 import {
+  colorFor,
   fillBox,
   numericFont,
   useCanvasBox,
@@ -20,6 +21,11 @@ interface KeyboardProps extends StyleProps<'FrequencyKeyboard'> {
   /** Equal-tempered note numbers, where A4 is 69. */
   highlightedNotes?: readonly number[];
   highlightedRange?: Domain;
+  /**
+   * The highlighted keys' colour: one of the theme's accents, or any colour.
+   * `lime` by default.
+   */
+  highlightColor?: string;
   accessibilityLabel?: string;
 }
 
@@ -81,6 +87,7 @@ function Keyboard({
   showNotes = false,
   highlightedNotes,
   highlightedRange,
+  highlightColor = 'lime',
   accessibilityLabel = 'Musical pitch keyboard',
   map,
   ...styles
@@ -142,7 +149,7 @@ function Keyboard({
             note.hz >= highlightedRange[0] &&
             note.hz <= highlightedRange[1]);
         ctx.fillStyle = highlighted
-          ? theme.color.lime
+          ? colorFor(theme, highlightColor)
           : black
             ? theme.color.displayAxis
             : theme.color.displayText;

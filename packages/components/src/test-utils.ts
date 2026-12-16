@@ -50,3 +50,73 @@ export function choice<const T extends string>(
     },
   };
 }
+
+/**
+ * Canvases that draw, for a display's tests: the simulated runtime has no
+ * layout and no 2D context, so a ResizeObserver reports the size `resize`
+ * gives, and each canvas's context records its fills.
+ */
+export function stubCanvases() {
+  const observers = new Map<unknown, ResizeObserverCallback>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(node: unknown) {
+        observers.set(node, this.callback);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  /** Each rectangle filled: its colour and place, in the canvas's units. */
+  const fills: { color: string; x: number; y: number; w: number; h: number }[] =
+    [];
+  const context = () =>
+    new Proxy({} as Record<string | symbol, unknown>, {
+      get(target, key) {
+        if (key in target) return target[key];
+        if (key === 'measureText') return () => ({ width: 5 });
+        if (key === 'fillRect')
+          return (x: number, y: number, w: number, h: number) =>
+            fills.push({ color: String(target['fillStyle']), x, y, w, h });
+        if (key === 'createImageData' || key === 'getImageData')
+          return (w: number, h: number) => ({
+            width: w,
+            height: h,
+            data: new Uint8ClampedArray(w * h * 4),
+          });
+        return () => {};
+      },
+      set(target, key, value) {
+        target[key] = value;
+        return true;
+      },
+    });
+  /** Lays a canvas out at a size, and gives it a context. */
+  const resize = (
+    node: { getContext?: unknown },
+    width: number,
+    height: number,
+  ) => {
+    const ctx = context();
+    Object.defineProperty(node, 'getContext', {
+      value: () => ctx,
+      configurable: true,
+    });
+    const size = [{ inlineSize: width, blockSize: height }];
+    observers.get(node)?.(
+      [
+        {
+          target: node,
+          contentRect: { x: 0, y: 0, width, height, top: 0, left: 0 },
+          borderBoxSize: size,
+          contentBoxSize: size,
+          devicePixelContentBoxSize: size,
+        },
+      ] as unknown as ResizeObserverEntry[],
+      {} as ResizeObserver,
+    );
+  };
+  return { fills, resize };
+}
