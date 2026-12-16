@@ -5,7 +5,8 @@ import { useRef, useState } from 'react';
 import type { KeyboardEvent, UiNode } from 'soundor:ui';
 import { expect, test, vi } from 'vitest';
 
-import { Button, TextField } from '../../index';
+import { Button, TextField, type IconProps } from '../../index';
+import { defaultTheme } from '../../theme';
 
 test('TextField edits its own text, reports each change and submits on Enter', async () => {
   const user = userEvent.setup();
@@ -147,3 +148,19 @@ test('onKeyDown gets the keys the field does not use: ArrowDown can move into a 
   await user.keyboard('{ArrowDown}');
   expect(screen.getByRole('button', { name: 'Hall' }).focused).toBe(true);
 });
+
+test.each([
+  ['sm', 10],
+  ['md', 12],
+  ['lg', 14],
+] as const)(
+  'a leading icon component is drawn at %s size, %i px, in muted text',
+  async (size, px) => {
+    const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+    await render(<TextField label="Search" size={size} leading={Glyph} />);
+    expect(Glyph.mock.lastCall?.[0]).toEqual({
+      size: px,
+      color: defaultTheme.color.textMuted,
+    });
+  },
+);

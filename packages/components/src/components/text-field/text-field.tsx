@@ -17,6 +17,7 @@ import {
   type StyleProps,
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
+import { drawIcon, type IconType } from '../shared/icon';
 
 export interface TextFieldProps
   extends ActionProps, HostProps, StyleProps<'TextField'> {
@@ -42,9 +43,11 @@ export interface TextFieldProps
   /**
    * Decoration before the text, such as a search icon: not focusable, not
    * pressable (a press on it focuses the field), and not perceived by
-   * assistive technology. Give an icon no `label`.
+   * assistive technology. An icon component, such as one from
+   * `@soundor/icons`, is drawn at the field's icon size in muted text; a
+   * node is drawn as given. Give an icon no `label`.
    */
-  leading?: ReactNode;
+  leading?: ReactNode | IconType;
   /**
    * Esc empties the field while it has text, calling `onChange` with ''.
    * In an empty field, Esc goes on to the views around it, to close a
@@ -147,7 +150,10 @@ export function TextField({
               pointerEvents: 'none',
             }}
           >
-            {leading}
+            {drawIcon(leading, undefined, undefined, {
+              size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
+              color: c.textMuted,
+            })}
           </View>
         )}
         {disabled ? (
