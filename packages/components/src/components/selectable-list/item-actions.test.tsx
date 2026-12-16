@@ -237,9 +237,9 @@ test('an icon component is drawn in the button and in the item menu', async () =
       name: 'Favourite',
     }),
   ).toBeDefined();
-  // In the menu, at the menu's size in its row's colour.
+  // In the menu, at the menu's icon size.
   expect(Glyph.mock.calls.length).toBeGreaterThan(0);
-  expect(Glyph.mock.lastCall?.[0].size).toBe(12);
+  expect(Glyph.mock.lastCall?.[0].size).toBe(14);
 });
 
 test('renderIcon draws an action from its state, the icon props and the icon', async () => {

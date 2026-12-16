@@ -25,6 +25,16 @@ export type IconRenderer<State> = (
   Icon?: IconType,
 ) => ReactNode;
 
+/** An icon's size in a control of a size: a menu row, a Select, a Button. */
+export function controlIconSize(size: 'sm' | 'md' | 'lg') {
+  return size === 'sm' ? 12 : size === 'lg' ? 16 : 14;
+}
+
+/** A style's colour, when it sets one: what an icon follows a label by. */
+export function colorOf(style: { color?: unknown } | undefined | false) {
+  return style && typeof style.color === 'string' ? style.color : undefined;
+}
+
 /**
  * The icon to draw: `render`'s, given the state, the props and `Icon`;
  * else `Icon` drawn with the props.

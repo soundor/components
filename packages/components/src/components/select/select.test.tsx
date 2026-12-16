@@ -9,7 +9,7 @@ import {
 import { useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { Select } from '../../index';
+import { Select, type IconProps, type SelectOptionState } from '../../index';
 import { choice } from '../../test-utils';
 import { tokens } from '../../theme/tokens';
 
@@ -72,8 +72,8 @@ describe('Select', () => {
     expect(control).toHaveValueText('Varies');
   });
 
-  test('icon-only renders option icons with row state while keeping the value accessible', async () => {
-    const icon = vi.fn(({ color }: { color: string }) => (
+  test('icon-only renders option icons with renderIcon and the row state while keeping the value accessible', async () => {
+    const icon = vi.fn((_state: SelectOptionState, { color }: IconProps) => (
       <Text style={{ color }}>Shape</Text>
     ));
     await render(
@@ -81,45 +81,80 @@ describe('Select', () => {
         label="Filter"
         iconOnly
         hideCheckmark
-        options={filters.map((option) => ({ ...option, icon }))}
+        options={filters.map((option) => ({ ...option, renderIcon: icon }))}
       />,
     );
     const user = userEvent.setup();
     const control = screen.getByRole('combobox', { name: 'Filter' });
     expect(control).toHaveValueText('Low Pass');
-    expect(icon).toHaveBeenCalledWith({
-      active: false,
-      checked: true,
-      disabled: false,
-      color: tokens.color.text,
-    });
+    expect(icon).toHaveBeenCalledWith(
+      {
+        active: false,
+        checked: true,
+        disabled: false,
+        color: tokens.color.text,
+      },
+      { size: 14, color: tokens.color.text },
+      undefined,
+    );
     await user.click(control);
     expect(
       screen.getByRole('menuitem', { name: 'Low Pass' }).accessibility.state
         ?.checked,
     ).toBe(true);
-    expect(icon).toHaveBeenCalledWith({
-      active: true,
-      checked: true,
-      disabled: false,
-      color: tokens.color.selectedForeground,
-    });
-    expect(icon).toHaveBeenCalledWith({
-      active: false,
-      checked: false,
-      disabled: true,
-      color: tokens.color.textDisabled,
-    });
+    expect(icon).toHaveBeenCalledWith(
+      {
+        active: true,
+        checked: true,
+        disabled: false,
+        color: tokens.color.selectedForeground,
+      },
+      { size: 14, color: tokens.color.selectedForeground },
+      undefined,
+    );
+    expect(icon).toHaveBeenCalledWith(
+      {
+        active: false,
+        checked: false,
+        disabled: true,
+        color: tokens.color.textDisabled,
+      },
+      { size: 14, color: tokens.color.textDisabled },
+      undefined,
+    );
     await user.keyboard('{ArrowDown}');
-    expect(icon).toHaveBeenCalledWith({
-      active: false,
-      checked: true,
-      disabled: false,
-      color: tokens.color.accentForeground,
-    });
+    expect(icon).toHaveBeenCalledWith(
+      {
+        active: false,
+        checked: true,
+        disabled: false,
+        color: tokens.color.accentForeground,
+      },
+      { size: 14, color: tokens.color.accentForeground },
+      undefined,
+    );
     await user.click(screen.getByRole('menuitem', { name: 'High Pass' }));
     expect(control).toHaveValueText('High Pass');
     expect(control.focused).toBe(true);
+  });
+  test('an icon component is drawn in the menu and in the trigger, at the icon size in the label colour', async () => {
+    const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+    await render(
+      <Select
+        label="Filter"
+        size="lg"
+        options={filters.map((option) => ({ ...option, icon: Glyph }))}
+      />,
+    );
+    expect(Glyph.mock.lastCall?.[0]).toEqual({
+      size: 16,
+      color: tokens.color.text,
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Filter' }));
+    expect(Glyph.mock.calls.map(([props]) => props.color)).toContain(
+      tokens.color.textDisabled,
+    );
   });
   test('opens with a click, chooses with the keyboard skipping disabled options, and gives focus back', async () => {
     const onChange = vi.fn<(value: Filter) => void>();

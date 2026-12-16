@@ -10,7 +10,7 @@ import {
 } from '../../internal/selection';
 import { ring, textStyle, useComponent, type StyleProps } from '../../theme';
 import { ContextMenu } from '../context-menu';
-import { Menu, type MenuItemState } from '../menu';
+import { Menu } from '../menu';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
 
 export interface SelectableListItemState {
@@ -241,7 +241,7 @@ export function SelectableList<T extends string>({
               key={name}
               checked={action.checked}
               onPress={action.onPress}
-              icon={action.icon && menuIcon(action.icon)}
+              icon={action.icon}
             >
               {action.label}
             </Menu.Item>
@@ -320,11 +320,6 @@ function sections<T extends string>(items: readonly SelectableListItem<T>[]) {
     runs.push({ section: item.section, items: [item] });
   }
   return runs;
-}
-
-/** An action's icon in the item's menu, in the menu row's colour. */
-function menuIcon(Icon: IconType) {
-  return ({ color }: MenuItemState) => <Icon size={12} color={color} />;
 }
 
 /**

@@ -12,7 +12,22 @@ import {
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
 import { Content } from '../shared/content';
+import {
+  colorOf,
+  controlIconSize,
+  drawIcon,
+  type IconRenderer,
+  type IconType,
+} from '../shared/icon';
 import { Spinner } from '../shared/spinner';
+
+/** What a Button's icon renderers are given, with the icon's props. */
+export interface ButtonIconState {
+  hovered: boolean;
+  pressed: boolean;
+  disabled: boolean;
+  loading: boolean;
+}
 
 export interface ButtonProps
   extends ActionProps, HostProps, StyleProps<'Button'> {
@@ -20,8 +35,17 @@ export interface ButtonProps
   onPress?: () => void;
   variant?: 'surface' | 'accent' | 'ghost';
   size?: ControlSize;
-  leading?: ReactNode;
-  trailing?: ReactNode;
+  /**
+   * An icon before the label: an icon component, such as one from
+   * `@soundor/icons`, drawn at the button's icon size in its label's colour.
+   */
+  leadingIcon?: IconType;
+  /** Draws the leading icon's place for the button's state, in place of drawing `leadingIcon`. */
+  renderLeadingIcon?: IconRenderer<ButtonIconState>;
+  /** An icon after the label, drawn as `leadingIcon` is. */
+  trailingIcon?: IconType;
+  /** Draws the trailing icon's place for the button's state, in place of drawing `trailingIcon`. */
+  renderTrailingIcon?: IconRenderer<ButtonIconState>;
   /**
    * An action is under way. The label gives way to a spinner of the same
    * width, presses are ignored, and assistive technology hears it is busy.
@@ -40,8 +64,10 @@ export function Button({
   onPress,
   variant = 'surface',
   size = 'md',
-  leading,
-  trailing,
+  leadingIcon,
+  renderLeadingIcon,
+  trailingIcon,
+  renderTrailingIcon,
   loading = false,
   disabled,
   accessibilityLabel,
@@ -57,6 +83,22 @@ export function Button({
   const label =
     accessibilityLabel ?? (typeof children === 'string' ? children : undefined);
   const height = controlHeight(theme, size);
+  const labelColor = disabled
+    ? c.textDisabled
+    : variant === 'accent'
+      ? c.accentForeground
+      : variant === 'ghost'
+        ? c.textSecondary
+        : c.text;
+  const labelStyle = textStyle(theme, 'button', labelColor);
+  const labelSize =
+    size === 'sm' ? { fontSize: 10 } : size === 'lg' ? { fontSize: 12 } : {};
+  // The icons follow the label: its colour, after the theme's and the
+  // instance's label styles.
+  const iconColor =
+    colorOf(props.styles?.label) ??
+    colorOf(theme.components.Button?.label) ??
+    labelColor;
   const padding = {
     sm: theme.spacing.spaceMd,
     md: theme.spacing.spaceLg,
@@ -111,56 +153,52 @@ export function Button({
         })
       }
     >
-      <View
-        accessible={false}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.spaceMd,
-          opacity: loading ? 0 : 1,
-        }}
-      >
-        {leading}
-        <Content
-          style={slot('label', [
-            textStyle(
-              theme,
-              'button',
-              disabled
-                ? c.textDisabled
-                : variant === 'accent'
-                  ? c.accentForeground
-                  : variant === 'ghost'
-                    ? c.textSecondary
-                    : c.text,
-            ),
-            size === 'sm' && { fontSize: 10 },
-            size === 'lg' && { fontSize: 12 },
-          ])}
-        >
-          {children}
-        </Content>
-        {trailing}
-      </View>
-      {loading && (
-        <View
-          accessible={false}
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <Spinner
-            color={variant === 'accent' ? c.accentForeground : c.textSecondary}
-          />
-        </View>
-      )}
+      {({ hovered, pressed }) => {
+        const state = { hovered, pressed, disabled: !!disabled, loading };
+        const icon = { size: controlIconSize(size), color: iconColor };
+        return (
+          <>
+            <View
+              accessible={false}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.spaceMd,
+                opacity: loading ? 0 : 1,
+              }}
+            >
+              {drawIcon(leadingIcon, renderLeadingIcon, state, icon)}
+              {children != null && (
+                <Content style={slot('label', [labelStyle, labelSize])}>
+                  {children}
+                </Content>
+              )}
+              {drawIcon(trailingIcon, renderTrailingIcon, state, icon)}
+            </View>
+            {loading && (
+              <View
+                accessible={false}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  pointerEvents: 'none',
+                }}
+              >
+                <Spinner
+                  color={
+                    variant === 'accent' ? c.accentForeground : c.textSecondary
+                  }
+                />
+              </View>
+            )}
+          </>
+        );
+      }}
     </Pressable>
   );
 }

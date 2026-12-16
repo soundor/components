@@ -18,7 +18,9 @@ export default function Demo() {
         width={128}
         options={parameters.filterType.info.options.map(({ value }) => ({
           value,
-          icon: ({ color }) => <FilterIcon shape={value} color={color} />,
+          renderIcon: (_, { color }) => (
+            <FilterIcon shape={value} color={color} />
+          ),
         }))}
       />
       <Select

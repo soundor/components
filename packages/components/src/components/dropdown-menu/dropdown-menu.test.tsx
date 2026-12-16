@@ -21,6 +21,7 @@ import {
   DropdownMenu,
   Menu,
   type DropdownMenuTriggerTarget,
+  type IconProps,
   type MenuItemState,
 } from '../../index';
 import { tokens } from '../../theme/tokens';
@@ -263,8 +264,8 @@ describe('DropdownMenu', () => {
     }
   });
 
-  test('a function icon draws from the row state, in the label colour', async () => {
-    const icon = vi.fn(({ color }: MenuItemState) => (
+  test('renderIcon draws from the row state, with the icon props in the label colour', async () => {
+    const icon = vi.fn((_state: MenuItemState, { color }: IconProps) => (
       <Text style={{ color }}>Shape</Text>
     ));
     await render(
@@ -273,7 +274,7 @@ describe('DropdownMenu', () => {
         <Menu.Item
           checked
           checkedStyle="highlight"
-          icon={icon}
+          renderIcon={icon}
           onPress={() => {}}
         >
           Notch
@@ -282,18 +283,54 @@ describe('DropdownMenu', () => {
     );
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Options' }));
-    expect(icon).toHaveBeenLastCalledWith({
-      active: false,
-      checked: true,
-      disabled: false,
-      color: tokens.color.accentForeground,
-    });
+    expect(icon).toHaveBeenLastCalledWith(
+      {
+        active: false,
+        checked: true,
+        disabled: false,
+        color: tokens.color.accentForeground,
+      },
+      { size: 14, color: tokens.color.accentForeground },
+      undefined,
+    );
     await user.keyboard('{End}');
-    expect(icon).toHaveBeenLastCalledWith({
-      active: true,
-      checked: true,
-      disabled: false,
-      color: tokens.color.selectedForeground,
+    expect(icon).toHaveBeenLastCalledWith(
+      {
+        active: true,
+        checked: true,
+        disabled: false,
+        color: tokens.color.selectedForeground,
+      },
+      { size: 14, color: tokens.color.selectedForeground },
+      undefined,
+    );
+  });
+
+  test('an icon component is drawn at the menu size in the row colour, on items and submenu triggers', async () => {
+    const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+    const Arrow = vi.fn<(props: IconProps) => null>(() => null);
+    await render(
+      <Options>
+        <Menu.Item icon={Glyph} onPress={() => {}}>
+          Peak
+        </Menu.Item>
+        <Menu.Sub>
+          <Menu.SubTrigger icon={Arrow}>More</Menu.SubTrigger>
+          <Menu.SubContent>
+            <Menu.Item onPress={() => {}}>Notch</Menu.Item>
+          </Menu.SubContent>
+        </Menu.Sub>
+      </Options>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Options' }));
+    expect(Glyph.mock.lastCall?.[0]).toEqual({
+      size: 14,
+      color: tokens.color.text,
+    });
+    expect(Arrow.mock.lastCall?.[0]).toEqual({
+      size: 14,
+      color: tokens.color.text,
     });
   });
 
