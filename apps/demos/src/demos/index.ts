@@ -16,6 +16,7 @@ import FrequencyKeyboard from './frequency-keyboard';
 import Gallery from './gallery';
 import Knob from './knob';
 import LevelMeter from './level-meter';
+import LevelMeterLive from './level-meter-live';
 import LevelMeterStereo from './level-meter-stereo';
 import MixedValues from './mixed-values';
 import Panel from './panel';
@@ -111,4 +112,5 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'envelope-editor-controlled': EnvelopeEditorControlled,
   'synth-voice': SynthVoice,
   'level-meter-stereo': LevelMeterStereo,
+  'level-meter-live': LevelMeterLive,
 };

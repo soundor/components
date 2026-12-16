@@ -15,6 +15,29 @@ Pass one value per channel. Peaks hold for `peakHold` seconds and then fall at `
 
 <Demo name="level-meter-stereo" height={290} />
 
+### Live levels
+
+Levels that change every frame need not go through React. Give the meter a `source` in place of `value`: an object with `get()` and `subscribe(listener)`, as a [Plot series' live data](/docs/guides/live-plot-data) takes. `get()` returns a level in dB, or one per channel, and each notification draws the meter on the next frame, with no React render. The number of channels is the number of levels `get()` returns; only a change in that number, or the clip indicator latching, renders. A meter takes `value` or `source`, not both.
+
+<Demo name="level-meter-live" height={260} />
+
+```tsx
+import {
+  LevelMeter,
+  type LevelMeterLevels,
+  type PlotSource,
+} from '@soundor/components';
+
+// Created once: the plug-in's measurements are published to it.
+const levels: PlotSource<LevelMeterLevels> & {
+  publish(next: LevelMeterLevels): void;
+} = {/* get, subscribe and publish, as for a Plot series */};
+
+<LevelMeter label="Master" source={levels} channelLabels={['left', 'right']} />;
+```
+
+A screen reader is told the level as it changes, at the precision it is read (0.1 dB), as with `value`.
+
 ## Keyboard and accessibility
 
 Each channel is announced as a progress bar with its label and level. The clip indicator is a separate toggle button, reachable with `Tab` and cleared with `Enter` or `Space`. Its pressed state indicates whether clipping is latched. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
@@ -36,5 +59,14 @@ By default, clip-reset buttons are named "Master clip, left" and "Master clip, r
 
 <auto-type-table
   path="packages/components/src/components/level-meter/level-meter.tsx"
-  name="LevelMeterProps"
+  name="LevelMeterOptions"
+/>
+
+### Levels
+
+`value` or `source`, one of the two.
+
+<auto-type-table
+  path="packages/components/src/components/level-meter/level-meter.tsx"
+  name="LevelMeterData"
 />

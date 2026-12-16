@@ -1,6 +1,14 @@
 import { Pressable, Text, View } from '@soundor/react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import type { UiNode } from 'soundor:ui';
 
+import type { PlotSource } from '../../chart/series';
 import { formatters, trueMinus } from '../../internal/format';
 import { clamp, createScale } from '../../internal/scale';
 import {
@@ -11,8 +19,35 @@ import {
   type StyleProps,
 } from '../../theme';
 
-export interface LevelMeterProps extends StyleProps<'LevelMeter'> {
-  value: number | undefined | readonly (number | undefined)[];
+/** A meter's levels in dB: one, or one per channel. */
+export type LevelMeterLevels =
+  | number
+  | undefined
+  | readonly (number | undefined)[];
+
+/**
+ * The levels, as a value of React's, or a live `source` read as they come,
+ * with no React render. One of the two.
+ */
+export type LevelMeterData =
+  | {
+      /** The level in dB, or one per channel. */
+      value: LevelMeterLevels;
+      source?: never;
+    }
+  | {
+      /**
+       * Live levels, as a Plot series' `source`: each notification draws the
+       * meter on the next frame, with no React render. The number of
+       * channels is the number of levels `get()` gives.
+       */
+      source: PlotSource<LevelMeterLevels>;
+      value?: never;
+    };
+
+export type LevelMeterProps = LevelMeterOptions & LevelMeterData;
+
+export interface LevelMeterOptions extends StyleProps<'LevelMeter'> {
   label?: string;
   /** Accessible channel names, in value order. Unnamed channels in a multi-channel meter are numbered. */
   channelLabels?: readonly string[];
@@ -66,6 +101,95 @@ function meterFrame(
   return { level, peak, holdUntil: previous.holdUntil, time };
 }
 
+/** What a channel draws, from its level and peak in dB. */
+function channelGeometry(
+  shown: { level: number; peak: number },
+  { min, max, warningAt, clipAt, length }: ChannelScale,
+  c: {
+    displayPositive: string;
+    displayWarning: string;
+    displayDanger: string;
+    display: string;
+  },
+) {
+  const n = createScale([min, max]);
+  const fraction = (v: number) => clamp(n.map(v));
+  const safe = fraction(warningAt);
+  const warning = Math.max(safe, fraction(clipAt));
+  const level = fraction(shown.level);
+  const peak = fraction(shown.peak);
+  // Whole pixels, so neighbouring segments meet without a seam.
+  const px = (v: number) => Math.round(v * length);
+  const filled = px(level);
+  // The empty part is a segment of its own rather than the track's
+  // background: under the fill, the dark would show through the softened
+  // edge of each rounded end.
+  const segments = [
+    [0, Math.min(filled, px(safe)), c.displayPositive],
+    [px(safe), Math.min(filled, px(warning)), c.displayWarning],
+    [px(warning), filled, c.displayDanger],
+    [filled, length, c.display],
+  ] as const;
+  return { segments, peak };
+}
+
+/** A segment's style, or null where it is empty. */
+function segmentStyle(
+  [segmentFrom, segmentTo, color]: readonly [number, number, string],
+  length: number,
+  vertical: boolean,
+) {
+  if (segmentTo - segmentFrom <= 0) return null;
+  // The outermost segments run a pixel past the track's ends.
+  // Snapped to whole device pixels, a segment's edge can fall short
+  // of the rounded clip, which sits where layout put it, and leave a
+  // flat sliver at fractional scales. The clip trims what goes past.
+  const from = segmentFrom === 0 ? -1 : segmentFrom;
+  const to = segmentTo === length ? length + 1 : segmentTo;
+  const size = to - from;
+  return {
+    position: 'absolute',
+    backgroundColor: color,
+    ...(vertical
+      ? { bottom: from, height: size, left: 0, right: 0 }
+      : { left: from, width: size, top: 0, bottom: 0 }),
+  } as const;
+}
+
+/** The peak tick's style, at `peak` of the track. */
+function peakStyle(peak: number, vertical: boolean, color: string) {
+  const at: `${number}%` = `${100 * peak}%`;
+  return {
+    position: 'absolute',
+    backgroundColor: color,
+    ...(vertical
+      ? { bottom: at, height: 1, left: 0, right: 0, marginBottom: -1 }
+      : { left: at, width: 1, top: 0, bottom: 0, marginLeft: -1 }),
+  } as const;
+}
+
+/** A level in dB as the meter takes it: missing or NaN is its floor. */
+function levelOf(value: number | undefined, min: number, max: number) {
+  return clamp(
+    value === undefined || Number.isNaN(value) ? min : value,
+    min,
+    max,
+  );
+}
+
+/** The levels as a list, one per channel. */
+function channelsOf(levels: LevelMeterLevels) {
+  return typeof levels === 'number' || levels === undefined ? [levels] : levels;
+}
+
+interface ChannelScale {
+  min: number;
+  max: number;
+  warningAt: number;
+  clipAt: number;
+  length: number;
+}
+
 interface ChannelProps {
   value?: number;
   label: string;
@@ -97,12 +221,8 @@ function Channel({
   vertical,
   styles,
 }: ChannelProps) {
-  const { theme, slot } = useComponent('LevelMeter', styles);
-  const target = clamp(
-    value === undefined || Number.isNaN(value) ? min : value,
-    min,
-    max,
-  );
+  const { theme } = useComponent('LevelMeter', styles);
+  const target = levelOf(value, min, max);
   const overload = value !== undefined && value >= clipAt;
   const [shown, setShown] = useState({ level: target, peak: target });
   const [clipped, setClipped] = useState(overload);
@@ -138,25 +258,279 @@ function Channel({
   }, [target, fallRate, peakHold]);
 
   const c = theme.color;
-  const n = createScale([min, max]);
-  const fraction = (v: number) => clamp(n.map(v));
-  const start = (v: number): `${number}%` => `${100 * v}%`;
-  const safe = fraction(warningAt);
-  const warning = Math.max(safe, fraction(clipAt));
-  const level = fraction(shown.level);
-  const peak = fraction(shown.peak);
-  // Whole pixels, so neighbouring segments meet without a seam.
-  const px = (v: number) => Math.round(v * length);
-  const filled = px(level);
-  // The empty part is a segment of its own rather than the track's
-  // background: under the fill, the dark would show through the softened
-  // edge of each rounded end.
-  const segments = [
-    [0, Math.min(filled, px(safe)), c.displayPositive],
-    [px(safe), Math.min(filled, px(warning)), c.displayWarning],
-    [px(warning), filled, c.displayDanger],
-    [filled, length, c.display],
-  ] as const;
+  const { segments, peak } = channelGeometry(
+    shown,
+    { min, max, warningAt, clipAt, length },
+    c,
+  );
+  return (
+    <ChannelView
+      label={label}
+      clipResetLabel={clipResetLabel}
+      clipped={clipped}
+      onClipReset={() => setClipped(false)}
+      accessibilityValue={{
+        min,
+        max,
+        now: target,
+        text: formatters.decibels(target),
+      }}
+      length={length}
+      thickness={thickness}
+      vertical={vertical}
+      styles={styles}
+    >
+      {segments.map((segment, index) => {
+        const style = segmentStyle(segment, length, vertical);
+        return style && <View key={index} style={style} />;
+      })}
+      {peak > 0 && <View style={peakStyle(peak, vertical, c.displayText)} />}
+    </ChannelView>
+  );
+}
+
+/**
+ * A channel of live levels: the same meter, drawn on the nodes themselves
+ * as the source notifies, with no React render. Only the clip latching
+ * renders.
+ */
+function LiveChannel({
+  source,
+  index,
+  label,
+  clipResetLabel,
+  min,
+  max,
+  warningAt,
+  clipAt,
+  fallRate,
+  peakHold,
+  length,
+  thickness,
+  vertical,
+  styles,
+}: Omit<ChannelProps, 'value'> & {
+  source: PlotSource<LevelMeterLevels>;
+  index: number;
+}) {
+  const { theme } = useComponent('LevelMeter', styles);
+  const [clipped, setClipped] = useState(false);
+  const track = useRef<UiNode>(null);
+  /** The four segments, then the peak tick. */
+  const bars = useRef<(UiNode | null)[]>([]);
+  // What a frame draws with, as of the last render.
+  const props = useRef({
+    label,
+    min,
+    max,
+    warningAt,
+    clipAt,
+    fallRate,
+    peakHold,
+    length,
+    vertical,
+    theme,
+  });
+  useLayoutEffect(() => {
+    props.current = {
+      label,
+      min,
+      max,
+      warningAt,
+      clipAt,
+      fallRate,
+      peakHold,
+      length,
+      vertical,
+      theme,
+    };
+  });
+  const meter = useRef({
+    state: null as MeterState | null,
+    target: min,
+    overload: false,
+    frame: undefined as number | undefined,
+    /** The level text assistive technology was last given. */
+    text: '',
+  });
+
+  /** Writes the meter to its nodes: a frame, with no React render. */
+  const paint = () => {
+    const m = meter.current;
+    const { label, min, max, warningAt, clipAt, length, vertical, theme } =
+      props.current;
+    const { segments, peak } = channelGeometry(
+      m.state ?? { level: m.target, peak: m.target },
+      { min, max, warningAt, clipAt, length },
+      theme.color,
+    );
+    segments.forEach((segment, i) => {
+      const node = bars.current[i];
+      if (node)
+        node.style = segmentStyle(segment, length, vertical) ?? {
+          display: 'none',
+        };
+    });
+    const tick = bars.current[segments.length];
+    if (tick)
+      tick.style =
+        peak > 0
+          ? peakStyle(peak, vertical, theme.color.displayText)
+          : { display: 'none' };
+    // Told again only when what is read changes.
+    const text = formatters.decibels(m.target);
+    if (track.current && text !== m.text) {
+      m.text = text;
+      track.current.accessibility = {
+        role: 'progressbar',
+        label,
+        value: { min, max, now: m.target, text },
+      };
+    }
+  };
+
+  useLayoutEffect(() => {
+    const m = meter.current;
+    const step = (time: number) => {
+      m.frame = undefined;
+      const { fallRate, peakHold } = props.current;
+      m.state = meterFrame(
+        m.state ?? {
+          level: m.target,
+          peak: m.target,
+          time,
+          holdUntil: time + peakHold * 1000,
+        },
+        m.target,
+        time,
+        fallRate,
+        peakHold,
+      );
+      paint();
+      // Falling or holding: on to the next frame.
+      if (m.state.level !== m.target || m.state.peak !== m.target)
+        m.frame = requestAnimationFrame(step);
+    };
+    const read = () => {
+      const { min, max, clipAt } = props.current;
+      const value = channelsOf(source.get())[index];
+      m.target = levelOf(value, min, max);
+      const overload = value !== undefined && value >= clipAt;
+      // Latching the clip is the one change that renders.
+      if (overload && !m.overload) setClipped(true);
+      m.overload = overload;
+      m.frame ??= requestAnimationFrame(step);
+    };
+    read();
+    // The first frame now, as a value's meter draws on its first render.
+    if (m.frame !== undefined) cancelAnimationFrame(m.frame);
+    step(performance.now());
+    const unsubscribe = source.subscribe(read);
+    return () => {
+      unsubscribe();
+      if (m.frame !== undefined) cancelAnimationFrame(m.frame);
+      m.frame = undefined;
+    };
+    // paint reads only refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, index]);
+  // A render (a label, a scale, a colour) draws again, and tells again.
+  useLayoutEffect(() => {
+    meter.current.text = '';
+    paint();
+  });
+
+  return (
+    <ChannelView
+      label={label}
+      clipResetLabel={clipResetLabel}
+      clipped={clipped}
+      onClipReset={() => setClipped(false)}
+      trackRef={track}
+      length={length}
+      thickness={thickness}
+      vertical={vertical}
+      styles={styles}
+    >
+      {[0, 1, 2, 3, 4].map((i) => (
+        <View
+          key={i}
+          ref={(node) => {
+            bars.current[i] = node;
+          }}
+        />
+      ))}
+    </ChannelView>
+  );
+}
+
+/** A channel of a value, or of a source. */
+function MeterChannel({
+  source,
+  index,
+  ...props
+}: ChannelProps & {
+  source: PlotSource<LevelMeterLevels> | undefined;
+  index: number;
+}) {
+  return source ? (
+    <LiveChannel {...props} source={source} index={index} />
+  ) : (
+    <Channel {...props} />
+  );
+}
+
+/**
+ * How many channels a source's levels have: read as it renders, and again
+ * as it notifies, which renders only when the number changes.
+ */
+function useChannelCount(source: PlotSource<LevelMeterLevels> | undefined) {
+  const count = source ? channelsOf(source.get()).length : 1;
+  const [, render] = useState(0);
+  const counted = useRef(count);
+  useLayoutEffect(() => {
+    counted.current = count;
+  });
+  useLayoutEffect(
+    () =>
+      source?.subscribe(() => {
+        if (channelsOf(source.get()).length !== counted.current)
+          render((n) => n + 1);
+      }),
+    [source],
+  );
+  return count;
+}
+
+/** A channel's clip indicator and track, around what the track draws. */
+function ChannelView({
+  label,
+  clipResetLabel,
+  clipped,
+  onClipReset,
+  accessibilityValue,
+  trackRef,
+  length,
+  thickness,
+  vertical,
+  styles,
+  children,
+}: {
+  label: string;
+  clipResetLabel: string;
+  clipped: boolean;
+  onClipReset: () => void;
+  /** The level, for a value's meter; a live one sets it on the node. */
+  accessibilityValue?: { min: number; max: number; now: number; text: string };
+  trackRef?: RefObject<UiNode | null>;
+  length: number;
+  thickness: number;
+  vertical: boolean;
+  styles: StyleProps<'LevelMeter'>;
+  children: ReactNode;
+}) {
+  const { theme, slot } = useComponent('LevelMeter', styles);
+  const c = theme.color;
   return (
     <View
       style={slot('channel', {
@@ -169,7 +543,7 @@ function Channel({
         accessibilityLabel={clipResetLabel}
         accessibilityState={{ checked: clipped }}
         accessibilityRole="togglebutton"
-        onPress={() => setClipped(false)}
+        onPress={onClipReset}
         style={({ focusVisible }) =>
           slot('indicator', {
             width: vertical ? thickness : 4,
@@ -181,14 +555,10 @@ function Channel({
         }
       />
       <View
-        accessibilityRole="progressbar"
-        accessibilityLabel={label}
-        accessibilityValue={{
-          min,
-          max,
-          now: target,
-          text: formatters.decibels(target),
-        }}
+        ref={trackRef}
+        accessibilityRole={accessibilityValue && 'progressbar'}
+        accessibilityLabel={accessibilityValue && label}
+        accessibilityValue={accessibilityValue}
         style={slot('track', {
           width: vertical ? thickness : length,
           height: vertical ? length : thickness,
@@ -196,59 +566,7 @@ function Channel({
           overflow: 'hidden',
         })}
       >
-        {segments.map(([segmentFrom, segmentTo, color], index) => {
-          if (segmentTo - segmentFrom <= 0) return null;
-          // The outermost segments run a pixel past the track's ends.
-          // Snapped to whole device pixels, a segment's edge can fall short
-          // of the rounded clip, which sits where layout put it, and leave a
-          // flat sliver at fractional scales. The clip trims what goes past.
-          const from = segmentFrom === 0 ? -1 : segmentFrom;
-          const to = segmentTo === length ? length + 1 : segmentTo;
-          const size = to - from;
-          return (
-            <View
-              key={index}
-              style={[
-                { position: 'absolute', backgroundColor: color },
-                vertical
-                  ? {
-                      bottom: from,
-                      height: size,
-                      left: 0,
-                      right: 0,
-                    }
-                  : {
-                      left: from,
-                      width: size,
-                      top: 0,
-                      bottom: 0,
-                    },
-              ]}
-            />
-          );
-        })}
-        {peak > 0 && (
-          <View
-            style={[
-              { position: 'absolute', backgroundColor: c.displayText },
-              vertical
-                ? {
-                    bottom: start(peak),
-                    height: 1,
-                    left: 0,
-                    right: 0,
-                    marginBottom: -1,
-                  }
-                : {
-                    left: start(peak),
-                    width: 1,
-                    top: 0,
-                    bottom: 0,
-                    marginLeft: -1,
-                  },
-            ]}
-          />
-        )}
+        {children}
       </View>
     </View>
   );
@@ -256,6 +574,7 @@ function Channel({
 
 export function LevelMeter({
   value,
+  source,
   label = 'Level',
   channelLabels,
   clipResetLabel,
@@ -272,8 +591,12 @@ export function LevelMeter({
   ...styles
 }: LevelMeterProps) {
   const { theme, slot } = useComponent('LevelMeter', styles);
-  const levels =
-    typeof value === 'number' || value === undefined ? [value] : value;
+  if (source !== undefined && value !== undefined)
+    throw new Error('LevelMeter takes a value or a source, not both.');
+  const count = useChannelCount(source);
+  const levels = source
+    ? Array.from({ length: count }, () => undefined)
+    : channelsOf(value);
   const vertical = orientation === 'vertical';
   const thickness = { sm: 4, md: 6, lg: 10 }[size];
   const scale = createScale([min, max], [0, length]);
@@ -291,9 +614,11 @@ export function LevelMeter({
           (levels.length > 1 ? `channel ${index + 1}` : undefined);
         const channelSuffix = channel === undefined ? '' : `, ${channel}`;
         return (
-          <Channel
+          <MeterChannel
             key={index}
             value={level}
+            source={source}
+            index={index}
             label={`${label}${channelSuffix}`}
             clipResetLabel={
               clipResetLabel?.(channel) ?? `${label} clip${channelSuffix}`
