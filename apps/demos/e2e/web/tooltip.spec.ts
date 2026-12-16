@@ -27,3 +27,22 @@ test('shows on hover and keyboard focus, and hides on press or Escape', async ({
   await expect(tip).toHaveCount(0);
   await expect(target).toBeFocused();
 });
+
+test('a short tooltip is as wide as its text', async ({ page }) => {
+  await openDemo(page, 'tooltip');
+  await page.getByRole('slider', { name: 'Drive' }).hover();
+  const text = page.getByText(/^Drive: .* dB$/);
+  await expect(text).toBeVisible();
+  // The text's own width, and the bubble's: the text node stretches to fill
+  // the bubble, so its box says nothing.
+  const { ink, bubble } = await text.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return {
+      ink: range.getBoundingClientRect().width,
+      bubble: node.parentElement!.parentElement!.getBoundingClientRect().width,
+    };
+  });
+  // Its padding and border on each side, and no more.
+  expect(bubble).toBeLessThanOrEqual(ink + 2 * 6 + 2 + 2);
+});
