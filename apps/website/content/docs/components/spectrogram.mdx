@@ -33,6 +33,9 @@ the retained history. The default history stores 72 KiB of amplitude data.
 Run `pnpm --filter @soundor/components exec vitest run src/components/spectrogram/history.test.ts`
 to measure bin remapping separately from canvas painting.
 
+To draw it in a [Plot](/docs/components/plot), under its grid and series and on
+its frequency axis, use [`Plot.Spectrogram`](/docs/components/plot/series#spectrogram-in-a-plot).
+
 ## Props
 
 <auto-type-table

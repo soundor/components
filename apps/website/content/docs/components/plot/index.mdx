@@ -33,12 +33,12 @@ Only what you put in is drawn. A single `Plot.Line` inside `Plot` is enough to d
 
 ## Parts
 
-| Page                                                     | What it covers                                                                                                                    |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [Axes and guides](/docs/components/plot/axes-and-guides) | `Plot.XAxis`, `Plot.YAxis`, `Plot.Grid`, `Plot.HorizontalLine`, `Plot.VerticalLine`, and `Plot.FrequencyKeyboard`.                |
-| [Series](/docs/components/plot/series)                   | `Plot.Line`, `Plot.Area`, `Plot.Steps`, `Plot.Bars`, `Plot.Points`, `Plot.Band`, `Plot.Legend`, `Plot.Readout`, and live sources. |
-| [Editing](/docs/components/plot/editing)                 | `Plot.Marker`, custom overlays, background input, selection, and grouped movement.                                                |
-| [Examples](/docs/components/plot/examples)               | Interactive EQ, spectrum, levels, compressor, envelope, waveform, and automation demos.                                           |
+| Page                                                     | What it covers                                                                                                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Axes and guides](/docs/components/plot/axes-and-guides) | `Plot.XAxis`, `Plot.YAxis`, `Plot.Grid`, `Plot.HorizontalLine`, `Plot.VerticalLine`, and `Plot.FrequencyKeyboard`.                                    |
+| [Series](/docs/components/plot/series)                   | `Plot.Line`, `Plot.Area`, `Plot.Steps`, `Plot.Bars`, `Plot.Points`, `Plot.Band`, `Plot.Spectrogram`, `Plot.Legend`, `Plot.Readout`, and live sources. |
+| [Editing](/docs/components/plot/editing)                 | `Plot.Marker`, custom overlays, background input, selection, and grouped movement.                                                                    |
+| [Examples](/docs/components/plot/examples)               | Interactive EQ, spectrum, levels, compressor, envelope, waveform, and automation demos.                                                               |
 
 ## Order and composition
 
@@ -54,7 +54,7 @@ Parts are ordinary React components and belong inside `Plot`. Your own component
 </Plot>
 ```
 
-The grid is drawn beneath the series. Series are drawn in tree order, first at the bottom. Markers and guides are drawn over the series in their own order, on the same canvas. Custom views can be layered over that canvas.
+A `Plot.Spectrogram` is drawn beneath everything else, wherever it is in the tree. The grid is drawn beneath the series. Series are drawn in tree order, first at the bottom. Markers and guides are drawn over the series in their own order, on the same canvas. Custom views can be layered over that canvas.
 
 ## Accessibility
 

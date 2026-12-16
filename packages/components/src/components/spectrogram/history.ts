@@ -1,4 +1,8 @@
-import { createScale, type Domain } from '../../internal/scale';
+import {
+  createScale,
+  type Domain,
+  type ValueScale,
+} from '../../internal/scale';
 
 export interface SpectrumFrame {
   /** Equally spaced frequency bins, including both ends. */
@@ -11,7 +15,7 @@ export function createHistory(
   capacity: number,
   bins: number,
   frequencyRange: Domain,
-  scale: 'linear' | 'log',
+  scale: ValueScale,
 ) {
   const values = new Float32Array(capacity * bins);
   const frequencies = new Float64Array(bins);

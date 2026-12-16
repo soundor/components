@@ -12,6 +12,9 @@ description: Draw samples and live data as lines, areas, steps, bars, points, or
 | `Plot.Points` | A dot per sample, sized by `radius`.              |
 | `Plot.Band`   | The region between a `lower` and an `upper` edge. |
 
+`Plot.Spectrogram` draws a history of spectrum frames under all of them; see
+[Spectrogram in a plot](#spectrogram-in-a-plot).
+
 ## Series data
 
 A series takes exactly one of sorted `[x, y]` `points`, evenly spaced `values` (typed arrays work), or a live `source`. A band takes `lower` and `upper`, or a `source` of both. Each part accepts only the props that apply to it: for example, `Plot.Bars` has no `strokeWidth` and `Plot.Line` has no `radius`. Invalid combinations also fail at runtime.
@@ -34,6 +37,35 @@ Set `extend` to carry a series' first and last values horizontally to the plot e
 <Plot.Area source={spectrum} fillOpacity={0.35} strokeWidth={0} />
 <Plot.Band lower={lows} upper={highs} fillOpacity={0.5} />
 ```
+
+## Spectrogram in a plot
+
+`Plot.Spectrogram` draws a [Spectrogram](/docs/components/spectrogram) in the
+plot's frame, under the grid, the series and the markers. Frequency runs
+across on the plot's x axis, with that axis's scale, so a bin lines up with
+the series and markers at its frequency, including past the axis's ends where
+[marker spacing](/docs/components/plot/editing#handles-at-the-ends-of-an-axis)
+insets it. Time runs down, and the line marks the next row. It takes no
+pointer events: presses reach the plot and its markers.
+
+<Demo name="plot-spectrogram" height={260} />
+
+```tsx
+<Plot width={440} height={220}>
+  <Plot.XAxis domain={[20, 20_000]} scale="log" format={formatters.frequency} />
+  <Plot.YAxis domain={[-24, 12]} format={formatters.decibels} />
+  <Plot.Spectrogram source={spectrum} />
+  <Plot.Grid />
+  <Plot.Line points={response} />
+</Plot>
+```
+
+It takes the standalone Spectrogram's `source`, `amplitudeRange`, `bins`,
+`historyLength`, `colorMap` and `resetKey`. Its size, frequency range and
+scale come from the plot, and `xAxis` picks another x axis by its `id`. The
+history starts over when the frame's frequencies change: a new axis domain or
+scale, or a resize where the axis is inset. It is announced as an image
+(`Spectrogram` unless you give an `accessibilityLabel`) inside the plot's.
 
 ## Props
 
@@ -70,6 +102,13 @@ Set `extend` to carry a series' first and last values horizontally to the plot e
 <auto-type-table
   path="packages/components/src/components/plot/parts.tsx"
   name="PlotBandProps"
+/>
+
+### Plot.Spectrogram
+
+<auto-type-table
+  path="packages/components/src/components/spectrogram/plot-spectrogram.tsx"
+  name="PlotSpectrogramProps"
 />
 
 ### PlotSource
