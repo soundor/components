@@ -89,7 +89,9 @@ export {
   type LevelMeterData,
   type LevelMeterLevels,
   type LevelMeterOptions,
+  type LevelMeterPeakAndRms,
   type LevelMeterProps,
+  type LevelMeterSourceLevels,
 } from './components/level-meter';
 export {
   FrequencyKeyboard,

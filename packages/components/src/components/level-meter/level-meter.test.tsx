@@ -8,7 +8,7 @@ import {
 import { Profiler } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { LevelMeter, type LevelMeterLevels } from '../../index';
+import { LevelMeter, type LevelMeterSourceLevels } from '../../index';
 import { defaultTheme } from '../../theme';
 
 afterEach(() => {
@@ -107,7 +107,7 @@ test('formats the clip-reset name on an unnamed mono meter', async () => {
   ).toBeDefined();
 });
 
-function levelSource(initial: LevelMeterLevels) {
+function levelSource(initial: LevelMeterSourceLevels) {
   let current = initial;
   const listeners = new Set<() => void>();
   return {
@@ -118,7 +118,7 @@ function levelSource(initial: LevelMeterLevels) {
         listeners.delete(listener);
       };
     },
-    publish(next: LevelMeterLevels) {
+    publish(next: LevelMeterSourceLevels) {
       current = next;
       for (const listener of listeners) listener();
     },
@@ -332,5 +332,100 @@ test('rms goes with a value, not a source', async () => {
         {...(both as unknown as { source: ReturnType<typeof levelSource> })}
       />,
     ),
-  ).rejects.toThrow('LevelMeter takes rms with a value, not a source.');
+  ).rejects.toThrow(
+    'LevelMeter takes rms with a value; a source gives it as { peak, rms }.',
+  );
+});
+
+test('a live source gives a peak and an RMS level: the bar is the RMS, the tick the peak', async () => {
+  const source = levelSource(-60);
+  const renders = vi.fn();
+  await render(
+    <Profiler id="meter" onRender={renders}>
+      <LevelMeter label="Output" source={source} fallRate={0} length={132} />
+    </Profiler>,
+  );
+  renders.mockClear();
+  source.publish({ peak: -6, rms: -18 });
+  await advanceTime(20);
+  expect(renders).not.toHaveBeenCalled();
+  const meter = screen.getByRole('progressbar', { name: 'Output' });
+  expect(meter.accessibility.value?.now).toBe(-18);
+  expect(meter.accessibility.value?.text).toBe('−18.0 dB RMS, peak −6.0 dB');
+  // As with value and rms: 84 of 132 px, and the tick at −6.
+  expect(greenHeight('Output')).toBe(85);
+  expect(peakAt('Output')).toBeCloseTo(54 / 66);
+});
+
+/** Frames by hand: `frame(ms)` moves the clock and runs what is waiting. */
+function frameClock() {
+  let now = 0;
+  let waiting = new Map<number, (time: number) => void>();
+  let id = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('requestAnimationFrame', (callback: (time: number) => void) => {
+    waiting.set(++id, callback);
+    return id;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (handle: number) => {
+    waiting.delete(handle);
+  });
+  return async (milliseconds: number) => {
+    for (let t = 0; t < milliseconds; t += 50) {
+      now += 50;
+      const run = waiting;
+      waiting = new Map();
+      await act(() => run.forEach((callback) => callback(now)));
+    }
+  };
+}
+
+test('a live peak holds over the RMS bar, then falls to it', async () => {
+  const frame = frameClock();
+  const source = levelSource({ peak: -6, rms: -18 });
+  await render(
+    <LevelMeter label="Output" source={source} fallRate={0} peakHold={1} />,
+  );
+  await act(() => source.publish({ peak: -30, rms: -36 }));
+  await frame(500);
+  expect(peakAt('Output')).toBeCloseTo(54 / 66);
+  await frame(600);
+  expect(peakAt('Output')).toBeCloseTo(30 / 66);
+});
+
+test('a live peak and RMS level go with each channel, counted by the peaks', async () => {
+  const source = levelSource({ peak: [-6, -12], rms: [-18, -30] });
+  await render(
+    <LevelMeter
+      label="Output"
+      source={source}
+      channelLabels={['left', 'right']}
+      fallRate={0}
+    />,
+  );
+  expect(screen.getAllByRole('progressbar')).toHaveLength(2);
+  expect(
+    screen.getByRole('progressbar', { name: 'Output, right' }).accessibility
+      .value?.text,
+  ).toBe('−30.0 dB RMS, peak −12.0 dB');
+});
+
+test('a live peak latches the clip, though the RMS level is under it', async () => {
+  const source = levelSource({ peak: -12, rms: -20 });
+  await render(<LevelMeter label="Output" source={source} />);
+  const clip = screen.getByRole('togglebutton', { name: 'Output clip' });
+  expect(clip.accessibility.state?.checked).toBe(false);
+  await act(() => source.publish({ peak: 1, rms: -10 }));
+  expect(clip).toBeChecked();
+});
+
+test('a live source can give levels again after a peak and RMS level', async () => {
+  const source = levelSource({ peak: -6, rms: -18 });
+  await render(<LevelMeter label="Output" source={source} fallRate={0} />);
+  await act(() => source.publish(-24));
+  await advanceTime(20);
+  expect(
+    screen.getByRole('progressbar', { name: 'Output' }).accessibility.value
+      ?.text,
+  ).toBe('−24.0 dB');
 });

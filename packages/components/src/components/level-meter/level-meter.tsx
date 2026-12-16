@@ -26,6 +26,19 @@ export type LevelMeterLevels =
   | readonly (number | undefined)[];
 
 /**
+ * A peak level and an RMS level, measured together: each in dB, one or one
+ * per channel. The bar is the RMS level and the tick the peak, as with
+ * `value` and `rms`.
+ */
+export interface LevelMeterPeakAndRms {
+  peak: LevelMeterLevels;
+  rms: LevelMeterLevels;
+}
+
+/** What a meter's `source` gives: levels, or a peak and an RMS level. */
+export type LevelMeterSourceLevels = LevelMeterLevels | LevelMeterPeakAndRms;
+
+/**
  * The levels, as a value of React's, or a live `source` read as they come,
  * with no React render. One of the two.
  */
@@ -46,10 +59,11 @@ export type LevelMeterData =
   | {
       /**
        * Live levels, as a Plot series' `source`: each notification draws the
-       * meter on the next frame, with no React render. The number of
-       * channels is the number of levels `get()` gives.
+       * meter on the next frame, with no React render. `get()` gives the
+       * levels, or `{ peak, rms }` for an RMS bar under a peak tick. The
+       * number of channels is the number of levels (or peaks) it gives.
        */
-      source: PlotSource<LevelMeterLevels>;
+      source: PlotSource<LevelMeterSourceLevels>;
       value?: never;
       rms?: never;
     };
@@ -212,6 +226,25 @@ function channelsOf(levels: LevelMeterLevels) {
   return typeof levels === 'number' || levels === undefined ? [levels] : levels;
 }
 
+/** Whether a source gave a peak and an RMS level, rather than levels. */
+function isPeakAndRms(
+  levels: LevelMeterSourceLevels,
+): levels is LevelMeterPeakAndRms {
+  return typeof levels === 'object' && 'peak' in levels;
+}
+
+/** The peaks of what a source gives, one per channel. */
+function peaksOf(levels: LevelMeterSourceLevels) {
+  return channelsOf(isPeakAndRms(levels) ? levels.peak : levels);
+}
+
+/** The accessible text of a level, and of its peak over an RMS bar. */
+function levelText(target: number, peakTarget: number | undefined) {
+  return peakTarget === undefined
+    ? formatters.decibels(target)
+    : `${formatters.decibels(target)} RMS, peak ${formatters.decibels(peakTarget)}`;
+}
+
 interface ChannelScale {
   min: number;
   max: number;
@@ -324,10 +357,7 @@ function Channel({
         min,
         max,
         now: target,
-        text:
-          peakTarget === undefined
-            ? formatters.decibels(target)
-            : `${formatters.decibels(target)} RMS, peak ${formatters.decibels(peakTarget)}`,
+        text: levelText(target, peakTarget),
       }}
       length={length}
       thickness={thickness}
@@ -366,7 +396,7 @@ function LiveChannel({
   vertical,
   styles,
 }: Omit<ChannelProps, 'value' | 'rms'> & {
-  source: PlotSource<LevelMeterLevels>;
+  source: PlotSource<LevelMeterSourceLevels>;
   index: number;
 }) {
   const { theme } = useComponent('LevelMeter', styles);
@@ -405,6 +435,8 @@ function LiveChannel({
   const meter = useRef({
     state: null as MeterState | null,
     target: min,
+    /** With an RMS bar, the peak over it; undefined without one. */
+    peakTarget: undefined as number | undefined,
     overload: false,
     frame: undefined as number | undefined,
     /** The level text assistive technology was last given. */
@@ -417,7 +449,10 @@ function LiveChannel({
     const { label, min, max, warningAt, clipAt, length, vertical, theme } =
       props.current;
     const { segments, peak } = channelGeometry(
-      m.state ?? { level: m.target, peak: m.target },
+      m.state ?? {
+        level: m.target,
+        peak: restingPeak(m.target, m.peakTarget),
+      },
       { min, max, warningAt, clipAt, length },
       theme.color,
     );
@@ -435,7 +470,7 @@ function LiveChannel({
           ? peakStyle(peak, vertical, theme.color.displayText)
           : { display: 'none' };
     // Told again only when what is read changes.
-    const text = formatters.decibels(m.target);
+    const text = levelText(m.target, m.peakTarget);
     if (track.current && text !== m.text) {
       m.text = text;
       track.current.accessibility = {
@@ -451,10 +486,11 @@ function LiveChannel({
     const step = (time: number) => {
       m.frame = undefined;
       const { fallRate, peakHold } = props.current;
+      const resting = restingPeak(m.target, m.peakTarget);
       m.state = meterFrame(
         m.state ?? {
           level: m.target,
-          peak: m.target,
+          peak: resting,
           time,
           holdUntil: time + peakHold * 1000,
         },
@@ -462,16 +498,25 @@ function LiveChannel({
         time,
         fallRate,
         peakHold,
+        m.peakTarget,
       );
       paint();
       // Falling or holding: on to the next frame.
-      if (m.state.level !== m.target || m.state.peak !== m.target)
+      if (m.state.level !== m.target || m.state.peak !== resting)
         m.frame = requestAnimationFrame(step);
     };
     const read = () => {
       const { min, max, clipAt } = props.current;
-      const value = channelsOf(source.get())[index];
-      m.target = levelOf(value, min, max);
+      const levels = source.get();
+      // The peak, which also latches the clip; and an RMS bar's level.
+      const value = peaksOf(levels)[index];
+      if (isPeakAndRms(levels)) {
+        m.target = levelOf(channelsOf(levels.rms)[index], min, max);
+        m.peakTarget = levelOf(value, min, max);
+      } else {
+        m.target = levelOf(value, min, max);
+        m.peakTarget = undefined;
+      }
       const overload = value !== undefined && value >= clipAt;
       // Latching the clip is the one change that renders.
       if (overload && !m.overload) setClipped(true);
@@ -530,7 +575,7 @@ function MeterChannel({
   index,
   ...props
 }: ChannelProps & {
-  source: PlotSource<LevelMeterLevels> | undefined;
+  source: PlotSource<LevelMeterSourceLevels> | undefined;
   index: number;
 }) {
   return source ? (
@@ -544,8 +589,10 @@ function MeterChannel({
  * How many channels a source's levels have: read as it renders, and again
  * as it notifies, which renders only when the number changes.
  */
-function useChannelCount(source: PlotSource<LevelMeterLevels> | undefined) {
-  const count = source ? channelsOf(source.get()).length : 1;
+function useChannelCount(
+  source: PlotSource<LevelMeterSourceLevels> | undefined,
+) {
+  const count = source ? peaksOf(source.get()).length : 1;
   const [, render] = useState(0);
   const counted = useRef(count);
   useLayoutEffect(() => {
@@ -554,7 +601,7 @@ function useChannelCount(source: PlotSource<LevelMeterLevels> | undefined) {
   useLayoutEffect(
     () =>
       source?.subscribe(() => {
-        if (channelsOf(source.get()).length !== counted.current)
+        if (peaksOf(source.get()).length !== counted.current)
           render((n) => n + 1);
       }),
     [source],
@@ -657,7 +704,9 @@ export function LevelMeter({
   if (source !== undefined && value !== undefined)
     throw new Error('LevelMeter takes a value or a source, not both.');
   if (source !== undefined && rms !== undefined)
-    throw new Error('LevelMeter takes rms with a value, not a source.');
+    throw new Error(
+      'LevelMeter takes rms with a value; a source gives it as { peak, rms }.',
+    );
   const rmsLevels = rms === undefined ? undefined : channelsOf(rms);
   const count = useChannelCount(source);
   const levels = source
