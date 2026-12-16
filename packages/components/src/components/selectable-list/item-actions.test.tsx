@@ -19,6 +19,10 @@ import {
 } from '../../index';
 import { defaultTheme } from '../../theme';
 
+const Star = () => <Text>☆</Text>;
+const FilledStar = () => <Text>★</Text>;
+const Ellipsis = () => <Text>…</Text>;
+
 const presets = [
   { id: 'hall', label: 'Hall' },
   { id: 'plate', label: 'Plate' },
@@ -54,7 +58,7 @@ function Presets({
             {
               label: 'Favourite',
               checked: favourite,
-              icon: <Text>{favourite ? '★' : '☆'}</Text>,
+              icon: favourite ? FilledStar : Star,
               onPress: () =>
                 setFavourites(
                   favourite
@@ -62,7 +66,7 @@ function Presets({
                     : [...favourites, item.id],
                 ),
             },
-            { label: 'More', icon: <Text>…</Text>, opensMenu: true },
+            { label: 'More', icon: Ellipsis, opensMenu: true },
           ];
         }}
         itemMenu={(item) => (
@@ -183,7 +187,7 @@ test('an action that opens a menu needs one', async () => {
         items={presets}
         selectedIds={[]}
         onSelectionChange={() => {}}
-        itemActions={() => [{ label: 'More', icon: null, opensMenu: true }]}
+        itemActions={() => [{ label: 'More', icon: Ellipsis, opensMenu: true }]}
       />,
     ),
   ).rejects.toThrow('an action that opensMenu needs an itemMenu');
@@ -253,16 +257,9 @@ test('renderIcon draws an action from its state, the icon props and the icon', a
   );
 });
 
-test('an action needs an icon, and renderIcon an icon component', async () => {
+test('an action needs an icon or a renderIcon', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await expect(render(<OneAction action={{}} />)).rejects.toThrow(
     'the action "Favourite" needs an `icon` or a `renderIcon`',
-  );
-  await expect(
-    render(
-      <OneAction action={{ icon: <Text>★</Text>, renderIcon: () => null }} />,
-    ),
-  ).rejects.toThrow(
-    '`renderIcon` takes an icon component as `icon`, not a node',
   );
 });

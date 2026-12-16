@@ -126,7 +126,7 @@ import { Ellipsis, Star } from '@soundor/icons/lucide';
 
 An action button never takes focus and is not an element of its own. An action with `opensMenu` (a "More" button) opens the item's menu beside the button in place of running something, so it needs `itemMenu` and is not listed again in the menu. A secondary press or a long touch on the row opens the same menu at the pointer. On the web, a menu item's tick is not yet told to a screen reader, so name a toggle by what it does, such as "Add to favourites", when that matters.
 
-An action's `icon` is an icon component, such as one from `@soundor/icons`, drawn at 12 px in secondary text, turning positive while the action is `checked`; the same icon is drawn beside the action in the menu, where a `checked` action is also ticked. A node is drawn as given, in the button only. `renderIcon` draws the button's icon for its state (`checked`, `hovered`, `pressed`, and whether the row is `selected`), given the props to spread on an icon and `icon` when it is a component: for a filled star while on, say, or a heavier stroke under the pointer.
+An action's `icon` is an icon component, such as one from `@soundor/icons`, drawn at 12 px in secondary text, turning positive while the action is `checked`; the same icon is drawn beside the action in the menu, where a `checked` action is also ticked. `renderIcon` draws the button's icon for its state (`checked`, `hovered`, `pressed`, and whether the row is `selected`), given the props to spread on an icon and `icon`: for a filled star while on, say, a heavier stroke under the pointer, or another glyph of the icon's size.
 
 ```tsx
 {

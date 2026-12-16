@@ -11,13 +11,7 @@ import {
 import { ring, textStyle, useComponent, type StyleProps } from '../../theme';
 import { ContextMenu } from '../context-menu';
 import { Menu, type MenuItemState } from '../menu';
-import {
-  checkIcon,
-  drawIcon,
-  isIconType,
-  type IconRenderer,
-  type IconType,
-} from '../shared/icon';
+import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
 
 export interface SelectableListItemState {
   selected: boolean;
@@ -58,14 +52,14 @@ export type SelectableListItemAction = {
   /**
    * The button's icon: an icon component, such as one from
    * `@soundor/icons`, drawn at 12 px in secondary text, or positive while
-   * checked, and shown in the item's menu too; or a node, drawn as given in
-   * the button only. Give it or `renderIcon`.
+   * checked, and beside the action in the item's menu. Give it or
+   * `renderIcon`.
    */
-  icon?: ReactNode | IconType;
+  icon?: IconType;
   /**
    * Draws the button's icon for its state, in place of drawing `icon`:
-   * given the state, the props to spread on an icon, and `icon` when it is
-   * a component.
+   * given the state, the props to spread, and `icon`. It may draw any other
+   * glyph of the icon's size.
    */
   renderIcon?: IconRenderer<SelectableListActionState>;
   /** On, for an action that toggles, such as a favourite: ticked in the menu. */
@@ -247,7 +241,7 @@ export function SelectableList<T extends string>({
               key={name}
               checked={action.checked}
               onPress={action.onPress}
-              icon={isIconType(action.icon) ? menuIcon(action.icon) : undefined}
+              icon={action.icon && menuIcon(action.icon)}
             >
               {action.label}
             </Menu.Item>
@@ -354,11 +348,10 @@ function ItemActionButton({
   const [pressed, setPressed] = useState(false);
   // On as a chip Toggle is.
   const color = checked ? theme.color.positive : theme.color.textSecondary;
-  if (action.icon == null && action.renderIcon === undefined)
+  if (action.icon === undefined && action.renderIcon === undefined)
     throw new Error(
       `SelectableList: the action "${action.label}" needs an \`icon\` or a \`renderIcon\`.`,
     );
-  checkIcon('SelectableList', action.icon, action.renderIcon);
   return (
     <View
       accessible={false}
