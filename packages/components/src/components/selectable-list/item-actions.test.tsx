@@ -8,7 +8,16 @@ import {
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 
-import { Button, Menu, SelectableList } from '../../index';
+import {
+  Button,
+  Menu,
+  SelectableList,
+  type IconProps,
+  type IconRenderer,
+  type SelectableListActionState,
+  type SelectableListItemAction,
+} from '../../index';
+import { defaultTheme } from '../../theme';
 
 const presets = [
   { id: 'hall', label: 'Hall' },
@@ -178,4 +187,82 @@ test('an action that opens a menu needs one', async () => {
       />,
     ),
   ).rejects.toThrow('an action that opensMenu needs an itemMenu');
+});
+
+/** A list of one item whose one action has the given icon. */
+function OneAction({
+  action,
+}: {
+  action: Omit<SelectableListItemAction, 'label' | 'onPress' | 'opensMenu'>;
+}) {
+  return (
+    <>
+      <Button>Before</Button>
+      <SelectableList
+        accessibilityLabel="Presets"
+        items={presets}
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+        itemActions={() => [
+          { label: 'Favourite', onPress: () => {}, ...action },
+        ]}
+      />
+    </>
+  );
+}
+
+test('an icon component is drawn in the button and in the item menu', async () => {
+  const user = userEvent.setup();
+  const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+  const { rerender } = await render(<OneAction action={{ icon: Glyph }} />);
+  expect(Glyph).toHaveBeenCalledWith(
+    { size: 12, color: defaultTheme.color.textSecondary },
+    undefined,
+  );
+  await rerender(<OneAction action={{ icon: Glyph, checked: true }} />);
+  expect(Glyph.mock.lastCall?.[0]).toEqual({
+    size: 12,
+    color: defaultTheme.color.positive,
+  });
+  Glyph.mockClear();
+  await user.tab();
+  await user.tab();
+  await user.keyboard('{Shift>}{F10}{/Shift}');
+  expect(
+    within(screen.getByRole('menu')).getByRole('menuitem', {
+      name: 'Favourite',
+    }),
+  ).toBeDefined();
+  // In the menu, at the menu's size in its row's colour.
+  expect(Glyph.mock.calls.length).toBeGreaterThan(0);
+  expect(Glyph.mock.lastCall?.[0].size).toBe(12);
+});
+
+test('renderIcon draws an action from its state, the icon props and the icon', async () => {
+  const Glyph = (_props: IconProps) => null;
+  const renderIcon = vi.fn<IconRenderer<SelectableListActionState>>(
+    (_state, props, Icon) => Icon && <Icon {...props} />,
+  );
+  await render(
+    <OneAction action={{ icon: Glyph, renderIcon, checked: true }} />,
+  );
+  expect(renderIcon).toHaveBeenCalledWith(
+    { checked: true, hovered: false, pressed: false, selected: false },
+    { size: 12, color: defaultTheme.color.positive },
+    Glyph,
+  );
+});
+
+test('an action needs an icon, and renderIcon an icon component', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await expect(render(<OneAction action={{}} />)).rejects.toThrow(
+    'the action "Favourite" needs an `icon` or a `renderIcon`',
+  );
+  await expect(
+    render(
+      <OneAction action={{ icon: <Text>★</Text>, renderIcon: () => null }} />,
+    ),
+  ).rejects.toThrow(
+    '`renderIcon` takes an icon component as `icon`, not a node',
+  );
 });

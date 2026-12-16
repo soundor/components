@@ -26,9 +26,7 @@ export default function Demo() {
             {
               label: 'Favourite',
               checked: favourite,
-              icon: ({ color }) => (
-                <Star size={12} color={color} strokeWidth={1.75} />
-              ),
+              icon: Star,
               onPress: () =>
                 setFavourites(
                   favourite
@@ -38,9 +36,7 @@ export default function Demo() {
             },
             {
               label: 'More',
-              icon: ({ color }) => (
-                <Ellipsis size={12} color={color} strokeWidth={1.75} />
-              ),
+              icon: Ellipsis,
               opensMenu: true,
             },
           ];

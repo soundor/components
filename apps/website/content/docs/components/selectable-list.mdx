@@ -100,12 +100,12 @@ import { Ellipsis, Star } from '@soundor/icons/lucide';
     {
       label: 'Favourite',
       checked: item.favourite,
-      icon: ({ color }) => <Star size={12} color={color} />,
+      icon: Star,
       onPress: () => toggleFavourite(item.id),
     },
     {
       label: 'More',
-      icon: ({ color }) => <Ellipsis size={12} color={color} />,
+      icon: Ellipsis,
       opensMenu: true,
     },
   ]}
@@ -124,7 +124,19 @@ import { Ellipsis, Star } from '@soundor/icons/lucide';
 | Keyboard      | Shift+F10 or the context menu key on the focused option: the menu lists the actions first, then `itemMenu`. |
 | Screen reader | The option's actions, after its own (where the platform offers custom actions), and its "Show menu".        |
 
-An action button never takes focus and is not an element of its own. An action with `opensMenu` (a "More" button) opens the item's menu beside the button in place of running something, so it needs `itemMenu` and is not listed again in the menu. A secondary press or a long touch on the row opens the same menu at the pointer. A `checked` action is ticked in the menu; its icon function receives `checked` and a `color` that turns positive while it is on. On the web, a menu item's tick is not yet told to a screen reader, so name a toggle by what it does, such as "Add to favourites", when that matters.
+An action button never takes focus and is not an element of its own. An action with `opensMenu` (a "More" button) opens the item's menu beside the button in place of running something, so it needs `itemMenu` and is not listed again in the menu. A secondary press or a long touch on the row opens the same menu at the pointer. On the web, a menu item's tick is not yet told to a screen reader, so name a toggle by what it does, such as "Add to favourites", when that matters.
+
+An action's `icon` is an icon component, such as one from `@soundor/icons`, drawn at 12 px in secondary text, turning positive while the action is `checked`; the same icon is drawn beside the action in the menu, where a `checked` action is also ticked. A node is drawn as given, in the button only. `renderIcon` draws the button's icon for its state (`checked`, `hovered`, `pressed`, and whether the row is `selected`), given the props to spread on an icon and `icon` when it is a component: for a filled star while on, say, or a heavier stroke under the pointer.
+
+```tsx
+{
+  label: 'Favourite',
+  checked: favourite,
+  icon: Star,
+  renderIcon: ({ checked }, props, Icon) => Icon && <Icon {...props} strokeWidth={checked ? 2.25 : 1.75} />,
+  onPress: toggleFavourite,
+}
+```
 
 Style the buttons with the `actions` and `action` slots.
 
@@ -155,7 +167,7 @@ Use [useSelection](/docs/headless/use-selection) directly when you need a custom
 
 ### SelectableListActionState
 
-What an action's `icon` function receives:
+What an action's `renderIcon` receives first; the icon's props are [IconProps](/docs/components/toggle#iconprops).
 
 <auto-type-table
   path="packages/components/src/components/selectable-list/index.tsx"

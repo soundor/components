@@ -10,7 +10,14 @@ import {
 } from '../../internal/selection';
 import { ring, textStyle, useComponent, type StyleProps } from '../../theme';
 import { ContextMenu } from '../context-menu';
-import { Menu } from '../menu';
+import { Menu, type MenuItemState } from '../menu';
+import {
+  checkIcon,
+  drawIcon,
+  isIconType,
+  type IconRenderer,
+  type IconType,
+} from '../shared/icon';
 
 export interface SelectableListItemState {
   selected: boolean;
@@ -28,10 +35,8 @@ export interface SelectableListItem<T extends string> extends SelectionItem<T> {
   section?: string;
 }
 
-/** What an item action's `icon` function is given. */
+/** What an item action's `renderIcon` is given, with the icon's props. */
 export interface SelectableListActionState {
-  /** The colour for the icon: secondary text, or positive while checked. */
-  color: string;
   /** The action's own `checked`. */
   checked: boolean;
   /** The pointer is over the action's button. */
@@ -50,8 +55,19 @@ export interface SelectableListActionState {
 export type SelectableListItemAction = {
   /** What it does: the action's and its menu item's name. */
   label: string;
-  /** The button's icon, or a function of its state that draws one. */
-  icon: ReactNode | ((state: SelectableListActionState) => ReactNode);
+  /**
+   * The button's icon: an icon component, such as one from
+   * `@soundor/icons`, drawn at 12 px in secondary text, or positive while
+   * checked, and shown in the item's menu too; or a node, drawn as given in
+   * the button only. Give it or `renderIcon`.
+   */
+  icon?: ReactNode | IconType;
+  /**
+   * Draws the button's icon for its state, in place of drawing `icon`:
+   * given the state, the props to spread on an icon, and `icon` when it is
+   * a component.
+   */
+  renderIcon?: IconRenderer<SelectableListActionState>;
   /** On, for an action that toggles, such as a favourite: ticked in the menu. */
   checked?: boolean;
 } & (
@@ -231,6 +247,7 @@ export function SelectableList<T extends string>({
               key={name}
               checked={action.checked}
               onPress={action.onPress}
+              icon={isIconType(action.icon) ? menuIcon(action.icon) : undefined}
             >
               {action.label}
             </Menu.Item>
@@ -311,6 +328,11 @@ function sections<T extends string>(items: readonly SelectableListItem<T>[]) {
   return runs;
 }
 
+/** An action's icon in the item's menu, in the menu row's colour. */
+function menuIcon(Icon: IconType) {
+  return ({ color }: MenuItemState) => <Icon size={12} color={color} />;
+}
+
 /**
  * An item action's button: for the pointer only, so not a Pressable, which
  * would take focus. It is not an element of its own to assistive technology
@@ -332,6 +354,11 @@ function ItemActionButton({
   const [pressed, setPressed] = useState(false);
   // On as a chip Toggle is.
   const color = checked ? theme.color.positive : theme.color.textSecondary;
+  if (action.icon == null && action.renderIcon === undefined)
+    throw new Error(
+      `SelectableList: the action "${action.label}" needs an \`icon\` or a \`renderIcon\`.`,
+    );
+  checkIcon('SelectableList', action.icon, action.renderIcon);
   return (
     <View
       accessible={false}
@@ -362,15 +389,12 @@ function ItemActionButton({
         cursor: disabled ? 'default' : 'pointer',
       })}
     >
-      {typeof action.icon === 'function'
-        ? action.icon({
-            color,
-            checked,
-            hovered,
-            pressed,
-            selected,
-          })
-        : action.icon}
+      {drawIcon(
+        action.icon,
+        action.renderIcon,
+        { checked, hovered, pressed, selected },
+        { size: 12, color },
+      )}
     </View>
   );
 }
