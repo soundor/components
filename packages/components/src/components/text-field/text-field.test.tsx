@@ -1,8 +1,18 @@
+import { View } from '@soundor/react';
+import { Svg } from '@soundor/react/svg';
 import { render, screen, userEvent } from '@soundor/testing-library/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent, UiNode } from 'soundor:ui';
 import { expect, test, vi } from 'vitest';
 
-import { TextField } from '../../index';
+import {
+  Button,
+  TextField,
+  type IconProps,
+  type IconRenderer,
+  type TextFieldIconState,
+} from '../../index';
+import { defaultTheme } from '../../theme';
 
 test('TextField edits its own text, reports each change and submits on Enter', async () => {
   const user = userEvent.setup();
@@ -56,4 +66,139 @@ test('TextField says why a value is wrong and cannot be edited while disabled', 
     screen.getByRole('textinput', { name: 'Tag' }).accessibility.hint,
   ).toBe('Use letters only');
   expect(screen.queryByRole('textinput', { name: 'Locked' })).toBeNull();
+});
+
+/** An icon drawn as an SVG, as one from @soundor/icons is. */
+const Search = ({ size }: IconProps) => (
+  <Svg width={size} height={size} viewBox={[0, 0, 12, 12]} />
+);
+
+test('a leading icon is not perceived and takes no tab stop', async () => {
+  const user = userEvent.setup();
+  await render(<TextField label="Search" leadingIcon={Search} />);
+  const input = screen.getByRole('textinput', { name: 'Search' });
+  const decoration = input.parent!.children[0]!;
+  expect(decoration).not.toBe(input);
+  expect(decoration.accessibility.role).toBeFalsy();
+  expect(screen.queryByRole('image', { hidden: true })).toBeNull();
+  // The field is the first tab stop, and the decoration none.
+  await user.tab();
+  expect(input.focused).toBe(true);
+});
+
+test('with clearOnEscape, Esc empties a field with text and keeps it; in an empty field it goes on', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn<(text: string) => void>();
+  const outer = vi.fn<(key: string) => void>();
+  await render(
+    <View onKeyDown={(event: KeyboardEvent) => outer(event.key)}>
+      <TextField
+        label="Search"
+        defaultValue="hall"
+        clearOnEscape
+        onChange={onChange}
+      />
+    </View>,
+  );
+  const input = screen.getByRole('textinput', { name: 'Search' });
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  expect(onChange).toHaveBeenLastCalledWith('');
+  expect(input.value).toBe('');
+  expect(outer).not.toHaveBeenCalledWith('Escape');
+  await user.keyboard('{Escape}');
+  expect(outer).toHaveBeenCalledWith('Escape');
+  expect(onChange).toHaveBeenCalledOnce();
+});
+
+test('without clearOnEscape, Esc leaves the text and goes on', async () => {
+  const user = userEvent.setup();
+  const outer = vi.fn<(key: string) => void>();
+  await render(
+    <View onKeyDown={(event: KeyboardEvent) => outer(event.key)}>
+      <TextField label="Search" defaultValue="hall" />
+    </View>,
+  );
+  const input = screen.getByRole('textinput', { name: 'Search' });
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  expect(input.value).toBe('hall');
+  expect(outer).toHaveBeenCalledWith('Escape');
+});
+
+test('onKeyDown gets the keys the field does not use: ArrowDown can move into a list', async () => {
+  const user = userEvent.setup();
+  function Fixture() {
+    const first = useRef<UiNode>(null);
+    return (
+      <>
+        <TextField
+          label="Search"
+          clearOnEscape
+          defaultValue="ha"
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            first.current?.focus();
+          }}
+        />
+        <Button ref={first}>Hall</Button>
+      </>
+    );
+  }
+  await render(<Fixture />);
+  const input = screen.getByRole('textinput', { name: 'Search' });
+  await user.click(input);
+  await user.keyboard('l');
+  expect(input.focused).toBe(true);
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('button', { name: 'Hall' }).focused).toBe(true);
+});
+
+test.each([
+  ['sm', 10],
+  ['md', 12],
+  ['lg', 14],
+] as const)(
+  'a leading icon component is drawn at %s size, %i px, in muted text',
+  async (size, px) => {
+    const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+    await render(<TextField label="Search" size={size} leadingIcon={Glyph} />);
+    expect(Glyph.mock.lastCall?.[0]).toEqual({
+      size: px,
+      color: defaultTheme.color.textMuted,
+    });
+  },
+);
+
+test("renderLeadingIcon draws for the field's state", async () => {
+  const user = userEvent.setup();
+  const renderLeadingIcon = vi.fn<IconRenderer<TextFieldIconState>>(
+    (_state, props, Icon) => Icon && <Icon {...props} />,
+  );
+  await render(
+    <TextField
+      label="Search"
+      leadingIcon={Search}
+      renderLeadingIcon={renderLeadingIcon}
+      error="Not found"
+    />,
+  );
+  expect(renderLeadingIcon).toHaveBeenLastCalledWith(
+    {
+      focused: false,
+      hovered: false,
+      invalid: true,
+      disabled: false,
+      empty: true,
+    },
+    { size: 12, color: defaultTheme.color.textMuted },
+    Search,
+  );
+  await user.tab();
+  await user.keyboard('a');
+  expect(renderLeadingIcon.mock.lastCall?.[0]).toMatchObject({
+    focused: true,
+    empty: false,
+  });
 });

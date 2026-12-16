@@ -69,7 +69,11 @@ export { Knob, type KnobProps } from './components/knob';
 export { Slider, type SliderProps } from './components/slider';
 export { Fader, type FaderProps } from './components/fader';
 export { ValueField, type ValueFieldProps } from './components/value-field';
-export { TextField, type TextFieldProps } from './components/text-field';
+export {
+  TextField,
+  type TextFieldIconState,
+  type TextFieldProps,
+} from './components/text-field';
 export { LevelMeter, type LevelMeterProps } from './components/level-meter';
 export {
   FrequencyKeyboard,

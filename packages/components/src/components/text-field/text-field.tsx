@@ -1,6 +1,6 @@
 import { Text, TextInput, View } from '@soundor/react';
 import { useRef, useState } from 'react';
-import type { UiNode } from 'soundor:ui';
+import type { KeyboardEvent, UiNode } from 'soundor:ui';
 
 import {
   extraActions,
@@ -17,6 +17,18 @@ import {
   type StyleProps,
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
+import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
+
+/** What a TextField's `renderLeadingIcon` is given, with the icon's props. */
+export interface TextFieldIconState {
+  focused: boolean;
+  hovered: boolean;
+  /** It has an `error` to show. */
+  invalid: boolean;
+  disabled: boolean;
+  /** It has no text. */
+  empty: boolean;
+}
 
 export interface TextFieldProps
   extends ActionProps, HostProps, StyleProps<'TextField'> {
@@ -39,6 +51,31 @@ export interface TextFieldProps
   size?: ControlSize;
   /** Width in pixels; the text scrolls inside it. */
   width?: number;
+  /**
+   * An icon before the text, such as a search icon: an icon component, such
+   * as one from `@soundor/icons`, drawn at the field's icon size in muted
+   * text. It is a picture only: not focusable, not pressable (a press on it
+   * focuses the field), and not perceived by assistive technology.
+   */
+  leadingIcon?: IconType;
+  /**
+   * Draws the leading icon's place for the field's state, in place of
+   * drawing `leadingIcon`: given the state, the props to spread (the icon's
+   * size and colour), and `leadingIcon`.
+   */
+  renderLeadingIcon?: IconRenderer<TextFieldIconState>;
+  /**
+   * Esc empties the field while it has text, calling `onChange` with ''.
+   * In an empty field, Esc goes on to the views around it, to close a
+   * popover, for example. Off by default: Esc is never the field's.
+   */
+  clearOnEscape?: boolean;
+  /**
+   * Keys pressed in the field that it does not use itself, such as
+   * ArrowDown to move into a list of results. Call `preventDefault()` on
+   * one you handle.
+   */
+  onKeyDown?: (event: KeyboardEvent) => void;
 }
 
 export function TextField({
@@ -52,6 +89,10 @@ export function TextField({
   error,
   size = 'md',
   width = 160,
+  leadingIcon,
+  renderLeadingIcon,
+  clearOnEscape = false,
+  onKeyDown,
   disabled = false,
   ...props
 }: TextFieldProps) {
@@ -106,10 +147,37 @@ export function TextField({
         style={style}
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={() => setHovered(false)}
-        onPointerDown={() => {
-          if (!disabled) input.current?.focus();
+        onPointerDown={(event) => {
+          // A press in the text is the input's own: the caret, a selection.
+          if (disabled || event.target === input.current) return;
+          // Around it, on the padding or a leading icon, it focuses the
+          // input, and not the press's own focus change, which would take
+          // focus back.
+          event.preventDefault();
+          input.current?.focus();
         }}
       >
+        {(leadingIcon !== undefined || renderLeadingIcon !== undefined) && (
+          <View
+            accessible={false}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              marginRight: theme.spacing.spaceSm,
+              pointerEvents: 'none',
+            }}
+          >
+            {drawIcon(
+              leadingIcon,
+              renderLeadingIcon,
+              { focused, hovered, invalid, disabled, empty: own.value === '' },
+              {
+                size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
+                color: c.textMuted,
+              },
+            )}
+          </View>
+        )}
         {disabled ? (
           // There is no disabled input: the text is shown, and can be neither
           // focused nor edited.
@@ -147,6 +215,25 @@ export function TextField({
               onChange?.(next);
             }}
             onSubmitEditing={(next) => onSubmit?.(next)}
+            onKeyDown={(event) => {
+              if (
+                clearOnEscape &&
+                event.key === 'Escape' &&
+                own.value !== '' &&
+                !event.shiftKey &&
+                !event.ctrlKey &&
+                !event.altKey &&
+                !event.metaKey
+              ) {
+                // Used here: not passed on, to close what holds the field.
+                event.preventDefault();
+                event.stopPropagation();
+                own.setOwn('');
+                onChange?.('');
+                return;
+              }
+              onKeyDown?.(event);
+            }}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
           />
