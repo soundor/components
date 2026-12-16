@@ -34,6 +34,7 @@ import SegmentedControl from './segmented-control';
 import Select from './select';
 import SelectStates from './select-states';
 import SelectableList from './selectable-list';
+import SelectableListActions from './selectable-list-actions';
 import SelectableListSections from './selectable-list-sections';
 import Showcase from './showcase';
 import Slider from './slider';
@@ -67,6 +68,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   select: Select,
   'selectable-list': SelectableList,
   'selectable-list-sections': SelectableListSections,
+  'selectable-list-actions': SelectableListActions,
   'select-states': SelectStates,
   'dropdown-menu': DropdownMenu,
   'context-menu': ContextMenu,
