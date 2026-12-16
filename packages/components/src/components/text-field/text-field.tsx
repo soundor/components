@@ -19,7 +19,10 @@ import {
 import type { ActionProps } from '../shared/action';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
 
-/** What a TextField's `renderLeadingIcon` is given, with the icon's props. */
+/**
+ * What a TextField's `renderLeadingIcon` and `renderTrailingIcon` are given,
+ * with the icon's props.
+ */
 export interface TextFieldIconState {
   focused: boolean;
   hovered: boolean;
@@ -65,6 +68,19 @@ export interface TextFieldProps
    */
   renderLeadingIcon?: IconRenderer<TextFieldIconState>;
   /**
+   * An icon after the text, such as a status or lock icon: drawn as
+   * `leadingIcon` is, at the field's icon size in muted text, and like it a
+   * picture only. It is not a button: put a clear or reveal button beside
+   * the field.
+   */
+  trailingIcon?: IconType;
+  /**
+   * Draws the trailing icon's place for the field's state, in place of
+   * drawing `trailingIcon`: given the state, the props to spread (the icon's
+   * size and colour), and `trailingIcon`.
+   */
+  renderTrailingIcon?: IconRenderer<TextFieldIconState>;
+  /**
    * Esc empties the field while it has text, calling `onChange` with ''.
    * In an empty field, Esc goes on to the views around it, to close a
    * popover, for example. Off by default: Esc is never the field's.
@@ -91,6 +107,8 @@ export function TextField({
   width = 160,
   leadingIcon,
   renderLeadingIcon,
+  trailingIcon,
+  renderTrailingIcon,
   clearOnEscape = false,
   onKeyDown,
   disabled = false,
@@ -126,6 +144,37 @@ export function TextField({
     cursor: disabled ? 'default' : 'text',
     ...ring(theme, false),
   });
+  const iconState: TextFieldIconState = {
+    focused,
+    hovered,
+    invalid,
+    disabled,
+    empty: own.value === '',
+  };
+  const iconProps = {
+    size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
+    color: c.textMuted,
+  };
+  // An icon is a picture beside the text: not perceived, and a press on it
+  // goes to the field around it, which focuses the input.
+  const iconBox = (
+    Icon: IconType | undefined,
+    render: IconRenderer<TextFieldIconState> | undefined,
+    side: 'marginRight' | 'marginLeft',
+  ) =>
+    (Icon !== undefined || render !== undefined) && (
+      <View
+        accessible={false}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          [side]: theme.spacing.spaceSm,
+          pointerEvents: 'none',
+        }}
+      >
+        {drawIcon(Icon, render, iconState, iconProps)}
+      </View>
+    );
   return (
     <View
       style={slot('root', {
@@ -150,34 +199,14 @@ export function TextField({
         onPointerDown={(event) => {
           // A press in the text is the input's own: the caret, a selection.
           if (disabled || event.target === input.current) return;
-          // Around it, on the padding or a leading icon, it focuses the
+          // Around it, on the padding or an icon, it focuses the
           // input, and not the press's own focus change, which would take
           // focus back.
           event.preventDefault();
           input.current?.focus();
         }}
       >
-        {(leadingIcon !== undefined || renderLeadingIcon !== undefined) && (
-          <View
-            accessible={false}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              marginRight: theme.spacing.spaceSm,
-              pointerEvents: 'none',
-            }}
-          >
-            {drawIcon(
-              leadingIcon,
-              renderLeadingIcon,
-              { focused, hovered, invalid, disabled, empty: own.value === '' },
-              {
-                size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
-                color: c.textMuted,
-              },
-            )}
-          </View>
-        )}
+        {iconBox(leadingIcon, renderLeadingIcon, 'marginRight')}
         {disabled ? (
           // There is no disabled input: the text is shown, and can be neither
           // focused nor edited.
@@ -238,6 +267,7 @@ export function TextField({
             onBlur={() => setFocused(false)}
           />
         )}
+        {iconBox(trailingIcon, renderTrailingIcon, 'marginLeft')}
       </View>
       {message && (
         <Text
