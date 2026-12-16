@@ -162,6 +162,8 @@ function TooltipRoot({
           onDismiss={() => {}}
           style={slot('root', {
             ...surfaceStyle(theme),
+            // As wide as its text: a menu's least width is not a label's.
+            minWidth: 0,
             padding: theme.spacing.spaceSm,
           })}
         >
