@@ -3,5 +3,7 @@ export type {
   LevelMeterData,
   LevelMeterLevels,
   LevelMeterOptions,
+  LevelMeterPeakAndRms,
   LevelMeterProps,
+  LevelMeterSourceLevels,
 } from './level-meter';

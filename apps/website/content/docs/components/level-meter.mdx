@@ -59,6 +59,29 @@ const levels: PlotSource<LevelMeterLevels> & {
 
 A screen reader is told the level as it changes, at the precision it is read (0.1 dB), as with `value`.
 
+### Live peak and RMS
+
+For an RMS bar under a peak tick, as `value` and `rms` draw, `get()` returns both levels together, `{ peak, rms }`, each one level or one per channel. They are measured from the same audio, so the tick and the bar never disagree by a frame, as two sources could. The peak latches the clip and sets the number of channels. A screen reader hears "−18.0 dB RMS, peak −6.0 dB". `get()` can return either shape, and the meter draws what it returns.
+
+<Demo name="level-meter-live-rms" height={260} />
+
+```tsx
+import {
+  LevelMeter,
+  type LevelMeterPeakAndRms,
+  type PlotSource,
+} from '@soundor/components';
+
+const levels: PlotSource<LevelMeterPeakAndRms> & {
+  publish(next: LevelMeterPeakAndRms): void;
+} = {/* get, subscribe and publish, as for a Plot series */};
+
+// From the processor, per block: levels.publish({ peak: [-6, -7], rms: [-18, -19] });
+<LevelMeter label="Master" source={levels} channelLabels={['left', 'right']} />;
+```
+
+`rms` is a prop only beside `value`. A source gives the RMS level in what `get()` returns.
+
 ## Keyboard and accessibility
 
 Each channel is announced as a progress bar with its label and level. The clip indicator is a separate toggle button, reachable with `Tab` and cleared with `Enter` or `Space`. Its pressed state indicates whether clipping is latched, or, with `clipped`, whether the channel is shown as clipped. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
@@ -90,4 +113,11 @@ By default, clip-reset buttons are named "Master clip, left" and "Master clip, r
 <auto-type-table
   path="packages/components/src/components/level-meter/level-meter.tsx"
   name="LevelMeterData"
+/>
+
+What a `source` gives, `LevelMeterSourceLevels`, is levels or a peak and an RMS level:
+
+<auto-type-table
+  path="packages/components/src/components/level-meter/level-meter.tsx"
+  name="LevelMeterPeakAndRms"
 />

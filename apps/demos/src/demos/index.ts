@@ -17,6 +17,7 @@ import Gallery from './gallery';
 import Knob from './knob';
 import LevelMeter from './level-meter';
 import LevelMeterLive from './level-meter-live';
+import LevelMeterLiveRms from './level-meter-live-rms';
 import LevelMeterRms from './level-meter-rms';
 import LevelMeterStereo from './level-meter-stereo';
 import MixedValues from './mixed-values';
@@ -119,6 +120,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'synth-voice': SynthVoice,
   'level-meter-stereo': LevelMeterStereo,
   'level-meter-live': LevelMeterLive,
+  'level-meter-live-rms': LevelMeterLiveRms,
   'level-meter-rms': LevelMeterRms,
   'plot-spectrogram': PlotSpectrogram,
 };
