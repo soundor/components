@@ -70,7 +70,7 @@ export interface ComponentSlots {
   PlotMarker: 'root';
   Spectrogram: 'root' | 'canvas';
   FrequencyKeyboard: 'root' | 'canvas';
-  SelectableList: 'root' | 'item' | 'label';
+  SelectableList: 'root' | 'item' | 'label' | 'section' | 'heading';
   XYPad: 'root' | 'canvas' | 'title' | 'note' | 'value';
   EnvelopeEditor: 'root' | 'plot' | 'handle' | 'values' | 'label' | 'value';
   Panel: 'root' | 'header' | 'title' | 'content';

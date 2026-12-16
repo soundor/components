@@ -1,7 +1,12 @@
-import { render, screen, userEvent } from '@soundor/testing-library/react';
+import {
+  render,
+  screen,
+  userEvent,
+  within,
+} from '@soundor/testing-library/react';
 import { useState } from 'react';
 import { environment } from 'soundor:host';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { Button, SelectableList } from '../../index';
 
@@ -169,4 +174,93 @@ test('extended keyboard selection moves, shrinks an anchored range, toggles and 
   expect(option('A').focused).toBe(true);
   await user.keyboard('{End}');
   expect(selected()).toEqual(['E']);
+});
+
+const sectioned = [
+  { id: 'hall', label: 'Hall', section: 'Reverbs' },
+  { id: 'plate', label: 'Plate', section: 'Reverbs' },
+  { id: 'tape', label: 'Tape', section: 'Delays' },
+  { id: 'ping', label: 'Ping-pong', section: 'Delays' },
+  { id: 'none', label: 'None' },
+] as const;
+
+test('sections are groups named by their headings, which are not options', async () => {
+  await render(
+    <SelectableList
+      accessibilityLabel="Effects"
+      items={sectioned}
+      selectedIds={[]}
+      onSelectionChange={() => {}}
+    />,
+  );
+  const list = screen.getByRole('listbox', { name: 'Effects' });
+  const reverbs = within(list).getByRole('group', { name: 'Reverbs' });
+  const delays = within(list).getByRole('group', { name: 'Delays' });
+  expect(
+    within(reverbs)
+      .getAllByRole('option')
+      .map((option) => option.accessibility.label),
+  ).toEqual(['Hall', 'Plate']);
+  expect(
+    within(delays)
+      .getAllByRole('option')
+      .map((option) => option.accessibility.label),
+  ).toEqual(['Tape', 'Ping-pong']);
+  // The heading is shown, and read as the group's name, not again as text.
+  expect(screen.getByText('REVERBS', { hidden: true })).toBeDefined();
+  expect(within(reverbs).queryAllByRole('text')).toEqual([]);
+  expect(within(reverbs).queryAllByRole('header')).toEqual([]);
+  expect(screen.getAllByRole('option')).toHaveLength(5);
+});
+
+test('keyboard navigation and selection pass over the headings', async () => {
+  const user = userEvent.setup();
+  function Fixture() {
+    const [ids, select] = useState<readonly string[]>(['plate']);
+    return (
+      <SelectableList
+        accessibilityLabel="Effects"
+        selectionMode="extended"
+        items={sectioned}
+        selectedIds={ids}
+        onSelectionChange={select}
+      />
+    );
+  }
+  await render(<Fixture />);
+  const option = (name: string) => screen.getByRole('option', { name });
+  await user.tab();
+  expect(option('Plate').focused).toBe(true);
+  await user.keyboard('{ArrowDown}');
+  expect(option('Tape').focused).toBe(true);
+  expect(option('Tape').accessibility.state?.selected).toBe(true);
+  await user.keyboard('{Shift>}{ArrowUp}{ArrowUp}{/Shift}');
+  expect(option('Hall').focused).toBe(true);
+  expect(
+    screen
+      .getAllByRole('option', { selected: true })
+      .map((node) => node.accessibility.label),
+  ).toEqual(['Hall', 'Plate', 'Tape']);
+  await user.keyboard('{End}');
+  expect(option('None').focused).toBe(true);
+  await user.keyboard('{Home}');
+  expect(option('Hall').focused).toBe(true);
+});
+
+test('a section whose items are apart is refused', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await expect(
+    render(
+      <SelectableList
+        accessibilityLabel="Effects"
+        items={[
+          { id: 'hall', label: 'Hall', section: 'Reverbs' },
+          { id: 'tape', label: 'Tape', section: 'Delays' },
+          { id: 'plate', label: 'Plate', section: 'Reverbs' },
+        ]}
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+      />,
+    ),
+  ).rejects.toThrow('the items of section "Reverbs" must be together');
 });
