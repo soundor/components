@@ -6,10 +6,29 @@ import {
 } from '@soundor/components';
 import { useEffect, useState } from 'react';
 
-/** A sweeping tone and its harmonics, in 512 bins to 24 kHz. */
+/** The simulated frame's bins, equally spaced in octaves from 10 Hz to 24 kHz. */
+const BINS = 512;
+const LOW = 10;
+const HIGH = 24_000;
+const frequencies = Float32Array.from(
+  { length: BINS },
+  (_, i) => LOW * (HIGH / LOW) ** (i / (BINS - 1)),
+);
+
+/**
+ * A sweeping tone and its harmonics, as a plugin's processor would send them
+ * for a display: already reduced to log-spaced bins (each the loudest of the
+ * FFT bins it covers), with `scale: 'log'`, so every column has a bin of its
+ * own. The range reaches past the axis's ends, which the frame does too where
+ * the marker insets the axis.
+ */
 export function simulate() {
-  const values = new Float32Array(512).fill(-90);
-  const frame: SpectrumFrame = { values, frequencyRange: [0, 24_000] };
+  const values = new Float32Array(BINS).fill(-90);
+  const frame: SpectrumFrame = {
+    values,
+    frequencyRange: [LOW, HIGH],
+    scale: 'log',
+  };
   const listeners = new Set<() => void>();
   const source: PlotSource<SpectrumFrame> = {
     get: () => frame,
@@ -22,16 +41,40 @@ export function simulate() {
     source,
     step(t: number) {
       const pitch = 45 * 18 ** ((Math.sin(t) + 1) / 2);
-      for (let i = 1; i < values.length; i++) {
-        const harmonic = (24_000 * i) / (values.length - 1) / pitch;
+      for (let i = 0; i < BINS; i++) {
+        const harmonic = frequencies[i]! / pitch;
+        // The nearest harmonic, the fundamental at least: nothing below it.
+        const nearest = Math.max(1, Math.round(harmonic));
         values[i] =
           -83 +
-          (66 * Math.exp(-((harmonic - Math.round(harmonic)) ** 2) * 64)) /
+          (66 * Math.exp(-((harmonic - nearest) ** 2) * 64)) /
             Math.max(1, harmonic ** 0.55);
       }
       for (const listener of listeners) listener();
     },
   };
+}
+
+/**
+ * The response through the cutoff, as sorted points (a Plot.Line takes them
+ * in order of x): flat to an octave below the cutoff, 3 dB down at it, 24 dB
+ * down two octaves above. A corner past an end of the axis is left out, so a
+ * cutoff near an end still draws one line through it.
+ */
+function response(hz: number, db: number): [number, number][] {
+  const below: [number, number][] = [
+    [20, db],
+    [hz / 2, db],
+  ];
+  const above: [number, number][] = [
+    [hz * 4, db - 24],
+    [20_000, db - 24],
+  ];
+  return [
+    ...below.filter(([x], i) => x < hz && (i === 0 || x > below[0]![0])),
+    [hz, db - 3],
+    ...above.filter(([x], i) => x > hz && (i === 1 || x < 20_000)),
+  ];
 }
 
 export default function Demo() {
@@ -62,21 +105,14 @@ export default function Demo() {
       />
       <Plot.Spectrogram source={simulation.source} />
       <Plot.Grid />
-      <Plot.Line
-        label="Response"
-        points={[
-          [20, cutoff.db],
-          [cutoff.hz / 2, cutoff.db],
-          [cutoff.hz, cutoff.db - 3],
-          [Math.min(20_000, cutoff.hz * 4), cutoff.db - 24],
-          [20_000, cutoff.db - 24],
-        ]}
-      />
+      <Plot.Line label="Response" points={response(cutoff.hz, cutoff.db)} />
       <Plot.Marker
         x={cutoff.hz}
         y={cutoff.db - 3}
         accessibilityLabel="Cutoff"
-        onMove={([hz, db]) => setCutoff({ hz, db: db + 3 })}
+        onMove={([hz, db]) =>
+          setCutoff({ hz: Math.min(20_000, Math.max(20, hz)), db: db + 3 })
+        }
       />
     </Plot>
   );
