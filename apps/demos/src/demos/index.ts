@@ -6,6 +6,7 @@ import ButtonDisabled from './button-disabled';
 import ButtonLoading from './button-loading';
 import ContextMenu from './context-menu';
 import ControlGroup from './control-group';
+import Dialog from './dialog';
 import Divider from './divider';
 import DropdownMenu from './dropdown-menu';
 import EnvelopeEditor from './envelope-editor';
@@ -107,6 +108,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'xy-pad': XyPad,
   panel: Panel,
   'control-group': ControlGroup,
+  dialog: Dialog,
   divider: Divider,
   'plot-eq': PlotEq,
   'equalizer-reference': EqualizerReference,

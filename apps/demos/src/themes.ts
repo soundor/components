@@ -19,6 +19,12 @@ export const dark: ThemeOverrides = {
     divider: '#2b2f36',
     focus: '#c0a5ff',
     shadow: 'rgba(0, 0, 0, 0.45)',
+    shadowStrong: 'rgba(0, 0, 0, 0.6)',
+    backdrop: 'rgba(0, 0, 0, 0.45)',
+    backdropStacked: 'rgba(0, 0, 0, 0.35)',
+    // Light on the dark surfaces, and under textInverse's dark label.
+    danger: '#e5826f',
+    dangerStrong: '#f09b8a',
     selected: '#d8ebb8',
     selectedForeground: '#1f2a1f',
     control: '#2e3236',

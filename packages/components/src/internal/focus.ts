@@ -15,6 +15,21 @@ export function nextTabStop(node: UiNode): UiNode | null {
   return null;
 }
 
+/**
+ * The first node Tab would stop at inside `node`, in tree order, or null:
+ * where a dialog's focus starts when nothing says otherwise. Shown nodes
+ * only: a subtree that is not displayed has no stop.
+ */
+export function firstTabStop(node: UiNode): UiNode | null {
+  for (const child of node.children) {
+    if (child.style.display === 'none') continue;
+    if (isTabStop(child)) return child;
+    const inner = firstTabStop(child);
+    if (inner) return inner;
+  }
+  return null;
+}
+
 /** The node after `node` and its descendants. */
 function following(node: UiNode): UiNode | null {
   for (let at: UiNode | null = node; at; at = at.parent)

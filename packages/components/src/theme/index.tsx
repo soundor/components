@@ -78,6 +78,21 @@ export interface ComponentSlots {
     | 'separator'
     | 'heading';
   Popover: 'root';
+  /**
+   * A Dialog's and an AlertDialog's parts: `root` is the surface, `header`
+   * holds the title, description and `close` (Dialog.Close), `body` is the
+   * content that scrolls, inside its hairlines, and `backdrop` dims the
+   * editor under it.
+   */
+  Dialog:
+    | 'backdrop'
+    | 'root'
+    | 'header'
+    | 'title'
+    | 'description'
+    | 'body'
+    | 'actions'
+    | 'close';
   Tooltip: 'root' | 'label';
   PopupArrow: 'root';
   Knob: 'root' | 'control' | 'label' | 'value' | 'mixed';
@@ -115,6 +130,8 @@ type ComponentName = keyof ComponentSlots;
 export interface ComponentStates {
   Toggle: Record<ComponentSlots['Toggle'], ToggleState>;
   Button: Record<ComponentSlots['Button'], ButtonState>;
+  /** Dialog.Close is a Button: its `close` slot is given the Button's state. */
+  Dialog: { close: ButtonState };
   Knob: Record<ComponentSlots['Knob'], KnobState>;
   Slider: Record<ComponentSlots['Slider'], SliderState>;
   Fader: Record<ComponentSlots['Fader'], FaderState>;
