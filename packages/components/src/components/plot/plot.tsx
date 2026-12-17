@@ -72,6 +72,56 @@ import {
 
 export type PlotAxis = Axis;
 
+/** `Plot`'s `safeZone`: none, a built-in marker's, or pixels all round or per side. */
+export type PlotSafeZone =
+  | boolean
+  | number
+  | { top?: number; right?: number; bottom?: number; left?: number };
+
+/** How far a labelled `Plot.Marker` reaches: its radius, 8, and its halo, 5. */
+const markerReach = 13;
+const sides = ['top', 'right', 'bottom', 'left'] as const;
+
+/** The room on each side, in pixels; a value no type rules out throws. */
+function safeZoneRoom(zone: PlotSafeZone): Record<AxisSide, number> {
+  const pixels = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  const each =
+    typeof zone === 'boolean'
+      ? zone
+        ? markerReach
+        : 0
+      : typeof zone === 'number'
+        ? zone
+        : undefined;
+  if (
+    each === undefined
+      ? zone === null ||
+        typeof zone !== 'object' ||
+        Object.entries(zone).some(
+          ([key, value]) =>
+            !(sides as readonly string[]).includes(key) ||
+            (value !== undefined && !pixels(value)),
+        )
+      : !pixels(each)
+  )
+    throw new Error(
+      `Plot takes a safeZone of true, false, or pixels all round or per side, not ${JSON.stringify(zone)}.`,
+    );
+  if (each !== undefined)
+    return { top: each, right: each, bottom: each, left: each };
+  const side = zone as Exclude<PlotSafeZone, boolean | number>;
+  return {
+    top: side.top ?? 0,
+    right: side.right ?? 0,
+    bottom: side.bottom ?? 0,
+    left: side.left ?? 0,
+  };
+}
+
+/** Pixels an axis's labels move out to clear a handle reaching `room`. */
+const labelGapFor = (room: number) => Math.max(0, room - 1);
+
 export interface PlotProps
   extends DisplayCaption, StyleProps<'Plot'>, PlotBackgroundProps {
   width: number;
@@ -86,22 +136,18 @@ export interface PlotProps
    */
   children?: ReactNode;
   /**
-   * Pixels the axes are mapped inside the plot area, so that a handle of
-   * your own at the end of an axis is whole. Draggable markers keep one of
-   * their own; the larger is used.
+   * Room for handles at the ends of the axes, so that a handle dragged to
+   * the frame is whole and clear of the axis labels. The data still maps to
+   * the frame: an axis's labels move out past the handle, and a side with no
+   * axis gets a margin as wide as it.
+   *
+   * `true` makes room for `Plot.Marker`'s own handle; a number is how far
+   * your handles reach from their centre, in pixels (a custom `radius`, or
+   * views of your own); an object gives it per side. The room is what you
+   * give, never measured from the markers, so adding the first one does not
+   * move the plot. `false` by default: no room.
    */
-  safeZone?: number;
-  /**
-   * Whether draggable markers keep a safe zone of their own. Turn it off
-   * where the axes' room already keeps handles whole, so that the data maps
-   * all the way to the frame; `safeZone` still applies. On by default.
-   */
-  autoSafeZone?: boolean;
-  /**
-   * Extra pixels between each axis line and its labels, with longer ticks
-   * to meet them. The axes take that much more room. 0 by default.
-   */
-  axisLabelGap?: number;
+  safeZone?: PlotSafeZone;
   selection?: PlotSelection;
   accessibilityLabel?: string;
   debugId?: string;
@@ -151,9 +197,7 @@ export function PlotRoot({
   width,
   height,
   children,
-  safeZone: ownSafeZone = 0,
-  autoSafeZone = true,
-  axisLabelGap = 0,
+  safeZone = false,
   title,
   note,
   indicator,
@@ -183,7 +227,7 @@ export function PlotRoot({
   const declaredY = controller.axis('y');
   const legend = controller.has('legend');
   const readout = controller.has('readout');
-  const draggable = controller.safeZone();
+  const interactive = controller.interactive();
   // `version` stands for what the controller holds: these change with it.
   const x = useMemo(
     () => declaredX ?? { domain: fallbackDomain(controller.series, 'x') },
@@ -198,10 +242,15 @@ export function PlotRoot({
   const box = useCanvasBox(width, height);
   const { node, width: logicalWidth, height: logicalHeight } = box;
   const header = Boolean(title || note || indicator || legend);
-  // A plot with handles keeps them whole at the ends of its axes: its values
-  // map inside the plot area, short of its edge by a handle's radius and a bit.
-  const safeZone = Math.max(0, ownSafeZone, autoSafeZone ? draggable : 0);
-  const labelGap = Math.max(0, axisLabelGap);
+  // Room for handles at the ends of the axes: the axes' labels and the
+  // margins make it, and the values still map to the frame.
+  const room = safeZoneRoom(safeZone);
+  const {
+    top: roomTop,
+    right: roomRight,
+    bottom: roomBottom,
+    left: roomLeft,
+  } = room;
   const geometry = useMemo(() => {
     const entries = [
       ...controller.namedAxes('x').map(([, axis]) => ({
@@ -219,27 +268,49 @@ export function PlotRoot({
       top: 0,
       bottom: 0,
     };
-    const yRoom = Math.min(Math.max(56, 40 + labelGap), logicalWidth * 0.24);
+    // A y lane keeps 51 pixels for its labels, past the line and the gap.
+    const yLane = (gap: number) => Math.min(56 + gap, logicalWidth * 0.24);
+    // Only the lane next to the frame makes room for a handle. Where a y lane
+    // is too narrow for its labels to move out that far, the rest is an
+    // inset of the values on that side, so that a handle is still whole.
+    const inset: Record<AxisSide, number> = {
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+    };
     const captionRoom = header
       ? Math.max(legend && (title || note) ? 48 : 28, logicalHeight * 0.2)
       : 0;
     const visible = entries
       .filter(({ axis }) => !axis.hidden)
       .map((entry) => {
-        const offset = lanes[entry.axis.side];
-        lanes[entry.axis.side] += entry.name === 'x' ? 20 + labelGap : yRoom;
-        return { ...entry, offset };
+        const side = entry.axis.side;
+        const offset = lanes[side];
+        let gap = offset === 0 ? labelGapFor(room[side]) : 0;
+        if (entry.name === 'x') lanes[side] += 20 + gap;
+        else {
+          const lane = yLane(gap);
+          const fits = Math.min(gap, Math.max(0, lane - 56));
+          if (offset === 0) inset[side] = gap - fits;
+          gap = fits;
+          lanes[side] += lane;
+        }
+        return { ...entry, offset, gap };
       });
     const coordinates = createCoordinates(
       viewport(logicalWidth, logicalHeight, {
-        left: lanes.left || 14,
-        right: lanes.right || 14,
-        top: captionRoom + lanes.top || 10,
-        bottom: lanes.bottom || 10,
+        left: lanes.left || Math.max(14, roomLeft),
+        right: lanes.right || Math.max(14, roomRight),
+        // Under a caption, which has room of its own, the handle's alone.
+        top:
+          captionRoom +
+          (lanes.top || (header ? roomTop : Math.max(10, roomTop))),
+        bottom: lanes.bottom || Math.max(10, roomBottom),
       }),
       x,
       y,
-      safeZone,
+      inset,
     );
     const primary = { coordinates, x, y };
     const maps = {
@@ -252,7 +323,7 @@ export function PlotRoot({
       if (!maps[name].has(axis))
         maps[name].set(
           axis,
-          createCoordinates(coordinates.rect, axis, axis, safeZone)[name],
+          createCoordinates(coordinates.rect, axis, axis, inset)[name],
         );
     }
     const cache = new Map<Axis, Map<Axis, typeof primary>>();
@@ -319,10 +390,11 @@ export function PlotRoot({
       coordinates,
       resolve,
       grids,
-      axes: visible.map(({ name, axis, offset }) => ({
+      axes: visible.map(({ name, axis, offset, gap }) => ({
         name,
         side: axis.side,
         offset,
+        gap,
         labels: ticks(axis, name, maps[name].get(axis)!.map).labels,
       })),
     };
@@ -338,8 +410,10 @@ export function PlotRoot({
     version,
     x,
     y,
-    safeZone,
-    labelGap,
+    roomTop,
+    roomRight,
+    roomBottom,
+    roomLeft,
   ]);
   const { coordinates, resolve } = geometry;
   const captioned = Boolean(title || note);
@@ -457,7 +531,7 @@ export function PlotRoot({
         { x: axis.name === 'x', y: axis.name === 'y' },
         axis.side,
         axis.offset,
-        labelGap,
+        axis.gap,
       );
     if (readout && inside) {
       paintReadout(
@@ -521,7 +595,7 @@ export function PlotRoot({
     }
     invalidate();
   };
-  const canHover = readout || draggable > 0;
+  const canHover = readout || interactive;
   return (
     <View
       ref={(value: UiNode | null) => controller.setRoot(value)}

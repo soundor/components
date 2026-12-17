@@ -11,7 +11,12 @@ import { Profiler, useState, type ReactNode } from 'react';
 import type { PointerEvent } from 'soundor:ui';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { Plot, usePlotCoordinates, type PlotSamples } from '../../index';
+import {
+  Plot,
+  usePlotCoordinates,
+  type PlotSafeZone,
+  type PlotSamples,
+} from '../../index';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -526,7 +531,7 @@ test('parts of your own get the plot’s coordinates, and render over the canvas
     return <>{children}</>;
   }
   await render(
-    <Plot width={260} height={160} safeZone={10}>
+    <Plot width={300} height={160} safeZone={10}>
       <Plot.XAxis domain={[0, 10]} />
       <Plot.YAxis domain={[0, 1]} />
       <Handles>
@@ -535,56 +540,101 @@ test('parts of your own get the plot’s coordinates, and render over the canvas
     </Plot>,
   );
   expect(seen).toBeDefined();
-  // Mapped inside the safe zone.
-  expect(seen!.x.map(0)).toBe(seen!.inner.left);
-  expect(seen!.inner.left - seen!.rect.left).toBe(13);
+  // Mapped to the frame: the room is past it.
+  expect(seen!.x.map(0)).toBe(seen!.rect.left);
+  expect(seen!.inner).toEqual(seen!.rect);
   expect(screen.getByRole('adjustable', { name: 'Inner' })).toBeDefined();
 });
 
-test('autoSafeZone={false} maps the axes to the frame past a draggable marker', async () => {
+test('a draggable marker moves nothing: the room is what safeZone gives', async () => {
   let seen: ReturnType<typeof usePlotCoordinates> | undefined;
   function Inspect() {
     seen = usePlotCoordinates();
     return null;
   }
-  const fixture = (safeZone?: number) => (
-    <Plot width={260} height={160} autoSafeZone={false} safeZone={safeZone}>
+  const fixture = (band: boolean) => (
+    <Plot width={260} height={160}>
       <Plot.XAxis domain={[0, 10]} />
       <Plot.YAxis domain={[0, 1]} />
-      <Plot.Marker x={5} y={0.5} label="Band" onMove={() => {}} />
+      {band && <Plot.Marker x={5} y={0.5} label="Band" onMove={() => {}} />}
       <Inspect />
     </Plot>
   );
-  const { rerender } = await render(fixture());
-  expect(seen!.inner.left).toBe(seen!.rect.left);
-  expect(seen!.x.map(10)).toBe(seen!.rect.left + seen!.rect.width);
+  const { rerender } = await render(fixture(false));
+  const before = seen!;
+  await rerender(fixture(true));
   expect(screen.getByRole('adjustable', { name: 'Band' })).toBeDefined();
-  // Its own safeZone still applies.
-  await rerender(fixture(6));
-  expect(seen!.inner.left - seen!.rect.left).toBe(6);
+  expect(seen!.rect).toEqual(before.rect);
+  expect(seen!.inner).toEqual(before.rect);
+  expect(seen!.x.map(10)).toBe(seen!.rect.left + seen!.rect.width);
 });
 
-test('axisLabelGap gives the axes more room', async () => {
+test('safeZone makes room past the frame: the labels move out, and margins grow', async () => {
   let seen: ReturnType<typeof usePlotCoordinates> | undefined;
   function Inspect() {
     seen = usePlotCoordinates();
     return null;
   }
-  const fixture = (axisLabelGap?: number) => (
-    <Plot width={400} height={200} axisLabelGap={axisLabelGap}>
+  const fixture = (safeZone?: PlotSafeZone) => (
+    <Plot width={400} height={200} safeZone={safeZone}>
       <Plot.XAxis domain={[0, 10]} />
       <Plot.YAxis domain={[0, 1]} />
       <Inspect />
     </Plot>
   );
+  const sides = () => {
+    const { left, top, width, height } = seen!.rect;
+    expect(seen!.inner).toEqual(seen!.rect);
+    return { left, top, right: 400 - left - width, bottom: 200 - top - height };
+  };
   const { rerender } = await render(fixture());
-  const room = (rect: { top: number; height: number }) =>
-    200 - rect.top - rect.height;
-  expect(seen!.rect.left).toBe(56);
-  expect(room(seen!.rect)).toBe(20);
-  await rerender(fixture(30));
-  expect(seen!.rect.left).toBe(70);
-  expect(room(seen!.rect)).toBe(50);
+  expect(sides()).toEqual({ left: 56, top: 10, right: 14, bottom: 20 });
+  // A built-in marker reaches 13: the labels move out 12, and the lanes
+  // next to the frame are that much wider.
+  await rerender(fixture(true));
+  expect(sides()).toEqual({ left: 68, top: 13, right: 14, bottom: 32 });
+  await rerender(fixture(20));
+  expect(sides()).toEqual({ left: 75, top: 20, right: 20, bottom: 39 });
+  await rerender(fixture({ left: 30 }));
+  expect(sides()).toEqual({ left: 85, top: 10, right: 14, bottom: 20 });
+});
+
+test('a y axis too narrow to make the room insets the values on its side', async () => {
+  let seen: ReturnType<typeof usePlotCoordinates> | undefined;
+  function Inspect() {
+    seen = usePlotCoordinates();
+    return null;
+  }
+  await render(
+    <Plot width={250} height={200} safeZone>
+      <Plot.XAxis domain={[0, 10]} />
+      <Plot.YAxis domain={[0, 1]} />
+      <Inspect />
+    </Plot>,
+  );
+  // A 60-pixel lane, 24% of the width, moves its labels out 4 of the 12.
+  expect(seen!.rect.left).toBe(60);
+  expect(seen!.inner.left - seen!.rect.left).toBe(8);
+  expect(seen!.inner.top).toBe(seen!.rect.top);
+  expect(seen!.inner.left + seen!.inner.width).toBe(
+    seen!.rect.left + seen!.rect.width,
+  );
+});
+
+test('a safeZone no type rules out is refused', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  for (const zone of [-1, Number.NaN, { middle: 3 }, { left: -2 }, null])
+    await expect(
+      render(
+        <Plot
+          width={100}
+          height={100}
+          safeZone={zone as unknown as PlotSafeZone}
+        />,
+      ),
+    ).rejects.toThrow(
+      `Plot takes a safeZone of true, false, or pixels all round or per side, not ${JSON.stringify(zone)}.`,
+    );
 });
 
 test('what TypeScript cannot rule out is refused at run time', async () => {

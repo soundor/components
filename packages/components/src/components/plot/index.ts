@@ -12,7 +12,7 @@ export const Plot = Object.assign(PlotRoot, parts, {
   Spectrogram: PlotSpectrogram,
 });
 
-export type { PlotAxis, PlotProps } from './plot';
+export type { PlotAxis, PlotProps, PlotSafeZone } from './plot';
 export type { PlotSpectrogramProps } from '../spectrogram/plot-spectrogram';
 export type { PlotAxisReference } from './controller';
 export type { PlotSelection, PlotGroupDrag } from './selection';

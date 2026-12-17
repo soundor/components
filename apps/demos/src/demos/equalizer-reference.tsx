@@ -168,6 +168,8 @@ export default function Demo() {
         <Plot
           width={420}
           height={236}
+          // Room for the handles past the frame.
+          safeZone
           title="Band editor"
           note="Simulated data"
           accessibilityLabel="Equalizer response and spectrum"

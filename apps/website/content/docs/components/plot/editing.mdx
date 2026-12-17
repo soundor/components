@@ -62,9 +62,27 @@ Use `onGroupDrag` to own the edit yourself, for example to apply a group-wide co
 
 ## Handles at the ends of an axis
 
-A plot with draggable markers insets the data mapping by the handle radius and halo, so handles stay whole at the ends. The axes and grid still run edge to edge; set [`extend` on a series](/docs/components/plot/series#extending-to-the-edges) to make the data reach them too. Where the axes' room already keeps handles whole, as a full-frame EQ graph's labels do, set `autoSafeZone={false}` on `Plot` to map the data all the way to the frame instead; its own `safeZone` still applies.
+The data always maps to the plot's frame, so a handle dragged to the end of an axis is half outside it. Set `safeZone` on `Plot` to make room for it there: each axis's labels move out past the handle, with longer ticks to meet them, and a side with no axis gets a margin as wide as the handle reaches. The curves, the grid and a spectrogram still reach the frame.
 
-Render custom handle views inside `Plot` to layer them over the canvas. Use `safeZone` on `Plot` to keep them whole at the ends. [EnvelopeEditor](/docs/components/envelope-editor) is built this way.
+```tsx
+<Plot width={440} height={220} safeZone>
+  <Plot.XAxis domain={[20, 20_000]} scale="log" format={formatters.frequency} />
+  <Plot.YAxis domain={[-24, 24]} format={formatters.decibels} />
+  <Plot.Line points={response} />
+  <Plot.Marker x={band.hz} y={band.db} label="1" onMove={moveBand} />
+</Plot>
+```
+
+| `safeZone`                     | Room past the frame                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `false` (default)              | None: the labels stay close to the axes, and a handle at an edge can cover them             |
+| `true`                         | 13 pixels, what a `Plot.Marker` of the default size reaches with its halo                   |
+| A number                       | That many pixels: your handles' radius and halo, for a larger `radius` or views of your own |
+| `{ top, right, bottom, left }` | Per side, for handles that reach only some edges; a side left out has none                  |
+
+The room is what you give, never measured from the markers, so the plot does not move when the first marker appears or the last one goes. Where a y axis's lane is too narrow for its labels to move out that far (it takes at most a quarter of the plot's width), the values on that side are inset by the rest instead, so that a handle is still whole.
+
+Render custom handle views inside `Plot` to layer them over the canvas, and give `safeZone` how far they reach from their centre. [EnvelopeEditor](/docs/components/envelope-editor) is built this way.
 
 ## usePlotCoordinates
 

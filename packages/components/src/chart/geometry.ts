@@ -47,22 +47,41 @@ export function viewport(
 }
 
 /**
- * Maps the axes' values to pixels. `padding` is a safe zone: the values are
- * mapped into `rect` shrunk by that many pixels, so what sits at the end of an
- * axis, such as a handle, is whole and clear of the axis line. `rect` itself,
- * which clips and holds the grid, stays whole; `inner` is what is mapped.
+ * Maps the axes' values to pixels. `padding` is a safe zone, all round or
+ * per side: the values are mapped into `rect` shrunk by that many pixels, so
+ * what sits at the end of an axis, such as a handle, is whole and clear of
+ * the axis line. `rect` itself, which clips and holds the grid, stays whole;
+ * `inner` is what is mapped.
  */
-export function createCoordinates(rect: Rect, x: Axis, y: Axis, padding = 0) {
-  const inner = grow(
-    rect,
-    -Math.min(Math.max(0, padding), rect.width / 2, rect.height / 2),
-  );
+export function createCoordinates(
+  rect: Rect,
+  x: Axis,
+  y: Axis,
+  padding: number | Insets = 0,
+) {
+  const sides = typeof padding === 'number' ? all(padding) : padding;
+  const side = (value: number | undefined, length: number) =>
+    Math.min(Math.max(0, value ?? 0), length / 2);
+  const left = side(sides.left, rect.width);
+  const right = side(sides.right, rect.width);
+  const top = side(sides.top, rect.height);
+  const bottom = side(sides.bottom, rect.height);
+  const inner = {
+    left: rect.left + left,
+    top: rect.top + top,
+    width: rect.width - left - right,
+    height: rect.height - top - bottom,
+  };
   return {
     rect,
     inner,
     x: createScale(x.domain, [inner.left, inner.left + inner.width], x.scale),
     y: createScale(y.domain, [inner.top + inner.height, inner.top], y.scale),
   };
+}
+
+function all(padding: number): Insets {
+  return { left: padding, top: padding, right: padding, bottom: padding };
 }
 export type Coordinates = ReturnType<typeof createCoordinates>;
 

@@ -43,6 +43,8 @@ export default function Demo() {
     <Plot
       width={440}
       height={220}
+      // Room for the handles past the frame.
+      safeZone
       title="Parametric EQ"
       note="Drag a band"
       accessibilityLabel="Parametric EQ"
@@ -62,7 +64,6 @@ export default function Demo() {
       <Plot.Area
         label="Total"
         baseline={0}
-        // Reaches the frame, past the handles' safe zone.
         extend
         points={frequencies.map((hz) => [
           hz,

@@ -123,6 +123,7 @@ export {
   type PlotMarkerState,
   type PlotPointsProps,
   type PlotProps,
+  type PlotSafeZone,
   type PlotSeriesSamples,
   type PlotSpectrogramProps,
   type PlotStepsProps,

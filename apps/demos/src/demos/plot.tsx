@@ -13,7 +13,7 @@ const response = Array.from({ length: 96 }, (_, i): [number, number] => {
 export default function Demo() {
   const [point, setPoint] = useState<readonly [number, number]>([1800, 4]);
   return (
-    <Plot width={420} height={190} title="Response">
+    <Plot width={420} height={190} title="Response" safeZone>
       <Plot.XAxis
         domain={[20, 20_000]}
         scale="log"

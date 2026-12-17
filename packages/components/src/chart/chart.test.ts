@@ -134,6 +134,10 @@ describe('viewport', () => {
     expect(safe.rect).toEqual(rect);
     expect([safe.x.map(0), safe.x.map(10)]).toEqual([18, 102]);
     expect([safe.y.map(0), safe.y.map(1)]).toEqual([72, 28]);
+    // Per side: the others stay at the rect's edges.
+    const side = createCoordinates(rect, ...axes, { left: 8 });
+    expect([side.x.map(0), side.x.map(10)]).toEqual([18, 110]);
+    expect([side.y.map(0), side.y.map(1)]).toEqual([80, 20]);
     // Too big a zone cannot turn the rect inside out.
     const huge = createCoordinates(rect, ...axes, 999).inner;
     expect(huge.height).toBe(0);

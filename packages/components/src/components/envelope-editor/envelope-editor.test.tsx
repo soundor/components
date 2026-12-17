@@ -19,9 +19,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// A 440 × 200 plot without a title maps its values into x 70…412 and
-// y 24…166: the plot area (56, 10, 370 × 170) less a 14-pixel safe zone.
-const inner = { left: 70, top: 24, width: 342, height: 142 };
+// A 440 × 200 plot without a title maps its values to its frame, x 69…426
+// and y 14…167: its 14 pixels of room for the handles are past it.
+const inner = { left: 69, top: 14, width: 357, height: 153 };
 // One stage's whole travel across: the domain is 3.5 units wide.
 const slot = inner.width / 3.5;
 const at = (x: number, y: number) => ({
@@ -439,7 +439,7 @@ describe('EnvelopeEditor', () => {
     expect(after.x).toBeGreaterThan(before.x);
     expect(after.y).toBeGreaterThan(before.y);
     // A drag of a stage's travel still moves it by its whole range.
-    const wide = (640 - 56 - 14 - 28) / 3.5;
+    const wide = (640 - 69 - 14) / 3.5;
     await drag(after, wide / 4, 0);
     expect(handle('Release')).toHaveValueText('750 ms');
     // The handles take the theme's colour.

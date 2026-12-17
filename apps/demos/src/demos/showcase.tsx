@@ -172,6 +172,8 @@ export default function Demo() {
             <Plot
               width={420}
               height={200}
+              // Room for the handles past the frame.
+              safeZone
               title="Equalizer"
               note="Drag a band"
               accessibilityLabel="Equalizer"
