@@ -49,6 +49,11 @@ export interface SelectableListItem<T extends string> extends SelectionItem<T> {
    * consecutive items with the same `section`; keep its items together.
    */
   section?: string;
+  /**
+   * Read to assistive technology after the label, such as "Factory,
+   * modified": for what `renderItem` shows beside the label. Not drawn.
+   */
+  description?: string;
 }
 
 /**
@@ -89,6 +94,12 @@ export type SelectableListItemAction = {
   renderIcon?: IconRenderer<SelectableListActionState>;
   /** On, for an action that toggles, such as a favourite: ticked in the menu. */
   checked?: boolean;
+  /**
+   * While `checked`, what the option is read with, after its label and
+   * `description`: "favourite". The `label` by default; give this when the
+   * label says what the action does ("Remove from favourites").
+   */
+  checkedDescription?: string;
 } & (
   | {
       /** Runs the action. It does not select the item. */
@@ -311,6 +322,17 @@ const Row = memo(function Row<T extends string>({
       ),
     [actions],
   );
+  // Read after the label: the item's description, then the state of its
+  // checked actions, which the row shows (a filled star) and its menu ticks.
+  const hint =
+    [
+      item.description,
+      ...actions
+        .filter((action) => action.checked)
+        .map((action) => action.checkedDescription ?? action.label),
+    ]
+      .filter(Boolean)
+      .join(', ') || undefined;
   const ref = useCallback(
     (node: UiNode | null) => attach(item.id, node),
     [attach, item.id],
@@ -336,6 +358,7 @@ const Row = memo(function Row<T extends string>({
       }
       accessibilityRole="option"
       accessibilityLabel={item.label}
+      accessibilityHint={hint}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       tabStop={tabStop}

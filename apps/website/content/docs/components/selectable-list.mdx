@@ -132,6 +132,10 @@ non-interactive; the list supplies the option's role, label and selected state.
 A button or toggle drawn inside an item is a Tab stop of its own, is not
 perceived by a screen reader (an option is read as a whole), and its press
 selects the item too: use `itemActions` instead.
+A name can be long. The default label wraps onto more lines; a `renderItem` that sets texts side by side should cut them instead, or a long name runs under the row's actions: give each `numberOfLines={1}`, the name `flexShrink: 1` and what follows it `flexShrink: 0`, as the row actions demo does.
+
+When `renderItem` shows more than the label, such as a preset's bank or that it was modified, give the item a `description`: assistive technology reads it after the label ("Vocal Plate, Factory, modified"), as it is not drawn itself. The label stays the option's name, so keep what tells items apart in it.
+
 Style the `root`, `item`, `label`, `section`, `heading`, `actions` and `action` slots with `theme.components.SelectableList`,
 `style`, or `styles`.
 
@@ -139,7 +143,7 @@ Style the `root`, `item`, `label`, `section`, `heading`, `actions` and `action` 
 
 `itemActions` gives each item secondary actions, such as a favourite star, and `itemMenu` its context menu. The list stays one Tab stop and a listbox of options: the [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) does not allow controls inside an option, so an action is offered the way native lists offer row actions, as an action of the option and an item of its menu.
 
-<Demo name="selectable-list-actions" height={170} />
+<Demo name="selectable-list-actions" height={210} />
 
 ```tsx
 import { Star } from '@soundor/icons/tabler';
@@ -180,7 +184,7 @@ import { Star as StarFilled } from '@soundor/icons/tabler/filled';
 | Keyboard      | Shift+F10 or the context menu key on the focused option: the menu lists the actions first, then `itemMenu`.                                                                               |
 | Screen reader | The option's actions, after its own (where the platform offers custom actions), and its "Show menu".                                                                                      |
 
-An action button never takes focus and is not an element of its own. Resting the pointer on it shows its `label` in a tooltip, the same words as its menu item and accessibility action, so a label that follows the state ("Add to favourites", "Remove from favourites") reads right everywhere. It shows on the row under the pointer or with focus, and a `checked` action, which is the row's state, always shows; a hidden button keeps its room, so the label does not move, and takes no press. A secondary press or a long touch on the row opens its menu at the pointer, so a row needs no button for it. `itemMenu` is called as the menu opens; return `null` for an item with no menu of its own, and with no actions either, its menu closes as it opens. Where a design wants one, an action with `opensMenu` (a "More" button) opens the item's menu beside the button in place of running something, so it needs `itemMenu` and is not listed again in the menu. On the web, a menu item's tick is not yet told to a screen reader, so name a toggle by what it does, such as "Add to favourites", when that matters.
+An action button never takes focus and is not an element of its own. Resting the pointer on it shows its `label` in a tooltip, the same words as its menu item and accessibility action, so a label that follows the state ("Add to favourites", "Remove from favourites") reads right everywhere. It shows on the row under the pointer or with focus, and a `checked` action, which is the row's state, always shows; a hidden button keeps its room, so the label does not move, and takes no press. A secondary press or a long touch on the row opens its menu at the pointer, so a row needs no button for it. `itemMenu` is called as the menu opens; return `null` for an item with no menu of its own, and with no actions either, its menu closes as it opens. Where a design wants one, an action with `opensMenu` (a "More" button) opens the item's menu beside the button in place of running something, so it needs `itemMenu` and is not listed again in the menu. A `checked` action is the row's state, so the option is read with it too, after its `description`: "Vocal Plate, Factory, favourite". It is read as the action's `label`, or as `checkedDescription` where the label says what the action does, such as "Remove from favourites". On the web, a menu item's tick is not yet told to a screen reader, so name a toggle by what it does when that matters.
 
 An action's `icon` is an icon component, such as one from `@soundor/icons`, drawn at 12 px in secondary text, turning positive while the action is `checked`; the same icon is drawn beside the action in the menu, where a `checked` action is also ticked. `renderIcon` draws the button's icon for its state (`checked`, `hovered`, `pressed`, and whether the row is `selected`), given the props to spread on an icon and `icon`: for a filled star while on, say, a heavier stroke under the pointer, or another glyph of the icon's size.
 
