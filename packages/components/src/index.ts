@@ -1,11 +1,11 @@
 export {
   Button,
-  type ButtonIconState,
+  type ButtonState,
   type ButtonProps,
 } from './components/button';
 export {
   Toggle,
-  type ToggleIconState,
+  type ToggleState,
   type ToggleProps,
 } from './components/toggle';
 export {

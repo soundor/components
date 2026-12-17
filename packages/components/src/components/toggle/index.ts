@@ -1,2 +1,2 @@
 export { Toggle } from './toggle';
-export type { ToggleIconState, ToggleProps } from './toggle';
+export type { ToggleState, ToggleProps } from './toggle';

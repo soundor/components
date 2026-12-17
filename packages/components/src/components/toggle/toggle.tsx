@@ -16,14 +16,26 @@ import {
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
 import { Content } from '../shared/content';
-import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
+import {
+  colorOf,
+  drawIcon,
+  type IconRenderer,
+  type IconType,
+} from '../shared/icon';
 
-/** What a Toggle's `renderIcon` is given, with the icon's props. */
-export interface ToggleIconState {
+/**
+ * A Toggle's state: what its slot style functions and its `renderIcon` are
+ * given.
+ */
+export interface ToggleState {
+  /** On, and not mixed. */
   on: boolean;
   mixed: boolean;
   hovered: boolean;
   pressed: boolean;
+  /** It has keyboard focus and shows it, with its focus ring. */
+  focusVisible: boolean;
+  /** Disabled, or bound to a read-only parameter. */
   disabled: boolean;
 }
 
@@ -47,7 +59,7 @@ export interface ToggleProps
    * `icon`: given the state, the props to spread (the icon's size and the
    * label's colour), and `icon`. It may draw any other glyph of that size.
    */
-  renderIcon?: IconRenderer<ToggleIconState>;
+  renderIcon?: IconRenderer<ToggleState>;
   /**
    * Show the icon alone, in a square of the size's height. `label` stays the
    * accessible name. Needs `icon` or `renderIcon`; button and chip variants
@@ -69,10 +81,6 @@ export interface ToggleProps
    * selected surface, and for a chip's label in place of positive green.
    */
   color?: ControlColor | (string & {});
-}
-
-function colorOf(style: { color?: unknown } | undefined) {
-  return typeof style?.color === 'string' ? style.color : undefined;
 }
 
 export function Toggle({
@@ -103,7 +111,7 @@ export function Toggle({
   if (iconOnly && !hasIcon)
     throw new Error('Toggle: `iconOnly` needs an `icon` or a `renderIcon`.');
   const host = { accessibilityActions, onAccessibilityAction };
-  const { theme, slot } = useComponent('Toggle', props);
+  const { theme, slot, styleOf } = useComponent('Toggle', props);
   const c = theme.color;
   const accent = accents(theme, color);
   const own = useControlValue(parameter, value, defaultValue);
@@ -124,12 +132,6 @@ export function Toggle({
       : on
         ? accent.foreground
         : c.text;
-  // The icon follows the label: its colour, after the theme's and the
-  // instance's label styles.
-  const iconColor =
-    colorOf(props.styles?.label) ??
-    colorOf(theme.components.Toggle?.label) ??
-    foreground;
   const iconSize =
     variant === 'chip' ? 12 : size === 'sm' ? 12 : size === 'lg' ? 16 : 14;
   const labelStyle =
@@ -165,125 +167,164 @@ export function Toggle({
         onChange?.(next);
       }}
       style={({ hovered, pressed, focusVisible }) =>
-        slot('root', [
-          {
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: theme.spacing.spaceMd,
-            alignSelf: 'flex-start',
-            cursor: disabled ? 'default' : 'pointer',
-            opacity: disabled
-              ? theme.opacity.opacityDisabled
-              : pressed
-                ? theme.opacity.opacityPressed
-                : 1,
-            borderRadius: theme.radius.radiusSm,
-            ...ring(theme, focusVisible),
-          },
-          variant === 'button' && {
-            height,
-            minWidth: iconOnly ? undefined : height * 2.4,
-            paddingHorizontal: theme.spacing.spaceLg,
-            borderRadius:
-              size === 'lg' ? theme.radius.radiusLg : theme.radius.radiusMd,
-            borderWidth: theme.size.borderHairline,
-            borderColor: hovered ? c.borderStrong : on ? accent.edge : c.border,
-            backgroundColor: on ? accent.soft : c.surface,
-          },
-          variant === 'chip' && {
-            paddingVertical: theme.spacing.spaceXs,
-            paddingHorizontal: theme.spacing.spaceMd,
-            backgroundColor: hovered
-              ? c.surfaceInset
-              : on
-                ? c.surface
-                : 'transparent',
-          },
-          square,
-        ])
+        slot(
+          'root',
+          [
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: theme.spacing.spaceMd,
+              alignSelf: 'flex-start',
+              cursor: disabled ? 'default' : 'pointer',
+              opacity: disabled
+                ? theme.opacity.opacityDisabled
+                : pressed
+                  ? theme.opacity.opacityPressed
+                  : 1,
+              borderRadius: theme.radius.radiusSm,
+              ...ring(theme, focusVisible),
+            },
+            variant === 'button' && {
+              height,
+              minWidth: iconOnly ? undefined : height * 2.4,
+              paddingHorizontal: theme.spacing.spaceLg,
+              borderRadius:
+                size === 'lg' ? theme.radius.radiusLg : theme.radius.radiusMd,
+              borderWidth: theme.size.borderHairline,
+              borderColor: hovered
+                ? c.borderStrong
+                : on
+                  ? accent.edge
+                  : c.border,
+              backgroundColor: on ? accent.soft : c.surface,
+            },
+            variant === 'chip' && {
+              paddingVertical: theme.spacing.spaceXs,
+              paddingHorizontal: theme.spacing.spaceMd,
+              backgroundColor: hovered
+                ? c.surfaceInset
+                : on
+                  ? c.surface
+                  : 'transparent',
+            },
+            square,
+          ],
+          { on, mixed, hovered, pressed, focusVisible, disabled },
+        )
       }
     >
-      {({ hovered, pressed }) => (
-        <>
-          {hasIcon && (
-            <View
-              accessible={false}
-              style={slot('icon', {
-                alignItems: 'center',
-                justifyContent: 'center',
-              })}
-            >
-              {drawIcon(
-                icon,
-                renderIcon,
-                { on, mixed, hovered, pressed, disabled },
-                { size: iconSize, color: iconColor },
-              )}
-            </View>
-          )}
-          {!hasIcon &&
-            (variant === 'button' || (variant === 'chip' && mixed)) && (
+      {({ hovered, pressed, focusVisible }) => {
+        const state: ToggleState = {
+          on,
+          mixed,
+          hovered,
+          pressed,
+          focusVisible,
+          disabled,
+        };
+        // The icon follows the label: its colour, after the theme's and the
+        // instance's label styles for the state.
+        const iconColor = colorOf(styleOf('label', state)) ?? foreground;
+        return (
+          <>
+            {hasIcon && (
               <View
-                style={slot('indicator', [
-                  {
-                    width: 6,
-                    height: 6,
-                    borderRadius: theme.radius.radiusFull,
-                    backgroundColor: on ? accent.foreground : c.textDisabled,
-                  },
-                  mixed &&
-                    slot('mixed', {
-                      height: theme.size.borderHairline,
-                      backgroundColor: c.textMuted,
-                    }),
-                ])}
-              />
+                accessible={false}
+                style={slot(
+                  'icon',
+                  { alignItems: 'center', justifyContent: 'center' },
+                  state,
+                )}
+              >
+                {drawIcon(icon, renderIcon, state, {
+                  size: iconSize,
+                  color: iconColor,
+                })}
+              </View>
             )}
-          {variant === 'switch' && (
-            <View
-              style={slot('track', {
-                width: 28,
-                height: 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: mixed
-                  ? 'center'
-                  : on
-                    ? 'flex-end'
-                    : 'flex-start',
-                paddingHorizontal: 2,
-                borderRadius: theme.radius.radiusLg,
-                borderWidth: theme.size.borderHairline,
-                // Any colour fills the track itself, for the thumb to show.
-                backgroundColor: on
-                  ? isControlColor(color)
-                    ? accent.soft
-                    : accent.fill
-                  : c.surfaceInset,
-                borderColor: on ? accent.edge : c.border,
-              })}
-            >
+            {!hasIcon &&
+              (variant === 'button' || (variant === 'chip' && mixed)) && (
+                <View
+                  style={slot(
+                    'indicator',
+                    [
+                      {
+                        width: 6,
+                        height: 6,
+                        borderRadius: theme.radius.radiusFull,
+                        backgroundColor: on
+                          ? accent.foreground
+                          : c.textDisabled,
+                      },
+                      mixed &&
+                        slot(
+                          'mixed',
+                          {
+                            height: theme.size.borderHairline,
+                            backgroundColor: c.textMuted,
+                          },
+                          state,
+                        ),
+                    ],
+                    state,
+                  )}
+                />
+              )}
+            {variant === 'switch' && (
               <View
-                style={slot('indicator', [
+                style={slot(
+                  'track',
                   {
-                    width: 10,
-                    height: 10,
-                    borderRadius: theme.radius.radiusFull,
-                    backgroundColor: c.control,
+                    width: 28,
+                    height: 16,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: mixed
+                      ? 'center'
+                      : on
+                        ? 'flex-end'
+                        : 'flex-start',
+                    paddingHorizontal: 2,
+                    borderRadius: theme.radius.radiusLg,
+                    borderWidth: theme.size.borderHairline,
+                    // Any colour fills the track itself, for the thumb to show.
+                    backgroundColor: on
+                      ? isControlColor(color)
+                        ? accent.soft
+                        : accent.fill
+                      : c.surfaceInset,
+                    borderColor: on ? accent.edge : c.border,
                   },
-                  mixed && slot('mixed', { backgroundColor: c.textMuted }),
-                ])}
-              />
-            </View>
-          )}
-          {!iconOnly && (
-            <Content style={slot('label', labelStyle)}>
-              {variant === 'switch' ? shown : shown?.toUpperCase()}
-            </Content>
-          )}
-        </>
-      )}
+                  state,
+                )}
+              >
+                <View
+                  style={slot(
+                    'indicator',
+                    [
+                      {
+                        width: 10,
+                        height: 10,
+                        borderRadius: theme.radius.radiusFull,
+                        backgroundColor: c.control,
+                      },
+                      mixed &&
+                        slot('mixed', { backgroundColor: c.textMuted }, state),
+                    ],
+                    state,
+                  )}
+                />
+              </View>
+            )}
+            {!iconOnly && (
+              <Content style={slot('label', labelStyle, state)}>
+                {variant === 'switch' ? shown : shown?.toUpperCase()}
+              </Content>
+            )}
+          </>
+        );
+      }}
     </Pressable>
   );
 }

@@ -34,4 +34,32 @@ const theme = createTheme({
 </ThemeProvider>;
 ```
 
-Precedence is component defaults → theme slots → instance `styles` → instance root `style`. Use `useTheme` and `textStyle` to apply shared tokens to your own views. To use another font, register it with `soundor:ui` and set `font.sans` or `font.mono`.
+Precedence is component defaults → theme slots → instance `styles` → instance root `style`. A nested provider's slot is merged property by property over the one it inherits. Use `useTheme` and `textStyle` to apply shared tokens to your own views. To use another font, register it with `soundor:ui` and set `font.sans` or `font.mono`.
+
+## Styles for a state
+
+A slot style can be a function of the component's state, for any state a prop does not cover: on, hovered, pressed, focused. The function is called on each render with the state and returns a style, or nothing for no change. A property it leaves `undefined` keeps the style under it: the component's own, or the theme's.
+
+```tsx
+<Toggle
+  label="Power"
+  styles={{
+    root: ({ on, hovered }) => ({
+      borderColor: on ? '#ff9f43' : hovered ? '#30c0ff' : undefined,
+    }),
+    label: ({ on }) => on && { color: '#ff9f43' },
+  }}
+/>
+```
+
+Functions work in a theme as well, and compose with the slots around them: where a nested provider or an instance's `styles` sets a slot that a parent theme also sets, both are used, in the precedence above, whether either is a style or a function. An icon drawn in a label's colour follows the label's style for the state.
+
+```tsx
+const theme = createTheme({
+  components: {
+    Button: { label: ({ hovered }) => hovered && { color: '#ff9f43' } },
+  },
+});
+```
+
+A component that takes state styles lists its state on its page, under **Props**, and says which slots get it. Other slots take styles only. A state slot, such as Toggle's `mixed`, still applies over its part in that state. Canvas parts, such as a Knob's arc or a Plot, keep their colour props: what they draw each frame does not call styles.

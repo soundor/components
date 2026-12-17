@@ -21,10 +21,15 @@ import {
 } from '../shared/icon';
 import { Spinner } from '../shared/spinner';
 
-/** What a Button's icon renderers are given, with the icon's props. */
-export interface ButtonIconState {
+/**
+ * A Button's state: what its slot style functions and its icon renderers are
+ * given.
+ */
+export interface ButtonState {
   hovered: boolean;
   pressed: boolean;
+  /** It has keyboard focus and shows it, with its focus ring. */
+  focusVisible: boolean;
   disabled: boolean;
   loading: boolean;
 }
@@ -41,11 +46,11 @@ export interface ButtonProps
    */
   leadingIcon?: IconType;
   /** Draws the leading icon's place for the button's state, in place of drawing `leadingIcon`. */
-  renderLeadingIcon?: IconRenderer<ButtonIconState>;
+  renderLeadingIcon?: IconRenderer<ButtonState>;
   /** An icon after the label, drawn as `leadingIcon` is. */
   trailingIcon?: IconType;
   /** Draws the trailing icon's place for the button's state, in place of drawing `trailingIcon`. */
-  renderTrailingIcon?: IconRenderer<ButtonIconState>;
+  renderTrailingIcon?: IconRenderer<ButtonState>;
   /**
    * An action is under way. The label gives way to a spinner of the same
    * width, presses are ignored, and assistive technology hears it is busy.
@@ -78,7 +83,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const host = { accessibilityActions, onAccessibilityAction };
-  const { theme, slot } = useComponent('Button', props);
+  const { theme, slot, styleOf } = useComponent('Button', props);
   const c = theme.color;
   const label =
     accessibilityLabel ?? (typeof children === 'string' ? children : undefined);
@@ -93,12 +98,6 @@ export function Button({
   const labelStyle = textStyle(theme, 'button', labelColor);
   const labelSize =
     size === 'sm' ? { fontSize: 10 } : size === 'lg' ? { fontSize: 12 } : {};
-  // The icons follow the label: its colour, after the theme's and the
-  // instance's label styles.
-  const iconColor =
-    colorOf(props.styles?.label) ??
-    colorOf(theme.components.Button?.label) ??
-    labelColor;
   const padding = {
     sm: theme.spacing.spaceMd,
     md: theme.spacing.spaceLg,
@@ -117,45 +116,60 @@ export function Button({
       }
       onPress={loading ? undefined : onPress}
       style={({ hovered, pressed, focusVisible }) =>
-        slot('root', {
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: theme.spacing.spaceMd,
-          height,
-          minWidth: height,
-          paddingHorizontal: padding,
-          borderRadius:
-            size === 'lg' ? theme.radius.radiusLg : theme.radius.radiusMd,
-          borderWidth: theme.size.borderHairline,
-          borderColor: hovered
-            ? variant === 'accent'
-              ? c.accentForeground
-              : c.borderStrong
-            : variant === 'accent'
-              ? c.accentStrong
-              : variant === 'ghost'
-                ? 'transparent'
-                : c.border,
-          backgroundColor:
-            variant === 'accent'
-              ? c.accent
-              : variant === 'ghost' && !hovered
-                ? 'transparent'
-                : c.surface,
-          opacity: disabled
-            ? theme.opacity.opacityDisabled
-            : pressed
-              ? theme.opacity.opacityPressed
-              : 1,
-          cursor: disabled || loading ? 'default' : 'pointer',
-          ...ring(theme, focusVisible),
-        })
+        slot(
+          'root',
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: theme.spacing.spaceMd,
+            height,
+            minWidth: height,
+            paddingHorizontal: padding,
+            borderRadius:
+              size === 'lg' ? theme.radius.radiusLg : theme.radius.radiusMd,
+            borderWidth: theme.size.borderHairline,
+            borderColor: hovered
+              ? variant === 'accent'
+                ? c.accentForeground
+                : c.borderStrong
+              : variant === 'accent'
+                ? c.accentStrong
+                : variant === 'ghost'
+                  ? 'transparent'
+                  : c.border,
+            backgroundColor:
+              variant === 'accent'
+                ? c.accent
+                : variant === 'ghost' && !hovered
+                  ? 'transparent'
+                  : c.surface,
+            opacity: disabled
+              ? theme.opacity.opacityDisabled
+              : pressed
+                ? theme.opacity.opacityPressed
+                : 1,
+            cursor: disabled || loading ? 'default' : 'pointer',
+            ...ring(theme, focusVisible),
+          },
+          { hovered, pressed, focusVisible, disabled: !!disabled, loading },
+        )
       }
     >
-      {({ hovered, pressed }) => {
-        const state = { hovered, pressed, disabled: !!disabled, loading };
-        const icon = { size: controlIconSize(size), color: iconColor };
+      {({ hovered, pressed, focusVisible }) => {
+        const state: ButtonState = {
+          hovered,
+          pressed,
+          focusVisible,
+          disabled: !!disabled,
+          loading,
+        };
+        // The icons follow the label: its colour, after the theme's and the
+        // instance's label styles for the state.
+        const icon = {
+          size: controlIconSize(size),
+          color: colorOf(styleOf('label', state)) ?? labelColor,
+        };
         return (
           <>
             <View
@@ -169,7 +183,7 @@ export function Button({
             >
               {drawIcon(leadingIcon, renderLeadingIcon, state, icon)}
               {children != null && (
-                <Content style={slot('label', [labelStyle, labelSize])}>
+                <Content style={slot('label', [labelStyle, labelSize], state)}>
                   {children}
                 </Content>
               )}

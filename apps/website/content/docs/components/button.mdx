@@ -7,7 +7,7 @@ Use `Button` to trigger an action, such as loading the next preset.
 
 <Demo name="button" height={150} />
 
-Pass `leadingIcon` or `trailingIcon` to put an icon before or after the label: an icon component, such as one from `@soundor/icons`, drawn at the button's icon size (12, 14 or 16 px for `sm`, `md` or `lg`) in its label's colour, so it dims with the label when disabled. `renderLeadingIcon` and `renderTrailingIcon` draw an icon's place for the button's state (`hovered`, `pressed`, `disabled`, `loading`), given the props to spread and the icon. A button with an icon and no text needs an `accessibilityLabel`; so does one whose `children` is not a string.
+Pass `leadingIcon` or `trailingIcon` to put an icon before or after the label: an icon component, such as one from `@soundor/icons`, drawn at the button's icon size (12, 14 or 16 px for `sm`, `md` or `lg`) in its label's colour, so it dims with the label when disabled. `renderLeadingIcon` and `renderTrailingIcon` draw an icon's place for the button's [state](#state), given the props to spread and the icon. A button with an icon and no text needs an `accessibilityLabel`; so does one whose `children` is not a string.
 
 ```tsx
 import { Play } from '@soundor/icons/lucide';
@@ -44,6 +44,19 @@ Set `disabled` when the action is not available: it dims the button, drops it fr
 
 Prefer `loading` for an action that is under way. A disabled button that is also `loading` shows the spinner, dimmed, and stays unavailable after loading ends until you clear `disabled`.
 
+## Styling the state
+
+A slot style can be a function of the button's state. The icons follow the label's style for the state.
+
+```tsx
+<Button
+  leadingIcon={Play}
+  styles={{ label: ({ hovered }) => hovered && { color: '#ff9f43' } }}
+>
+  Preview
+</Button>
+```
+
 ## Keyboard and accessibility
 
 A Button is a tab stop. `Enter` or `Space` presses it. Give a button without text, such as an icon, an `accessibilityLabel`. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
@@ -53,4 +66,13 @@ A Button is a tab stop. `Enter` or `Space` presses it. Give a button without tex
 <auto-type-table
   path="packages/components/src/components/button/button.tsx"
   name="ButtonProps"
+/>
+
+### State
+
+What a slot style function and the icon renderers receive. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+<auto-type-table
+  path="packages/components/src/components/button/button.tsx"
+  name="ButtonState"
 />
