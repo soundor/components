@@ -2,7 +2,7 @@ import { Portal, View } from '@soundor/react';
 
 import { usePlotSpace, usePlotUnderlay } from '../plot/controller';
 import { fillBox } from '../shared/display';
-import { SpectrogramCanvas, type SpectrogramProps } from './index';
+import { checkMode, SpectrogramCanvas, type SpectrogramProps } from './index';
 
 export interface PlotSpectrogramProps extends Omit<
   SpectrogramProps,
@@ -36,6 +36,7 @@ export function PlotSpectrogram({
     throw new Error(
       `Plot.Spectrogram takes a frequencyAxis of 'x' or 'y', not ${JSON.stringify(frequencyAxis)}.`,
     );
+  checkMode('Plot.Spectrogram', props.mode);
   const space = usePlotSpace('Plot.Spectrogram');
   const host = usePlotUnderlay('Plot.Spectrogram');
   const across = frequencyAxis === 'x';

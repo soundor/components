@@ -161,6 +161,21 @@ test('a frequencyAxis other than x or y throws, naming Plot.Spectrogram', async 
   );
 });
 
+test('a Plot.Spectrogram scrolls too, and a mode it does not know throws, naming it', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const plot = (mode: 'sweep' | 'scroll') => (
+    <Plot width={300} height={200}>
+      <Plot.XAxis domain={[20, 20_000]} scale="log" />
+      <Plot.Spectrogram source={frames()} mode={mode} />
+    </Plot>
+  );
+  await render(plot('scroll'));
+  expect(screen.getByRole('image', { name: 'Spectrogram' })).toBeDefined();
+  await expect(render(plot('roll' as unknown as 'sweep'))).rejects.toThrow(
+    "Plot.Spectrogram takes a mode of 'sweep' or 'scroll', not \"roll\".",
+  );
+});
+
 test('the Plot has no underlay until a Plot.Spectrogram is in it', async () => {
   const plot = (spectrogram: boolean) => (
     <Plot width={300} height={200}>

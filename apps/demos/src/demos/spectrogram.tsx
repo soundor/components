@@ -41,6 +41,7 @@ export default function Demo() {
   const [simulation] = useState(simulate);
   const [resetKey, reset] = useState(0);
   const [vertical, setVertical] = useState(false);
+  const [scroll, setScroll] = useState(false);
   useEffect(() => {
     let t = 0;
     const timer = setInterval(() => simulation.step((t += 0.03)), 33);
@@ -55,11 +56,15 @@ export default function Demo() {
         source={simulation.source}
         resetKey={resetKey}
         orientation={vertical ? 'vertical' : 'horizontal'}
+        mode={scroll ? 'scroll' : 'sweep'}
       />
       <View style={{ flexDirection: 'row', gap: theme.spacing.spaceSm }}>
         <Button onPress={() => reset(resetKey + 1)}>Clear history</Button>
         <Button onPress={() => setVertical(!vertical)}>
           Change orientation
+        </Button>
+        <Button onPress={() => setScroll(!scroll)}>
+          {scroll ? 'Sweep' : 'Scroll'}
         </Button>
       </View>
     </View>

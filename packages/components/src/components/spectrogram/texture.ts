@@ -9,7 +9,9 @@ export const PALETTE_SIZE = 128;
  * A spectrogram's picture: one pixel per bin and time slot, on a canvas of
  * its own that is not in the tree, drawn onto the display stretched. Time
  * runs down it (`vertical`) or across it (`horizontal`, frequency up), as on
- * the display, so a frame is one row or one column of it.
+ * the display, so a frame is one row or one column of it. `reversed` lays
+ * the slots bottom to top, so that a scroll's newest-first order down the
+ * display is a run of rows.
  */
 export interface SpectrogramTexture {
   node: UiNode;
@@ -29,6 +31,7 @@ export function createTexture(
   slots: number,
   bins: number,
   orientation: 'horizontal' | 'vertical',
+  reversed = false,
 ): SpectrogramTexture {
   const vertical = orientation === 'vertical';
   const width = vertical ? bins : slots;
@@ -49,6 +52,7 @@ export function createTexture(
     ready: !!(ctx && image && pixels),
     write(slot, levels, offset) {
       if (!pixels) return;
+      const at = reversed ? slots - 1 - slot : slot;
       for (let i = 0; i < bins; i++) {
         const value = levels[offset + i]!;
         const n =
@@ -57,12 +61,14 @@ export function createTexture(
             : 0;
         const colour = palette[Math.round(n * (PALETTE_SIZE - 1))]!;
         // Frequency runs across a vertical picture, and up a horizontal one.
-        pixels[vertical ? slot * width + i : (bins - 1 - i) * width + slot] =
+        pixels[vertical ? at * width + i : (bins - 1 - i) * width + at] =
           colour;
       }
     },
-    put(from, to) {
+    put(first, last) {
       if (!ctx || !image) return;
+      const from = reversed ? slots - 1 - last : first;
+      const to = reversed ? slots - 1 - first : last;
       if (vertical)
         ctx.putImageData(image, 0, 0, 0, from, width, to - from + 1);
       else ctx.putImageData(image, 0, 0, from, 0, to - from + 1, height);
