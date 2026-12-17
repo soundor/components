@@ -161,6 +161,20 @@ const [open, setOpen] = useState(false);
 </DropdownMenu>;
 ```
 
+## Styling the state
+
+The `Menu` slots of a row (`item`, `itemOpen`, `label`, `icon` and `chevron`) can be functions of the [row's state](#menuitemstate), the state `renderIcon` gets, in a theme's `components.Menu` or on `DropdownMenu.Content`. The surface, dividers and headings take styles only. The same holds for a ContextMenu. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+```tsx
+<DropdownMenu.Content
+  styles={{ label: ({ checked }) => checked && { fontWeight: 600 } }}
+>
+  <Menu.Item checked={snap} onPress={toggleSnap}>
+    Snap to grid
+  </Menu.Item>
+</DropdownMenu.Content>
+```
+
 ## Keyboard and accessibility
 
 | Input                                          | Does                                                    |
@@ -218,6 +232,15 @@ The menu is a `menu`, its items are `menuitem`s, and a `Menu.Label` is a `header
 <auto-type-table
   path="packages/components/src/components/menu/submenu.tsx"
   name="MenuSubContentProps"
+/>
+
+### MenuItemState
+
+What a row's `renderIcon` and the row slots' style functions receive.
+
+<auto-type-table
+  path="packages/components/src/components/menu/menu.tsx"
+  name="MenuItemState"
 />
 
 ### Popup anchors

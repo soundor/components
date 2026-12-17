@@ -47,7 +47,7 @@ export interface MenuItemProps {
   checkedStyle?: 'tick' | 'highlight';
 }
 
-/** What an item's `renderIcon` draws from. */
+/** A menu row's state: what its `renderIcon` and the row slots' style functions are given. */
 export type MenuItemState = MenuRowState;
 
 function Item({

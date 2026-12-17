@@ -11,6 +11,19 @@ import {
 import type { ButtonState } from '../components/button/button';
 import type { FaderState } from '../components/fader/fader';
 import type { KnobState } from '../components/knob/knob';
+import type { MenuItemState } from '../components/menu/menu';
+import type {
+  SegmentedControlState,
+  SegmentState,
+} from '../components/segmented-control/segmented-control';
+import type {
+  SelectOptionState,
+  SelectState,
+} from '../components/select/select';
+import type {
+  SelectableListActionState,
+  SelectableListItemState,
+} from '../components/selectable-list';
 import type { SliderState } from '../components/slider/slider';
 import type { TextFieldState } from '../components/text-field/text-field';
 import type { ToggleState } from '../components/toggle/toggle';
@@ -107,6 +120,24 @@ export interface ComponentStates {
   Fader: Record<ComponentSlots['Fader'], FaderState>;
   ValueField: Record<ComponentSlots['ValueField'], ValueFieldState>;
   TextField: Record<ComponentSlots['TextField'], TextFieldState>;
+  SegmentedControl: {
+    root: SegmentedControlState;
+    segment: SegmentState;
+    label: SegmentState;
+  };
+  Select: Record<
+    'root' | 'label' | 'control' | 'value' | 'icon' | 'description',
+    SelectState
+  > & { option: SelectOptionState };
+  /** A row's parts, for the row: `Menu.Item`, `Menu.SubTrigger`, an option. */
+  Menu: Record<
+    'item' | 'itemOpen' | 'label' | 'icon' | 'chevron',
+    MenuItemState
+  >;
+  SelectableList: Record<
+    'item' | 'label' | 'actions',
+    SelectableListItemState
+  > & { action: SelectableListActionState };
 }
 
 type SlotState<K extends ComponentName, S> = K extends keyof ComponentStates

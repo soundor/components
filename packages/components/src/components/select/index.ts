@@ -5,5 +5,6 @@ export type {
   SelectParameter,
   SelectParameterProps,
   SelectProps,
+  SelectState,
   SelectValueProps,
 } from './select';

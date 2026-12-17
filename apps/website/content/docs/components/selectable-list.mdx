@@ -143,6 +143,23 @@ An action's `icon` is an icon component, such as one from `@soundor/icons`, draw
 
 Style the buttons with the `actions` and `action` slots.
 
+## Styling the state
+
+A slot style can be a function of a state. `item`, `label` and `actions` get the [item's state](#selectablelistitemstate), and `action` each [action's](#selectablelistactionstate); the root, sections and headings take styles only. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+```tsx
+<SelectableList
+  items={presets}
+  selectedIds={ids}
+  onSelectionChange={setIds}
+  styles={{
+    label: ({ selected }) => selected && { fontWeight: 600 },
+    action: ({ hovered }) =>
+      hovered && { backgroundColor: theme.color.surface },
+  }}
+/>
+```
+
 ## Headless selection
 
 Use [useSelection](/docs/headless/use-selection) directly when you need a custom layout. It accepts the same selection, items and orientation options.
@@ -170,7 +187,7 @@ Use [useSelection](/docs/headless/use-selection) directly when you need a custom
 
 ### SelectableListActionState
 
-What an action's `renderIcon` receives first; the icon's props are [IconProps](/docs/components/toggle#iconprops).
+What an action's `renderIcon` and the `action` style function receive; the icon's props are [IconProps](/docs/components/toggle#iconprops).
 
 <auto-type-table
   path="packages/components/src/components/selectable-list/index.tsx"
@@ -179,7 +196,7 @@ What an action's `renderIcon` receives first; the icon's props are [IconProps](/
 
 ### SelectableListItemState
 
-The state passed to `renderItem`:
+What `renderItem` and the `item`, `label` and `actions` style functions receive:
 
 <auto-type-table
   path="packages/components/src/components/selectable-list/index.tsx"

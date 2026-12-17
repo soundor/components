@@ -60,8 +60,28 @@ function pickIcon<T extends string>(
 /** A generated choice parameter: `parameters.filterType`. */
 export type SelectParameter<T extends string> = ChoiceParameter<T>;
 
-/** What a custom option is drawn for. */
+/**
+ * An option's state in the menu: what `renderOption`, an option's
+ * `renderIcon` and the `option` style function are given.
+ */
 export type SelectOptionState = MenuRowState;
+
+/** A Select's state: what its style functions, but `option`'s, are given. */
+export interface SelectState {
+  /** The menu is open. */
+  open: boolean;
+  /** The pointer is over the field. */
+  hovered: boolean;
+  pressed: boolean;
+  /** It has keyboard focus and shows it, with its focus ring. */
+  focusVisible: boolean;
+  disabled: boolean;
+  /** Shown, and not opened: `readOnly`, or a read-only parameter. */
+  readOnly: boolean;
+  /** No option is chosen: the placeholder, or mixed, is shown. */
+  empty: boolean;
+  mixed: boolean;
+}
 
 interface SelectBaseProps<T extends string>
   extends
@@ -235,6 +255,16 @@ export function Select<T extends string>({
     accessibilityHint ?? description ?? (readOnly ? 'Read only' : chosen?.hint);
   const hovered = press.hovered && !readOnly;
   const iconSize = size === 'lg' ? 12 : 10;
+  const state: SelectState = {
+    open,
+    hovered,
+    pressed: press.pressed && !readOnly,
+    focusVisible: press.focusVisible,
+    disabled,
+    readOnly,
+    empty,
+    mixed,
+  };
   const chosenColor = disabled ? c.textDisabled : c.text;
   const chosenIcon =
     chosen && !renderValue
@@ -247,17 +277,21 @@ export function Select<T extends string>({
       : null;
   return (
     <View
-      style={slot('root', {
-        width,
-        alignSelf: 'flex-start',
-        gap: theme.spacing.spaceXs,
-        opacity: disabled ? theme.opacity.opacityDisabled : 1,
-      })}
+      style={slot(
+        'root',
+        {
+          width,
+          alignSelf: 'flex-start',
+          gap: theme.spacing.spaceXs,
+          opacity: disabled ? theme.opacity.opacityDisabled : 1,
+        },
+        state,
+      )}
     >
       {label && (
         <Text
           accessible={false}
-          style={slot('label', textStyle(theme, 'technical'))}
+          style={slot('label', textStyle(theme, 'technical'), state)}
         >
           {label.toUpperCase()}
         </Text>
@@ -283,25 +317,29 @@ export function Select<T extends string>({
           event.preventDefault();
           popup.setOpen(true);
         }}
-        style={slot('control', {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.spaceSm,
-          height: controlHeight(theme, size),
-          paddingLeft: theme.spacing.spaceMd,
-          paddingRight: theme.spacing.spaceSm,
-          borderRadius: theme.radius.radiusSm,
-          backgroundColor: c.surfaceInset,
-          borderWidth: theme.size.borderHairline,
-          borderColor: open || hovered ? c.borderStrong : c.border,
-          cursor: disabled || readOnly ? 'default' : 'pointer',
-          ...ring(theme, press.focusVisible),
-        })}
+        style={slot(
+          'control',
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.spaceSm,
+            height: controlHeight(theme, size),
+            paddingLeft: theme.spacing.spaceMd,
+            paddingRight: theme.spacing.spaceSm,
+            borderRadius: theme.radius.radiusSm,
+            backgroundColor: c.surfaceInset,
+            borderWidth: theme.size.borderHairline,
+            borderColor: open || hovered ? c.borderStrong : c.border,
+            cursor: disabled || readOnly ? 'default' : 'pointer',
+            ...ring(theme, press.focusVisible),
+          },
+          state,
+        )}
       >
         {chosen && renderValue ? (
           <View
             accessible={false}
-            style={slot('value', { flex: 1, minWidth: 0 })}
+            style={slot('value', { flex: 1, minWidth: 0 }, state)}
           >
             {renderValue(chosen)}
           </View>
@@ -321,16 +359,20 @@ export function Select<T extends string>({
               <Text
                 accessible={false}
                 numberOfLines={1}
-                style={slot('value', [
-                  textStyle(
-                    theme,
-                    'body',
-                    disabled ? c.textDisabled : empty ? c.textMuted : c.text,
-                  ),
-                  { flex: 1, minWidth: 0 },
-                  size === 'sm' && { fontSize: 10 },
-                  size === 'lg' && { fontSize: 12 },
-                ])}
+                style={slot(
+                  'value',
+                  [
+                    textStyle(
+                      theme,
+                      'body',
+                      disabled ? c.textDisabled : empty ? c.textMuted : c.text,
+                    ),
+                    { flex: 1, minWidth: 0 },
+                    size === 'sm' && { fontSize: 10 },
+                    size === 'lg' && { fontSize: 12 },
+                  ],
+                  state,
+                )}
               >
                 {shown}
               </Text>
@@ -338,7 +380,10 @@ export function Select<T extends string>({
           </>
         )}
         {!readOnly && (
-          <View accessible={false} style={slot('icon', { opacity: 0.8 })}>
+          <View
+            accessible={false}
+            style={slot('icon', { opacity: 0.8 }, state)}
+          >
             <ChevronIcon color={c.textSecondary} size={iconSize} />
           </View>
         )}
@@ -346,7 +391,11 @@ export function Select<T extends string>({
       {description && (
         <Text
           accessible={false}
-          style={slot('description', textStyle(theme, 'caption', c.textMuted))}
+          style={slot(
+            'description',
+            textStyle(theme, 'caption', c.textMuted),
+            state,
+          )}
         >
           {description}
         </Text>
@@ -366,8 +415,9 @@ export function Select<T extends string>({
             size={size}
             initialFocus="checked"
             close={() => popup.setOpen(false)}
-            part={(part, base) =>
-              part === 'item' ? slot('option', base) : base
+            part={(_, base) => base}
+            row={(part, base, state) =>
+              part === 'item' ? slot('option', base, state) : base
             }
           >
             {options.map((option) => (

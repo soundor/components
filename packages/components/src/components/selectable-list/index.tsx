@@ -14,9 +14,14 @@ import { Menu } from '../menu';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
 import { Tooltip } from '../tooltip';
 
+/**
+ * An item's state: what `renderItem` and the `item`, `label` and `actions`
+ * style functions are given.
+ */
 export interface SelectableListItemState {
   selected: boolean;
   disabled: boolean;
+  /** It has keyboard focus and shows it, with its focus ring. */
   focused: boolean;
   hovered: boolean;
 }
@@ -30,7 +35,10 @@ export interface SelectableListItem<T extends string> extends SelectionItem<T> {
   section?: string;
 }
 
-/** What an item action's `renderIcon` is given, with the icon's props. */
+/**
+ * An item action's state: what its `renderIcon` and the `action` style
+ * function are given.
+ */
 export interface SelectableListActionState {
   /** The action's own `checked`. */
   checked: boolean;
@@ -164,40 +172,49 @@ export function SelectableList<T extends string>({
         onPress={(event) => selection.select(item, event)}
         onKeyDown={(event) => selection.onKeyDown(item.id, event)}
         style={({ focusVisible, hovered }) =>
-          slot('item', {
-            justifyContent: 'center',
-            padding: theme.spacing.spaceSm,
-            borderRadius: theme.radius.radiusSm,
-            backgroundColor: selected
-              ? theme.color.surfaceInset
-              : hovered
-                ? theme.color.surface
-                : undefined,
-            borderWidth: theme.size.borderHairline,
-            borderColor: selected
-              ? theme.color.borderStrong
-              : theme.color.border,
-            opacity: disabled ? theme.opacity.opacityDisabled : 1,
-            ...ring(theme, focusVisible),
-          })
+          slot(
+            'item',
+            {
+              justifyContent: 'center',
+              padding: theme.spacing.spaceSm,
+              borderRadius: theme.radius.radiusSm,
+              backgroundColor: selected
+                ? theme.color.surfaceInset
+                : hovered
+                  ? theme.color.surface
+                  : undefined,
+              borderWidth: theme.size.borderHairline,
+              borderColor: selected
+                ? theme.color.borderStrong
+                : theme.color.border,
+              opacity: disabled ? theme.opacity.opacityDisabled : 1,
+              ...ring(theme, focusVisible),
+            },
+            { selected, disabled, focused: focusVisible, hovered },
+          )
         }
       >
         {({ focusVisible, focused, hovered }) => {
+          const state: SelectableListItemState = {
+            selected,
+            disabled,
+            focused: focusVisible,
+            hovered,
+          };
           const content = renderItem ? (
-            renderItem(item, {
-              selected,
-              disabled,
-              focused: focusVisible,
-              hovered,
-            })
+            renderItem(item, state)
           ) : (
             <Text
               accessible={false}
-              style={slot('label', {
-                ...textStyle(theme, 'body'),
-                // Like Button, use the font's natural metrics for control labels.
-                lineHeight: undefined,
-              })}
+              style={slot(
+                'label',
+                {
+                  ...textStyle(theme, 'body'),
+                  // Like Button, use the font's natural metrics for control labels.
+                  lineHeight: undefined,
+                },
+                state,
+              )}
             >
               {item.label}
             </Text>
@@ -213,11 +230,15 @@ export function SelectableList<T extends string>({
             >
               <View style={{ flex: 1, minWidth: 0 }}>{content}</View>
               <View
-                style={slot('actions', {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: theme.spacing.spaceXs,
-                })}
+                style={slot(
+                  'actions',
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing.spaceXs,
+                  },
+                  state,
+                )}
               >
                 {actions.map((action, index) => (
                   <ItemActionButton
@@ -226,6 +247,7 @@ export function SelectableList<T extends string>({
                     selected={selected}
                     disabled={disabled}
                     revealed={hovered || focused}
+                    styles={styles}
                   />
                 ))}
               </View>
@@ -336,14 +358,16 @@ function ItemActionButton({
   selected,
   disabled,
   revealed,
+  styles,
 }: {
   action: SelectableListItemAction;
   selected: boolean;
   disabled: boolean;
   /** The row is hovered or focused: its actions show. */
   revealed: boolean;
+  styles: SelectableListProps<string>['styles'];
 }) {
-  const { theme, slot } = useComponent('SelectableList', {});
+  const { theme, slot } = useComponent('SelectableList', { styles });
   const checked = action.checked ?? false;
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
@@ -357,6 +381,12 @@ function ItemActionButton({
   // on the hovered or focused row; hidden, they keep their room, so the label
   // does not move, and take no press.
   const shown = revealed || checked;
+  const state: SelectableListActionState = {
+    checked,
+    hovered,
+    pressed,
+    selected,
+  };
   // An icon alone does not say what it does: its label shows on hover. The
   // keyboard and assistive technology have the same label in the menu and
   // the option's actions; a hidden button takes no pointer, so no tooltip.
@@ -379,25 +409,24 @@ function ItemActionButton({
             if (event.currentTarget) requestContextMenu(event.currentTarget);
           } else action.onPress();
         }}
-        style={slot('action', {
-          width: 20,
-          height: 20,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: theme.radius.radiusSm,
-          backgroundColor:
-            hovered && !disabled ? theme.color.surfaceInset : undefined,
-          opacity: !shown ? 0 : pressed ? theme.opacity.opacityPressed : 1,
-          pointerEvents: shown ? 'auto' : 'none',
-          cursor: disabled ? 'default' : 'pointer',
-        })}
-      >
-        {drawIcon(
-          action.icon,
-          action.renderIcon,
-          { checked, hovered, pressed, selected },
-          { size: 12, color },
+        style={slot(
+          'action',
+          {
+            width: 20,
+            height: 20,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: theme.radius.radiusSm,
+            backgroundColor:
+              hovered && !disabled ? theme.color.surfaceInset : undefined,
+            opacity: !shown ? 0 : pressed ? theme.opacity.opacityPressed : 1,
+            pointerEvents: shown ? 'auto' : 'none',
+            cursor: disabled ? 'default' : 'pointer',
+          },
+          state,
         )}
+      >
+        {drawIcon(action.icon, action.renderIcon, state, { size: 12, color })}
       </View>
     </Tooltip>
   );
