@@ -9,7 +9,12 @@ import type {
 } from 'soundor:ui';
 
 import { nextTabStop } from './focus';
-import { firstEnabled, lastEnabled, stepEnabled } from './menu/navigation';
+import {
+  firstEnabled,
+  jumpEnabled,
+  lastEnabled,
+  stepEnabled,
+} from './menu/navigation';
 import { selectionModifier } from './shortcut';
 
 export interface SelectionItem<T extends string> {
@@ -234,19 +239,24 @@ export function useSelection<T extends string>({
         )
           return;
         const next = orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight';
-        const previous = orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft';
-        if (![next, previous, 'Home', 'End'].includes(event.key)) return;
+        if (!listKeys(orientation).includes(event.key)) return;
         const enabled = items.map((item) => !item.disabled);
+        const from = items.findIndex((item) => item.id === id);
         const at =
           event.key === 'Home'
             ? firstEnabled(enabled)
             : event.key === 'End'
               ? lastEnabled(enabled)
-              : stepEnabled(
-                  enabled,
-                  items.findIndex((item) => item.id === id),
-                  event.key === next ? 1 : -1,
-                );
+              : event.key === 'PageDown' || event.key === 'PageUp'
+                ? pageFrom(
+                    items,
+                    enabled,
+                    from,
+                    event.key === 'PageDown' ? 1 : -1,
+                    orientation,
+                    nodes.current,
+                  )
+                : stepEnabled(enabled, from, event.key === next ? 1 : -1);
         const item = items[at];
         if (!item) return;
         event.preventDefault();
@@ -267,6 +277,105 @@ export function useSelection<T extends string>({
       return id === initialTabStopId;
     },
   };
+}
+
+/**
+ * The keys a list moves focus with, along its orientation: the arrows,
+ * Home, End, PageUp and PageDown.
+ */
+export function listKeys(orientation: 'horizontal' | 'vertical') {
+  return orientation === 'vertical'
+    ? ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageUp', 'PageDown']
+    : ['ArrowRight', 'ArrowLeft', 'Home', 'End', 'PageUp', 'PageDown'];
+}
+
+/** How many items PageUp and PageDown move by where a page can't be measured. */
+const unmeasuredPage = 10;
+
+/**
+ * Where PageUp (-1) or PageDown (1) goes from the item at `from`: the
+ * furthest enabled item no more than a page of the scroll view around the
+ * list away, so the page that shows it starts with the item that had focus;
+ * at least one item on, and not past the ends. Headings take room but are
+ * not items. Without a view that scrolls, or without layout, 10 items on.
+ */
+function pageFrom<T extends string>(
+  items: readonly SelectionItem<T>[],
+  enabled: readonly boolean[],
+  from: number,
+  direction: 1 | -1,
+  orientation: 'horizontal' | 'vertical',
+  nodes: ReadonlyMap<T, UiNode>,
+): number {
+  try {
+    const at = measuredPage(
+      items,
+      enabled,
+      from,
+      direction,
+      orientation,
+      nodes,
+    );
+    if (at !== undefined) return at;
+  } catch {
+    // No layout to measure, as in the simulated runtime of unit tests.
+  }
+  return jumpEnabled(enabled, from, direction, unmeasuredPage);
+}
+
+function measuredPage<T extends string>(
+  items: readonly SelectionItem<T>[],
+  enabled: readonly boolean[],
+  from: number,
+  direction: 1 | -1,
+  orientation: 'horizontal' | 'vertical',
+  nodes: ReadonlyMap<T, UiNode>,
+): number | undefined {
+  const node = items[from] && nodes.get(items[from].id);
+  const view = node && scrollingView(node, orientation);
+  const vertical = orientation === 'vertical';
+  const page = view && (vertical ? view.clientHeight : view.clientWidth);
+  if (!node || !page) return undefined;
+  const start = (rect: { x: number; y: number }) =>
+    vertical ? rect.y : rect.x;
+  const size = (rect: { width: number; height: number }) =>
+    vertical ? rect.height : rect.width;
+  const own = node.getBoundingClientRect();
+  // The far edge of the page that starts (or, going back, ends) at the
+  // focused item.
+  const limit =
+    direction > 0 ? start(own) + page : start(own) + size(own) - page;
+  let at = from;
+  for (
+    let index = from + direction;
+    index >= 0 && index < items.length;
+    index += direction
+  ) {
+    if (!enabled[index]) continue;
+    const rect = nodes.get(items[index]!.id)?.getBoundingClientRect();
+    if (!rect) continue;
+    const within =
+      direction > 0 ? start(rect) + size(rect) <= limit : start(rect) >= limit;
+    if (!within && at !== from) break;
+    at = index;
+    if (!within) break;
+  }
+  return at;
+}
+
+/** The nearest view around `node` that scrolls along the list. */
+function scrollingView(
+  node: UiNode,
+  orientation: 'horizontal' | 'vertical',
+): UiNode | undefined {
+  for (let at = node.parent; at; at = at.parent) {
+    const [content, shown] =
+      orientation === 'vertical'
+        ? [at.scrollHeight, at.clientHeight]
+        : [at.scrollWidth, at.clientWidth];
+    if (shown > 0 && content > shown) return at;
+  }
+  return undefined;
 }
 
 /**
