@@ -53,6 +53,7 @@ import TextFieldSearch from './text-field-search';
 import TextFieldStates from './text-field-states';
 import TextFieldStatus from './text-field-status';
 import TextFieldValidation from './text-field-validation';
+import Toast from './toast';
 import Toggle from './toggle';
 import ToggleIcon from './toggle-icon';
 import ToggleState from './toggle-state';
@@ -87,6 +88,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   popover: Popover,
   'popover-arrows': PopoverArrows,
   tooltip: Tooltip,
+  toast: Toast,
   knob: Knob,
   showcase: Showcase,
   slider: Slider,

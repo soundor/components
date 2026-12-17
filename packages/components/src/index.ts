@@ -75,6 +75,13 @@ export {
   type TooltipContentProps,
 } from './components/tooltip';
 export type { PopupArrowProps } from './internal/popup/arrow';
+export {
+  ToastProvider,
+  useToast,
+  type ToastController,
+  type ToastOptions,
+  type ToastProviderProps,
+} from './components/toast';
 export { Knob, type KnobProps, type KnobState } from './components/knob';
 export {
   Slider,

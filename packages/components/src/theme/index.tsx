@@ -79,6 +79,8 @@ export interface ComponentSlots {
     | 'heading';
   Popover: 'root';
   Tooltip: 'root' | 'label';
+  /** `root` is the pill, `label` its text. */
+  Toast: 'root' | 'label';
   PopupArrow: 'root';
   Knob: 'root' | 'control' | 'label' | 'value' | 'mixed';
   Slider: 'root' | 'control' | 'label' | 'value' | 'track' | 'thumb' | 'mixed';

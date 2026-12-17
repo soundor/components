@@ -1,0 +1,122 @@
+---
+title: Toast
+description: A short status message that confirms a finished action.
+---
+
+<Demo name="toast" height={360} />
+
+```tsx
+import { ToastProvider, useToast } from '@soundor/components';
+
+function Editor() {
+  return (
+    <ToastProvider>
+      <PresetBar />
+      {/* …the rest of the editor… */}
+    </ToastProvider>
+  );
+}
+
+function SaveButton({ name }: { name: string }) {
+  const toast = useToast();
+  return (
+    <Button
+      onPress={async () => {
+        await savePreset(name);
+        toast.show(`Saved “${name}”`);
+      }}
+    >
+      Save
+    </Button>
+  );
+}
+```
+
+Put one `ToastProvider` around the editor. Any component inside it calls
+`useToast()` and `show(message)` after an action has finished: “Saved
+“Vocal Air””, “Loaded …”, “Deleted …”, “Imported 2 presets into User”.
+`useToast()` outside a `ToastProvider` throws.
+
+## When to use it
+
+A toast confirms something that has already happened and needs nothing more
+from the user. It is text only: no buttons, no Undo, no close button, and it
+never takes focus.
+
+Don't use it for an error the user must act on, such as a preset that could
+not be saved or a file that could not be read. The toast goes away by itself
+and can't be reached by keyboard, so the user may miss it. Use an inline error
+next to the control (`TextField`'s `message`), or a dialog that asks for a
+decision.
+
+## Behaviour
+
+- **One at a time.** `show()` while a toast shows replaces it and restarts
+  its timer. Nothing is queued. Showing the same message again also restarts
+  the timer.
+- **Timing.** A toast hides after the provider's `duration` (3000 ms by
+  default), or after the `duration` given to `show()`. `Infinity` keeps it
+  until `hide()` or the next `show()`. `hide()` hides it at once. An empty
+  message shows nothing.
+- **Placement.** It shows centred along the editor's bottom edge (or its top,
+  with `side="top"`), `offset` logical pixels from that edge (16 by default):
+  raise it to keep the toast clear of a footer. It is never wider than the
+  editor, minus 16 px on each side, and a long message wraps to at most two
+  lines and is cut short after that. With an editor that covers its window
+  (`fit: 'cover'`), the edges are those of the safe area.
+- **Never in the way.** The pointer goes through the toast to whatever is
+  under it, so the control under it still works, and hovering doesn't pause
+  the timer.
+- **Screen readers.** Each `show()` has assistive technology speak the
+  message once, politely, with the runtime's `announce()`, including when the
+  same text is shown twice in a row. The toast itself is not an element to
+  assistive technology, so nothing else is read and it can't be reached by
+  navigation. `announce()` isn't tied to a view, so the message is spoken
+  while a dialog is open too.
+- **No animation.** It appears and disappears at once.
+
+### Dialogs and other overlays
+
+Overlays stack in the order they are opened. Each `show()` opens the toast in a
+new overlay, so a toast is drawn above every dialog, popover and menu open at
+that moment, backdrop included. That is also true for a toast shown from inside
+a dialog: it is drawn at the editor's level, at its bottom centre, not inside
+the dialog, and focus stays where it was.
+
+An overlay opened **after** a toast covers it. A toast already showing when a
+dialog opens stays under the dialog and its backdrop until it hides, and the
+next `show()` draws above the dialog again.
+
+## Styling
+
+The toast is a pill in the theme's selected colours (`color.selected` behind
+`color.selectedForeground`), with `radius.radiusFull`, the theme's
+`color.shadow` and `typography.body`. Restyle it with `style` and
+`styles.label` on the provider, or `theme.components.Toast` (`root` is the
+pill, `label` its text) for every toast in a theme.
+
+## Props
+
+### ToastProvider
+
+<auto-type-table
+  path="packages/components/src/components/toast/index.tsx"
+  name="ToastProviderProps"
+/>
+
+### useToast
+
+`useToast()` returns a `ToastController`. It stays the same object for the
+provider's lifetime, so it is safe in an effect's dependencies.
+
+<auto-type-table
+  path="packages/components/src/components/toast/index.tsx"
+  name="ToastController"
+/>
+
+### show() options
+
+<auto-type-table
+  path="packages/components/src/components/toast/index.tsx"
+  name="ToastOptions"
+/>
