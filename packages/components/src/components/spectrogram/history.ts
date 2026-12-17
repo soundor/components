@@ -80,10 +80,15 @@ export function createHistory(
   let next = 0;
   let size = 0;
   let pending = 0;
+  let total = 0;
   return {
     values,
     get next() {
       return next;
+    },
+    /** Frames pushed since the history began: the newest is `total - 1`, in slot `(total - 1) % capacity`. */
+    get total() {
+      return total;
     },
     get size() {
       return size;
@@ -111,6 +116,7 @@ export function createHistory(
         }
       }
       next = (next + 1) % capacity;
+      total++;
       size = Math.min(size + 1, capacity);
       pending = Math.min(pending + 1, capacity);
     },
