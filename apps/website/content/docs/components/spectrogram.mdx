@@ -7,8 +7,17 @@ description: A bounded live history of precomputed spectrum frames.
 
 The demo uses simulated spectrum frames. `Spectrogram` consumes a
 `PlotSource<SpectrumFrame>`. Each frame contains amplitudes in `values` and
-the `[firstHz, lastHz]` `frequencyRange` of the evenly spaced bins. The source
-can reuse its array: the component copies the displayed samples on publish.
+the `[firstHz, lastHz]` `frequencyRange` of its bins, which are equally spaced
+in Hz, as an FFT's are, or with `scale: 'log'` equally spaced in octaves. The
+source can reuse its array: the component copies the displayed samples on
+publish.
+
+Each displayed bin reads the frame's bin nearest its frequency. Where the
+processor has already reduced its spectrum to what is displayed (the same
+`frequencyRange`, the same `scale` as `frequencyScale` and as many values as
+`bins`), the frame is copied as it is, with no work per bin. That is the way
+to keep a narrow peak: the processor keeps the loudest of the FFT bins each
+displayed bin covers, where the component would read only one.
 
 ```tsx
 <Spectrogram width={400} height={180} source={spectrum} resetKey={resetCount} />
