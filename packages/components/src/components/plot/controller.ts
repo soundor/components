@@ -39,8 +39,8 @@ export interface GuideLayer extends PlotAxisReference {
   marker: PlotMarker;
   /** Has keyboard focus: drawn highlighted. */
   focused: boolean;
-  /** Draggable: the room its handle needs at the end of an axis. */
-  safeZone: number;
+  /** A handle: pressed, dragged, focused or acted on. */
+  interactive: boolean;
   edit?: GroupMarkerEdit;
 }
 
@@ -266,11 +266,11 @@ export class PlotController {
     else this.invalidate();
   }
 
-  /** A marker or guide rendered; a change to a handle's room is structure. */
+  /** A marker or guide rendered; becoming a handle, or not, is structure. */
   updateGuide(
     layer: GuideLayer,
     marker: GuideLayer['marker'],
-    safeZone: number,
+    interactive: boolean,
     axes: PlotAxisReference,
     id?: string,
   ) {
@@ -279,8 +279,8 @@ export class PlotController {
     layer.xAxis = axes.xAxis;
     layer.yAxis = axes.yAxis;
     this.reorder();
-    if (layer.safeZone !== safeZone) {
-      layer.safeZone = safeZone;
+    if (layer.interactive !== interactive) {
+      layer.interactive = interactive;
       this.structure();
     } else this.invalidate();
   }
@@ -291,11 +291,10 @@ export class PlotController {
     this.invalidate();
   }
 
-  /** The largest room a draggable marker needs at the end of an axis. */
-  safeZone() {
-    let zone = 0;
-    for (const guide of this.guides) zone = Math.max(zone, guide.safeZone);
-    return zone;
+  /** Whether any marker is a handle: the plot then follows the pointer. */
+  interactive() {
+    for (const guide of this.guides) if (guide.interactive) return true;
+    return false;
   }
 }
 

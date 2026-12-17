@@ -48,6 +48,8 @@ export interface EnvelopeEditorProps
 
 /** A handle's halo and dot, plus the pixels around them a press reaches. */
 const halo = 13;
+/** The room the plot makes for them past its frame. */
+const room = halo + 1;
 const dot = 8;
 const letters = { attack: 'A', decay: 'D', sustain: 'S', release: 'R' };
 const levels = [0, 0.5, 1];
@@ -168,22 +170,23 @@ export function EnvelopeEditor({
   const { theme, slot } = useComponent('EnvelopeEditor', { style, styles });
   const c = theme.color;
   const tint = colorFor(theme, color);
-  // Until the plot has said where it maps values: its layout from its props.
-  const estimate = useMemo(
-    () =>
-      createCoordinates(
-        viewport(width, height, {
-          left: Math.min(56, width * 0.24),
-          right: 14,
-          top: title ? Math.max(28, height * 0.2) : 10,
-          bottom: 20,
-        }),
-        { domain: [0, 3 + (options.sustainWidth ?? 0.5)] },
-        { domain: [0, 1] },
-        halo + 1,
-      ),
-    [width, height, title, options.sustainWidth],
-  );
+  // Until the plot has said where it maps values: its layout from its props,
+  // with room for the handles past the frame (`safeZone` below).
+  const estimate = useMemo(() => {
+    const gap = room - 1;
+    const lane = Math.min(56 + gap, width * 0.24);
+    return createCoordinates(
+      viewport(width, height, {
+        left: lane,
+        right: Math.max(14, room),
+        top: (title ? Math.max(28, height * 0.2) : 0) + room,
+        bottom: 20 + gap,
+      }),
+      { domain: [0, 3 + (options.sustainWidth ?? 0.5)] },
+      { domain: [0, 1] },
+      { left: gap - Math.min(gap, Math.max(0, lane - 56)) },
+    );
+  }, [width, height, title, options.sustainWidth]);
   const [space, setSpace] = useState<Coordinates | null>(null);
   const report = (next: Coordinates) => {
     if (!samePlace(space, next)) setSpace(next);
@@ -226,7 +229,7 @@ export function EnvelopeEditor({
         title={title}
         accessibilityLabel={accessibilityLabel ?? title ?? 'Envelope'}
         style={slot('plot')}
-        safeZone={halo + 1}
+        safeZone={room}
       >
         <Plot.XAxis
           domain={geometry.domain}

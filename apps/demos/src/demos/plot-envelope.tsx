@@ -17,6 +17,8 @@ export default function Demo() {
     <Plot
       width={440}
       height={200}
+      // Room for the handles past the frame.
+      safeZone
       title="Amplitude envelope"
       note="Drag the points"
       accessibilityLabel="Amplitude envelope"

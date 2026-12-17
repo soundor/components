@@ -55,8 +55,9 @@ test('only a background double-click adds a point and the background menu opens 
   const markers = page.getByRole('slider', { name: /^Point \d+$/ });
   await marker.dblclick();
   await expect(markers).toHaveCount(1);
-  // Click in the handle padding just above the y = 1 grid line.
-  await page.mouse.dblclick(box.x + 104, box.y + 10);
+  // On the y = 1 grid line, at the top of the frame: the room for the
+  // handles above it is outside the background.
+  await page.mouse.dblclick(box.x + 104, box.y + 13.5);
   await expect(markers).toHaveCount(2);
   await expect(page.getByRole('slider', { name: 'Point 2' })).toHaveAttribute(
     'aria-valuetext',

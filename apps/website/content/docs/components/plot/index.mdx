@@ -10,7 +10,7 @@ Use `Plot` for line, area, bar, step, point and band series on linear or log axe
 ```tsx
 import { Plot, formatters } from '@soundor/components';
 
-<Plot width={440} height={220} title="Response">
+<Plot width={440} height={220} title="Response" safeZone>
   <Plot.XAxis domain={[20, 20_000]} scale="log" format={formatters.frequency} />
   <Plot.YAxis domain={[-24, 24]} format={formatters.decibels} />
   <Plot.Grid />

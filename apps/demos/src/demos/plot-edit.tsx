@@ -31,6 +31,8 @@ export default function Demo() {
       <Plot
         width={360}
         height={180}
+        // Room for the handles past the frame.
+        safeZone
         accessibilityLabel="Point editor"
         selection={{
           selectedIds,

@@ -89,6 +89,8 @@ export default function Demo() {
     <Plot
       width={440}
       height={220}
+      // Room for the handles past the frame.
+      safeZone
       title="Spectrogram and filter"
       note="Simulated data"
     >

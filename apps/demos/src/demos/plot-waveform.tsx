@@ -30,6 +30,8 @@ export default function Demo() {
     <Plot
       width={440}
       height={170}
+      // Room for the handles past the frame.
+      safeZone
       title="Sample"
       note="Drag the playhead"
       accessibilityLabel="Sample playhead"

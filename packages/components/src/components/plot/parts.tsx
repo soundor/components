@@ -166,9 +166,10 @@ interface Stroke {
   strokeWidth?: number;
   dash?: readonly number[];
   /**
-   * Carry the first and last values level out to the edges of the plot. A
-   * plot with draggable markers keeps a safe zone at the ends of its axes,
-   * and a response, such as an EQ curve, should still reach the frame. Leave
+   * Carry the first and last values level out to the edges of the plot.
+   * The values map to the frame, except on a side whose axis is too narrow
+   * to make all of `safeZone`'s room, where they stop short of it by the
+   * rest; a response, such as an EQ curve, should still reach the frame. Leave
    * it off for data that does not continue past its ends, such as a
    * transfer curve or an envelope.
    */
@@ -387,7 +388,11 @@ export interface PlotMarkerProps
    */
   label?: string;
   color?: string;
-  /** The handle's, in pixels: 8 with a label, 4 without. */
+  /**
+   * The handle's, in pixels: 8 with a label, 4 without. Its halo reaches 5
+   * more: a Plot's `safeZone={true}` makes room for 13; give it that much
+   * for a larger handle.
+   */
   radius?: number;
   hitRadius?: number;
   disabled?: boolean;
@@ -430,7 +435,7 @@ export interface PlotGuideProps extends PlotAxisReference {
 function useGuide(
   part: string,
   marker: GuideLayer['marker'],
-  safeZone: number,
+  interactive: boolean,
   axes: PlotAxisReference,
   id?: string,
 ) {
@@ -439,10 +444,10 @@ function useGuide(
     node: null,
     marker,
     focused: false,
-    safeZone: 0,
+    interactive: false,
   }));
   useLayoutEffect(() =>
-    controller.updateGuide(layer, marker, safeZone, axes, id),
+    controller.updateGuide(layer, marker, interactive, axes, id),
   );
   useLayoutEffect(() => controller.addGuide(layer), [controller, layer]);
   return { controller, layer, anchor: useAnchor(layer, controller) };
@@ -480,10 +485,6 @@ function Marker({
     props.onRemove ||
     (id !== undefined && selection),
   );
-  // A handle's radius and its halo, which is 5 pixels more.
-  const zone = interactive
-    ? Math.max(hitRadius ?? 0, (radius ?? (label ? 8 : 4)) + 5)
-    : 0;
   const { controller, layer, anchor } = useGuide(
     'Plot.Marker',
     {
@@ -496,7 +497,7 @@ function Marker({
       selected,
       disabled: props.disabled,
     },
-    zone,
+    interactive,
     { xAxis, yAxis },
     id,
   );
@@ -509,7 +510,7 @@ function Marker({
   const number = draggable
     ? controller
         .order()
-        .guides.filter((guide) => guide.safeZone > 0)
+        .guides.filter((guide) => guide.interactive)
         .indexOf(layer) + 1
     : 0;
   const resolved = space.resolve({ xAxis, yAxis });
@@ -915,10 +916,15 @@ function HorizontalLine({
   xAxis,
   yAxis,
 }: PlotGuideProps) {
-  return useGuide('Plot.HorizontalLine', { y: value, label, color, dash }, 0, {
-    xAxis,
-    yAxis,
-  }).anchor;
+  return useGuide(
+    'Plot.HorizontalLine',
+    { y: value, label, color, dash },
+    false,
+    {
+      xAxis,
+      yAxis,
+    },
+  ).anchor;
 }
 
 /** An upright line across the plot: a release point, a playhead you do not drag. */
@@ -930,10 +936,15 @@ function VerticalLine({
   xAxis,
   yAxis,
 }: PlotGuideProps) {
-  return useGuide('Plot.VerticalLine', { x: value, label, color, dash }, 0, {
-    xAxis,
-    yAxis,
-  }).anchor;
+  return useGuide(
+    'Plot.VerticalLine',
+    { x: value, label, color, dash },
+    false,
+    {
+      xAxis,
+      yAxis,
+    },
+  ).anchor;
 }
 
 // Legend and readout -----------------------------------------------------
