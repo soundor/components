@@ -70,6 +70,21 @@ export {
   type PopoverTriggerProps,
 } from './components/popover';
 export {
+  AlertDialog,
+  Dialog,
+  type AlertDialogActionProps,
+  type AlertDialogContentProps,
+  type DialogActionsProps,
+  type DialogCancelProps,
+  type DialogCloseProps,
+  type DialogContentProps,
+  type DialogDescriptionProps,
+  type DialogProps,
+  type DialogSize,
+  type DialogTitleProps,
+  type DialogTriggerProps,
+} from './components/dialog';
+export {
   Tooltip,
   type TooltipProps,
   type TooltipContentProps,

@@ -18,9 +18,20 @@ export const tokens = {
     positive: '#477028',
     warning: '#8a5e0c',
     danger: '#ad3f2e',
+    /** A danger Button's fill under the pointer: darker than `danger`. */
+    dangerStrong: '#9a3727',
     focus: '#9473ca',
     /** Under a popup, menu or list: what lifts it off the editor. */
     shadow: 'rgba(30, 34, 28, 0.22)',
+    /** Under a dialog: stronger than `shadow`, as a dialog is above menus. */
+    shadowStrong: 'rgba(16, 18, 26, 0.38)',
+    /** Over the editor, under a dialog: what dims what it blocks. */
+    backdrop: 'rgba(16, 18, 26, 0.28)',
+    /**
+     * Under a dialog opened over another: lighter than `backdrop`, so the
+     * two together dim the editor about as much as twice one would not.
+     */
+    backdropStacked: 'rgba(16, 18, 26, 0.22)',
     selected: '#30362f',
     selectedForeground: '#e2f1c6',
     control: '#2b2f31',

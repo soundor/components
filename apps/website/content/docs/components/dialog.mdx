@@ -1,0 +1,234 @@
+---
+title: Dialog
+description: A modal surface over the editor, for a form or a browser that needs the user's whole attention.
+---
+
+Use `Dialog` for a task that stops the rest of the editor until it is done or
+cancelled: naming a preset, browsing a library, editing settings that don't
+fit the main view. For a question that must be answered, such as confirming a
+delete, use [AlertDialog](/docs/components/alert-dialog). For a small editor
+beside a control, use [Popover](/docs/components/popover).
+
+<Demo name="dialog" height={360} />
+
+```tsx
+const [saving, setSaving] = useState(false);
+
+<Dialog open={saving} onOpenChange={setSaving}>
+  <Dialog.Trigger>
+    <Button>Save as…</Button>
+  </Dialog.Trigger>
+  <Dialog.Content>
+    <Dialog.Title>Save as new preset</Dialog.Title>
+    <Dialog.Description>
+      The current settings are saved to User.
+    </Dialog.Description>
+    <TextField
+      label="Name"
+      value={name}
+      onChange={setName}
+      onSubmit={save}
+      error={error}
+    />
+    <Dialog.Actions>
+      <Dialog.Cancel />
+      <Button variant="accent" disabled={!valid} onPress={save}>
+        Save
+      </Button>
+    </Dialog.Actions>
+  </Dialog.Content>
+</Dialog>;
+```
+
+## What it is
+
+A Dialog is the look and the parts on top of `Modal` from `@soundor/react`,
+which does the behaviour:
+a backdrop that blocks the pointer below, focus moved in, kept in with Tab and
+Shift+Tab and given back on close, Escape and a backdrop press asking to
+close, stacking above every overlay opened before it, and assistive
+technology perceiving only the topmost modal. Dialog adds a themed surface
+centred in the editor, a title that names it, an optional description, a body
+that scrolls, a row of actions, and an optional close button.
+
+## Open and close
+
+`open` and `onOpenChange` control it, as for a Popover; `defaultOpen` leaves it
+uncontrolled. `Dialog.Trigger` is optional: it opens the dialog from the one
+control it enhances. Open it yourself from a menu item, a key or anything else
+by setting `open`.
+
+Escape, a press on the backdrop, `Dialog.Close` and `Dialog.Cancel` call
+`onOpenChange(false)`; the app closes it by setting `open` to false. With
+`dismissOnOutside={false}` a press on the backdrop does nothing, and Escape
+still asks. A secondary press (a right-click) on the backdrop does what a
+primary one does, and opens no menu there. A press that starts in the dialog
+and ends on the backdrop, such as selecting text in a field and dragging out,
+doesn't close it.
+
+`Dialog.Cancel` is a Button, labelled "Cancel" by default, that closes the
+dialog, then calls its own `onPress` if you give one. There is no dialog-wide
+Enter: a key pressed in the body runs nothing because focus is there. A form
+submits through its field's own `onSubmit`.
+
+## Parts and layout
+
+`Dialog.Content` takes the parts at any depth, in components of yours too.
+`Dialog.Title`, `Dialog.Description` and `Dialog.Close` render into the
+header, and `Dialog.Actions` into the row at the bottom, wherever they are
+written; everything else is the body.
+
+- **Title** is required, and is text only: its text is what assistive
+  technology calls the dialog, so the app doesn't name it twice. It throws for
+  anything else. It wraps to two lines, then is cut short.
+- **Description** is optional text under the title, read as text. The runtime's
+  Modal has no description for assistive technology yet.
+- **Close** is an optional 24 px ghost button with a cross, labelled "Close",
+  in the header's top right corner, for a dialog without a Cancel such as a
+  browser. It never gets first focus.
+- **Actions** are end-aligned with `spacing.spaceMd` between them; put the
+  primary action last. A View with `flex: 1` before them takes the rest of the
+  row, as a count does in the demo.
+
+When the content is taller than the dialog, only the body scrolls: the header
+and the actions stay where they are, and hairlines in `color.divider` show
+above and below the body while it scrolls. Give a field the body's width with
+its own `width`: a TextField is 160 wide by default.
+
+## Size
+
+`size` picks a preset: `sm` 352 wide, for a question; `md` 390 wide (the
+default), for a form; `lg` 920 × 592, for a browser or a long list. Only `lg`
+has a height; the others are as tall as their content. `width` and `height`
+take the place of the preset's.
+
+The dialog is centred in the editor and kept `spacing.spaceXxl` (24) from
+every edge, whatever the size: in a 900 × 540 editor an `lg` dialog is
+852 × 492. An editor that scales scales its dialogs with it; in an editor that
+covers its window (`fit: 'cover'`) the dialog is centred in the safe area.
+There is no animation.
+
+## Focus
+
+As a Dialog opens, focus goes to `initialFocus`, a ref to one of its controls,
+or else to the first control in the body, then the first of the actions;
+never to `Dialog.Close`. The dialog is shown only once its parts are in
+place, so focus moves once, straight to that control: Modal's own first
+focus finds nothing to focus before it.
+
+As it closes, the Modal gives focus back to what had it when the dialog
+opened: its trigger, the control in another dialog that opened this one, or,
+for a dialog opened from a menu item, what the menu gave focus back to as it
+closed (a list's row, for a row's menu).
+
+## Layers
+
+Escape closes only the innermost layer: an open Menu, submenu, Select,
+Popover or ContextMenu in the dialog closes first, and the dialog with the
+next Escape. A dialog opened from inside another, as an AlertDialog asking
+to confirm, stacks above it, is the only one perceived, and dims the editor
+again with `color.backdropStacked`, a lighter backdrop, so the two don't
+darken it twice as much. Popovers, menus, Selects and tooltips opened from
+inside a dialog stack above it and work as anywhere else. A press outside
+them closes the innermost layer only, as Escape does: menus and Selects take
+it on their own backdrop, and to a non-modal Popover the dialog's backdrop is
+outside, so a press there closes the Popover and leaves the dialog open. The
+next press on the backdrop closes the dialog.
+
+## Styling
+
+The parts follow the theme: the surface is `color.surfaceElevated` with a
+`color.border` hairline, `radius.radiusXl`, and a `color.shadowStrong` shadow
+under it, which is stronger than menus' `color.shadow`. The backdrop is
+`color.backdrop`. The title uses `typography.title` in `color.text`, and the
+description `typography.body` in `color.textSecondary`.
+
+Use `style` (the surface), `styles`, or `theme.components.Dialog` with the
+slots `backdrop`, `root` (the surface), `header`, `title`, `description`,
+`body` (the content inside the scroll view and its hairlines), `actions` and
+`close`. The `close` slot can be a function of the close button's
+[ButtonState](/docs/components/button#state). AlertDialog uses the same slots.
+
+```tsx
+<ThemeProvider
+  theme={{
+    color: { backdrop: 'rgba(0, 0, 0, 0.5)' },
+    components: {
+      Dialog: {
+        root: { borderRadius: 8 },
+        close: ({ hovered }) => hovered && { backgroundColor: '#dce0d4' },
+      },
+    },
+  }}
+>
+  …
+</ThemeProvider>
+```
+
+## Keyboard and accessibility
+
+The dialog has the `dialog` role, is modal, and is named by its title.
+Everything outside it, including the editor and earlier dialogs, is hidden
+from assistive technology while it shows. Tab and Shift+Tab cycle through its
+controls; Escape, and assistive technology's escape gesture, ask it to close.
+
+## Props
+
+### Dialog
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogProps"
+/>
+
+### Dialog.Trigger
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogTriggerProps"
+/>
+
+### Dialog.Content
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogContentProps"
+/>
+
+### Dialog.Title
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogTitleProps"
+/>
+
+### Dialog.Description
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogDescriptionProps"
+/>
+
+### Dialog.Close
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogCloseProps"
+/>
+
+### Dialog.Actions
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogActionsProps"
+/>
+
+### Dialog.Cancel
+
+A [Button](/docs/components/button#props): its props, with `children`
+"Cancel" by default. It closes the dialog, then calls `onPress`.
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogCancelProps"
+/>

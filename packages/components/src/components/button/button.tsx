@@ -38,7 +38,12 @@ export interface ButtonProps
   extends ActionProps, HostProps, StyleProps<'Button'> {
   children?: ReactNode;
   onPress?: () => void;
-  variant?: 'surface' | 'accent' | 'ghost';
+  /**
+   * `surface` by default; `accent` for the primary action; `ghost` for a
+   * quiet one, such as an icon in a header; `danger` for an action that
+   * removes or replaces something, such as an AlertDialog's Delete.
+   */
+  variant?: 'surface' | 'accent' | 'ghost' | 'danger';
   size?: ControlSize;
   /**
    * An icon before the label: an icon component, such as one from
@@ -92,9 +97,11 @@ export function Button({
     ? c.textDisabled
     : variant === 'accent'
       ? c.accentForeground
-      : variant === 'ghost'
-        ? c.textSecondary
-        : c.text;
+      : variant === 'danger'
+        ? c.textInverse
+        : variant === 'ghost'
+          ? c.textSecondary
+          : c.text;
   const labelStyle = textStyle(theme, 'button', labelColor);
   const labelSize =
     size === 'sm' ? { fontSize: 10 } : size === 'lg' ? { fontSize: 12 } : {};
@@ -129,21 +136,30 @@ export function Button({
             borderRadius:
               size === 'lg' ? theme.radius.radiusLg : theme.radius.radiusMd,
             borderWidth: theme.size.borderHairline,
-            borderColor: hovered
-              ? variant === 'accent'
-                ? c.accentForeground
-                : c.borderStrong
-              : variant === 'accent'
-                ? c.accentStrong
-                : variant === 'ghost'
-                  ? 'transparent'
-                  : c.border,
+            borderColor:
+              variant === 'danger'
+                ? hovered
+                  ? c.dangerStrong
+                  : c.danger
+                : hovered
+                  ? variant === 'accent'
+                    ? c.accentForeground
+                    : c.borderStrong
+                  : variant === 'accent'
+                    ? c.accentStrong
+                    : variant === 'ghost'
+                      ? 'transparent'
+                      : c.border,
             backgroundColor:
               variant === 'accent'
                 ? c.accent
-                : variant === 'ghost' && !hovered
-                  ? 'transparent'
-                  : c.surface,
+                : variant === 'danger'
+                  ? hovered
+                    ? c.dangerStrong
+                    : c.danger
+                  : variant === 'ghost' && !hovered
+                    ? 'transparent'
+                    : c.surface,
             opacity: disabled
               ? theme.opacity.opacityDisabled
               : pressed
@@ -205,7 +221,11 @@ export function Button({
               >
                 <Spinner
                   color={
-                    variant === 'accent' ? c.accentForeground : c.textSecondary
+                    variant === 'accent'
+                      ? c.accentForeground
+                      : variant === 'danger'
+                        ? c.textInverse
+                        : c.textSecondary
                   }
                 />
               </View>

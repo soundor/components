@@ -1,0 +1,128 @@
+---
+title: AlertDialog
+description: A question that must be answered, such as confirming a delete or an overwrite.
+---
+
+Use `AlertDialog` to ask before something that can't be undone: deleting a
+preset, saving over one. It is a [Dialog](/docs/components/dialog) with fixed
+rules, so it can't be dismissed by accident and the safe answer is the
+default.
+
+<Demo name="dialog" height={360} />
+
+Open the presets, then choose Delete… from a user preset's menu, or select
+one and press Save over….
+
+```tsx
+<AlertDialog
+  open={deleting !== null}
+  onOpenChange={(open) => !open && setDeleting(null)}
+>
+  <AlertDialog.Content>
+    <AlertDialog.Title>{`Delete “${deleting?.label}”?`}</AlertDialog.Title>
+    <AlertDialog.Description>
+      It is removed from User. This can’t be undone.
+    </AlertDialog.Description>
+    <AlertDialog.Actions>
+      <AlertDialog.Cancel />
+      <AlertDialog.Action variant="danger" onPress={remove}>
+        Delete
+      </AlertDialog.Action>
+    </AlertDialog.Actions>
+  </AlertDialog.Content>
+</AlertDialog>
+```
+
+## Rules
+
+These are not configurable:
+
+- A press on the backdrop, primary or secondary, never closes it.
+- Escape means Cancel: it calls `onOpenChange(false)`, then
+  `AlertDialog.Cancel`'s `onPress` if you gave one.
+- Focus starts on `AlertDialog.Cancel`, unless `initialFocus` says otherwise.
+  With one button, such as an OK for a notice, it starts on that button.
+- There is no Enter for the dialog: Enter presses the focused button only,
+  which is Cancel until the user moves on.
+
+`AlertDialog.Action` is a Button, `accent` by default; use
+`variant="danger"` for an action that removes or replaces something. It closes
+the dialog, and focus goes back where it was, before its `onPress` runs. So an
+action that removes the very row whose menu opened the dialog finds focus on
+that row, and a [SelectableList](/docs/components/selectable-list) then moves
+it to the next one, as it does whenever its focused item goes.
+
+An AlertDialog is `sm` (352) by default; `size`, `width` and `height` work as
+on `Dialog.Content`. It has a title, an optional description, actions, and a
+body if you need one, with the same layout, slots and theme as a Dialog
+(`theme.components.Dialog`). It has no Close button.
+
+Opened from inside a Dialog, it stacks above it, dims the editor again more
+lightly, and is the only one perceived; Escape closes it and gives focus back
+to the control in the Dialog that opened it.
+
+## Keyboard and accessibility
+
+The runtime has no `alertdialog` role yet: an AlertDialog has the `dialog`
+role, is modal, and is named by its title, as a Dialog is.
+
+## Props
+
+### AlertDialog
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogProps"
+/>
+
+### AlertDialog.Trigger
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogTriggerProps"
+/>
+
+### AlertDialog.Content
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="AlertDialogContentProps"
+/>
+
+### AlertDialog.Title
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogTitleProps"
+/>
+
+### AlertDialog.Description
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogDescriptionProps"
+/>
+
+### AlertDialog.Actions
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogActionsProps"
+/>
+
+### AlertDialog.Cancel
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="DialogCancelProps"
+/>
+
+### AlertDialog.Action
+
+A [Button](/docs/components/button#props): it closes the dialog, then calls
+`onPress`.
+
+<auto-type-table
+  path="packages/components/src/components/dialog/dialog.tsx"
+  name="AlertDialogActionProps"
+/>

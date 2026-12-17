@@ -1,0 +1,15 @@
+export {
+  AlertDialog,
+  Dialog,
+  type AlertDialogActionProps,
+  type AlertDialogContentProps,
+  type DialogActionsProps,
+  type DialogCancelProps,
+  type DialogCloseProps,
+  type DialogContentProps,
+  type DialogDescriptionProps,
+  type DialogProps,
+  type DialogSize,
+  type DialogTitleProps,
+  type DialogTriggerProps,
+} from './dialog';

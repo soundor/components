@@ -1,11 +1,26 @@
 ---
 title: Button
-description: A pressable action, in surface, accent, or ghost style.
+description: A pressable action, in surface, accent, ghost or danger style.
 ---
 
 Use `Button` to trigger an action, such as loading the next preset.
 
 <Demo name="button" height={150} />
+
+Set `variant` for the button's role: `surface` (the default) for most
+actions, `accent` for the primary one, `ghost` for a quiet one such as an icon
+in a header, and `danger` for an action that removes or replaces something,
+such as an [AlertDialog](/docs/components/alert-dialog)'s Delete. A danger
+button is filled and bordered with `color.danger`, its label in
+`color.textInverse`, and darkens to `color.dangerStrong` under the pointer;
+its sizes, radii, pressed and disabled opacity and focus ring are the other
+variants'.
+
+```tsx
+<Button variant="danger" onPress={remove}>
+  Delete
+</Button>
+```
 
 Pass `leadingIcon` or `trailingIcon` to put an icon before or after the label: an icon component, such as one from `@soundor/icons`, drawn at the button's icon size (12, 14 or 16 px for `sm`, `md` or `lg`) in its label's colour, so it dims with the label when disabled. `renderLeadingIcon` and `renderTrailingIcon` draw an icon's place for the button's [state](#state), given the props to spread and the icon. A button with an icon and no text needs an `accessibilityLabel`; so does one whose `children` is not a string.
 

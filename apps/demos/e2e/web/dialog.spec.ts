@@ -1,0 +1,142 @@
+import { expect, test, type Locator } from '@playwright/test';
+
+import { openDemo } from './demo';
+
+/**
+ * The editor on the page: a dialog's node is the Modal's overlay entry,
+ * which covers the whole view the dialog is centred in.
+ */
+async function editorBox(dialog: Locator) {
+  const box = await dialog.boundingBox();
+  if (!box) throw new Error('The editor is not laid out');
+  return box;
+}
+
+test('a press that starts in the field and ends on the backdrop does not close the dialog', async ({
+  page,
+}) => {
+  await openDemo(page, 'dialog');
+  await page.getByRole('button', { name: 'Save as…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save as new preset' });
+  await expect(dialog).toBeVisible();
+  const field = page.getByRole('textbox', { name: 'Name' });
+  await expect(field).toBeFocused();
+  const box = await field.boundingBox();
+  if (!box) throw new Error('The field is not laid out');
+  const editor = await editorBox(dialog);
+  // Selecting the text, and dragging out past the dialog onto the backdrop.
+  await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(editor.x + 8, editor.y + 8, { steps: 10 });
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  // A press on the backdrop itself closes it, and focus goes back.
+  await page.mouse.click(editor.x + 8, editor.y + 8);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save as…' })).toBeFocused();
+});
+
+test('a secondary press on the backdrop closes the dialog', async ({
+  page,
+}) => {
+  await openDemo(page, 'dialog');
+  await page.getByRole('button', { name: 'Save as…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save as new preset' });
+  await expect(dialog).toBeVisible();
+  const editor = await editorBox(dialog);
+  await page.mouse.click(editor.x + 8, editor.y + 8, { button: 'right' });
+  await expect(dialog).toHaveCount(0);
+});
+
+test('an lg dialog in a smaller editor fits it, and only its body scrolls', async ({
+  page,
+}) => {
+  await openDemo(page, 'dialog');
+  await page.getByRole('button', { name: 'Presets…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Presets' });
+  await expect(dialog).toBeVisible();
+  const editor = await editorBox(dialog);
+  // The editor's logical size against its size on the page.
+  const scale = editor.width / 800;
+  const margin = 24 * scale;
+  const title = page.getByRole('heading', { name: 'Presets' });
+  const close = page.getByRole('button', { name: 'Close' });
+  const load = page.getByRole('button', { name: 'Load' });
+  const parts = [
+    title,
+    close,
+    load,
+    page.getByRole('button', { name: 'Cancel' }),
+  ];
+  const inside = async () => {
+    for (const part of parts) {
+      await expect(part).toBeInViewport();
+      const box = await part.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(editor.x + margin - 1);
+      expect(box!.y).toBeGreaterThanOrEqual(editor.y + margin - 1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(
+        editor.x + editor.width - margin + 1,
+      );
+      expect(box!.y + box!.height).toBeLessThanOrEqual(
+        editor.y + editor.height - margin + 1,
+      );
+    }
+  };
+  await inside();
+  // The body has more than it shows: the last preset is past the actions,
+  // clipped, until the body scrolls to it.
+  const last = page.getByRole('option', { name: 'Piano Soft' });
+  const actionsTop = (await load.boundingBox())!.y;
+  expect((await last.boundingBox())!.y).toBeGreaterThan(actionsTop);
+  // Scrolled to its end, the header and the actions stay where they were.
+  const before = await title.boundingBox();
+  const loadBefore = await load.boundingBox();
+  await page.getByRole('option', { name: 'Init' }).click();
+  await page.keyboard.press('End');
+  await expect(last).toBeFocused();
+  await expect
+    .poll(async () => {
+      const box = await last.boundingBox();
+      return box ? box.y + box.height : Infinity;
+    })
+    .toBeLessThanOrEqual(actionsTop);
+  expect(await title.boundingBox()).toEqual(before);
+  expect(await load.boundingBox()).toEqual(loadBefore);
+  await inside();
+});
+
+test('deleting a preset from its menu focuses the next one', async ({
+  page,
+}) => {
+  await openDemo(page, 'dialog');
+  await page.getByRole('button', { name: 'Presets…' }).click();
+  const row = page.getByRole('option', { name: 'Vocal Air', exact: true });
+  await row.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Delete…' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Delete “Vocal Air”?' });
+  await expect(confirm).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  await expect(page.getByRole('option', { name: 'Vocal Air 2' })).toBeFocused();
+  await expect(page.getByRole('dialog', { name: 'Presets' })).toBeVisible();
+});
+
+test('Escape closes an open Select in the dialog, then the dialog', async ({
+  page,
+}) => {
+  await openDemo(page, 'dialog');
+  await page.getByRole('button', { name: 'Presets…' }).click();
+  const row = page.getByRole('option', { name: 'Bass Pocket' });
+  await row.click({ button: 'right' });
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Presets' })).toBeVisible();
+  await expect(row).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Presets…' })).toBeFocused();
+});

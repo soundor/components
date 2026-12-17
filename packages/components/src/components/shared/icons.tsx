@@ -89,3 +89,24 @@ export function SubmenuIcon({
     </Svg>
   );
 }
+
+/** A cross: what closes a dialog, drawn at its size in its colour. */
+export function CloseIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <Svg
+      accessible={false}
+      width={size}
+      height={size}
+      viewBox={[0, 0, 12, 12]}
+      style={{ pointerEvents: 'none' }}
+    >
+      <Path
+        d="M 3 3 L 9 9 M 9 3 L 3 9"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.2}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
