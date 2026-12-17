@@ -107,7 +107,8 @@ type SlotState<K extends ComponentName, S> = K extends keyof ComponentStates
 
 /**
  * A slot's style: a style, or a function of the component's state that
- * returns one, called on each render.
+ * returns one, called on each render. A property the function leaves
+ * undefined keeps the style under it.
  */
 export type SlotStyle<State> =
   | Style
@@ -130,13 +131,20 @@ export interface StyleProps<K extends ComponentName> {
 
 type AnySlotStyle = SlotStyle<never> | undefined;
 
-/** A slot style for a state: the function's result, or the style. */
+/**
+ * A slot style for a state: the style, or the function's result, without
+ * the properties it leaves undefined, so they keep the style under them.
+ */
 function resolve(style: AnySlotStyle, state: unknown): Style | undefined {
   if (typeof style !== 'function') return style;
-  return (
-    (style as (state: unknown) => Style | false | null | undefined)(state) ||
-    undefined
-  );
+  const result = (
+    style as (state: unknown) => Style | false | null | undefined
+  )(state);
+  if (!result) return undefined;
+  const set: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(result))
+    if (value !== undefined) set[key] = value;
+  return set as Style;
 }
 
 /**
