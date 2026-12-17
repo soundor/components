@@ -62,11 +62,4 @@ const theme = createTheme({
 });
 ```
 
-These components take state styles, each given the state its page documents:
-
-| Component                               | State                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------ |
-| [Toggle](/docs/components/toggle#state) | `ToggleState`: `on`, `mixed`, `hovered`, `pressed`, `focusVisible`, `disabled` |
-| [Button](/docs/components/button#state) | `ButtonState`: `hovered`, `pressed`, `focusVisible`, `disabled`, `loading`     |
-
-Other slots take styles only. A state slot, such as Toggle's `mixed`, still applies over its part in that state. Canvas parts, such as a Knob's arc or a Plot, keep their colour props: what they draw each frame does not call styles.
+A component that takes state styles lists its state on its page, under **Props**, and says which slots get it. Other slots take styles only. A state slot, such as Toggle's `mixed`, still applies over its part in that state. Canvas parts, such as a Knob's arc or a Plot, keep their colour props: what they draw each frame does not call styles.
