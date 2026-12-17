@@ -62,10 +62,29 @@ pointer events: presses reach the plot and its markers.
 
 It takes the standalone Spectrogram's `source`, `amplitudeRange`, `bins`,
 `historyLength`, `colorMap` and `resetKey`. Its size, frequency range and
-scale come from the plot, and `xAxis` picks another x axis by its `id`. The
-history starts over when the frame's frequencies change: a new axis domain or
-scale, or a resize where the axis is inset. It is announced as an image
+scale come from the plot. The history starts over when the frame's
+frequencies change: a new axis domain or scale, or a resize where the axis is
+inset. It is announced as an image
 (`Spectrogram` unless you give an `accessibilityLabel`) inside the plot's.
+
+### Frequency on the y axis
+
+With `frequencyAxis="y"`, frequency runs up the plot's y axis, with its range
+and scale, and time runs across, the line moving right. Time takes no axis of
+its own: it fills the frame across, whatever the x axis is, as it fills it
+down with frequency on x (the default). The spectrogram follows the plot's
+default axis in that direction.
+
+<Demo name="plot-spectrogram-frequency-y" height={300} />
+
+```tsx
+<Plot width={440} height={260}>
+  <Plot.XAxis domain={[0, 1]} hidden />
+  <Plot.YAxis domain={[20, 20_000]} scale="log" format={formatters.frequency} />
+  <Plot.Spectrogram source={spectrum} frequencyAxis="y" />
+  <Plot.Grid />
+</Plot>
+```
 
 ## Props
 

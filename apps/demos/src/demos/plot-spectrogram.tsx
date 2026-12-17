@@ -7,7 +7,7 @@ import {
 import { useEffect, useState } from 'react';
 
 /** A sweeping tone and its harmonics, in 512 bins to 24 kHz. */
-function simulate() {
+export function simulate() {
   const values = new Float32Array(512).fill(-90);
   const frame: SpectrumFrame = { values, frequencyRange: [0, 24_000] };
   const listeners = new Set<() => void>();

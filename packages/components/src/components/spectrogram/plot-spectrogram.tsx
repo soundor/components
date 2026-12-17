@@ -14,30 +14,43 @@ export interface PlotSpectrogramProps extends Omit<
   | 'style'
   | 'styles'
 > {
-  /** The x axis whose frequencies it follows: the Plot's own by default. */
-  xAxis?: string;
+  /**
+   * The Plot's axis that frequency follows, with its range and scale: `'x'`,
+   * time running down, or `'y'`, time running across. Time ignores the
+   * other axis and fills the frame.
+   */
+  frequencyAxis?: 'x' | 'y';
 }
 
 /**
- * A spectrogram in a Plot's frame, under its grid and series: frequency
- * across, on the Plot's x axis and its scale, and time down, the newest row
- * at the sweep's line. It takes no pointer events.
+ * A spectrogram in a Plot's frame, under its grid and series: frequency on
+ * one of the Plot's axes, with its scale, and time across the frame the
+ * other way, the newest row or column at the sweep's line. It takes no
+ * pointer events.
  */
-export function PlotSpectrogram({ xAxis, ...props }: PlotSpectrogramProps) {
+export function PlotSpectrogram({
+  frequencyAxis = 'x',
+  ...props
+}: PlotSpectrogramProps) {
+  if (frequencyAxis !== 'x' && frequencyAxis !== 'y')
+    throw new Error(
+      `Plot.Spectrogram takes a frequencyAxis of 'x' or 'y', not ${JSON.stringify(frequencyAxis)}.`,
+    );
   const space = usePlotSpace('Plot.Spectrogram');
   const host = usePlotUnderlay('Plot.Spectrogram');
-  const axis = space.resolve({ xAxis });
-  if (!axis) return null;
-  const { rect, x } = axis.coordinates;
+  const across = frequencyAxis === 'x';
+  const { coordinates, x, y } = space;
+  const { rect } = coordinates;
   if (!(rect.width > 0 && rect.height > 0)) return null;
   // The frequencies at the frame's edges, past the axis's ends where a safe
-  // zone insets it: each column is where the Plot maps its frequency. Rounded,
-  // so that a render with the same frame keeps the history.
-  const edge = (px: number) => Number(x.invert(px).toPrecision(9));
-  const frequencyRange = [
-    edge(rect.left),
-    edge(rect.left + rect.width),
-  ] as const;
+  // zone insets it: each column (or row) is where the Plot maps its
+  // frequency. Rounded, so that a render with the same frame keeps the
+  // history.
+  const edge = (px: number) =>
+    Number((across ? coordinates.x : coordinates.y).invert(px).toPrecision(9));
+  const frequencyRange = across
+    ? ([edge(rect.left), edge(rect.left + rect.width)] as const)
+    : ([edge(rect.top + rect.height), edge(rect.top)] as const);
   return (
     <Portal host={host}>
       <View
@@ -56,8 +69,8 @@ export function PlotSpectrogram({ xAxis, ...props }: PlotSpectrogramProps) {
           width={rect.width}
           height={rect.height}
           frequencyRange={frequencyRange}
-          frequencyScale={axis.x.scale ?? 'linear'}
-          orientation="vertical"
+          frequencyScale={(across ? x.scale : y.scale) ?? 'linear'}
+          orientation={across ? 'vertical' : 'horizontal'}
           style={{ ...fillBox, pointerEvents: 'none' }}
         />
       </View>
