@@ -57,8 +57,9 @@ export function choice<const T extends string>(
  * layout and no 2D context, so a ResizeObserver reports the size `resize`
  * gives, and each canvas's context records its fills and the images it
  * draws. A canvas that is not in the tree (a picture a display draws from)
- * keeps its pixels: flat `#rrggbb` fills, at their `globalAlpha`, and
- * `putImageData`, read back with `pixelsOf`. Restore with
+ * keeps its pixels: flat `#rrggbb` fills, at their `globalAlpha`,
+ * `putImageData`, `clearRect`, and another such canvas drawn with
+ * `drawImage` (nearest pixel, unblended), read back with `pixelsOf`. Restore with
  * `vi.restoreAllMocks()`.
  */
 export function stubCanvases() {
@@ -103,7 +104,7 @@ export function stubCanvases() {
       data: new Uint8ClampedArray(width * height * 4),
     };
     rasters.set(this, raster);
-    return rasterContext(raster);
+    return rasterContext(raster, (node) => rasters.get(node as object));
   });
   const context = () =>
     new Proxy({} as Record<string | symbol, unknown>, {
@@ -181,12 +182,17 @@ export function stubCanvases() {
   return { fills, draws, pixelsOf, resize };
 }
 
-/** A 2D context over pixels, for the few calls displays make off screen. */
-function rasterContext(raster: {
+interface Raster {
   width: number;
   height: number;
   data: Uint8ClampedArray;
-}) {
+}
+
+/** A 2D context over pixels, for the few calls displays make off screen. */
+function rasterContext(
+  raster: Raster,
+  rasterOf: (node: unknown) => Raster | undefined,
+) {
   const { width, height, data } = raster;
   const state = { fillStyle: '#000000', globalAlpha: 1 };
   const rgb = (color: string) => {
@@ -223,6 +229,35 @@ function rasterContext(raster: {
           data[i + 1] = mix(g!, 1);
           data[i + 2] = mix(b!, 2);
           data[i + 3] = out * 255;
+        }
+    },
+    clearRect(x: number, y: number, w: number, h: number) {
+      for (let py = Math.max(0, y); py < Math.min(height, y + h); py++)
+        data.fill(
+          0,
+          (py * width + Math.max(0, x)) * 4,
+          (py * width + Math.min(width, x + w)) * 4,
+        );
+    },
+    drawImage(
+      source: unknown,
+      sx: number,
+      sy: number,
+      sw: number,
+      sh: number,
+      dx: number,
+      dy: number,
+      dw: number,
+      dh: number,
+    ) {
+      const from = rasterOf(source);
+      if (!from || dw <= 0 || dh <= 0) return;
+      for (let py = Math.max(0, dy); py < Math.min(height, dy + dh); py++)
+        for (let px = Math.max(0, dx); px < Math.min(width, dx + dw); px++) {
+          const col = Math.floor(sx + ((px - dx + 0.5) * sw) / dw);
+          const row = Math.floor(sy + ((py - dy + 0.5) * sh) / dh);
+          const at = (row * from.width + col) * 4;
+          data.set(from.data.subarray(at, at + 4), (py * width + px) * 4);
         }
     },
     createImageData: (w: number, h: number) => ({

@@ -62,7 +62,8 @@ pointer events: presses reach the plot and its markers.
 
 It takes the standalone Spectrogram's `source`, `amplitudeRange`, `bins`,
 `historyLength`, `mode`, `colorMap` and `resetKey`. With `mode="scroll"` the
-newest frame stays at the top (or, with frequency on y, at the right). Its size, frequency range and
+newest frame stays at the top (or, with frequency on y, at the right), and the
+history slides smoothly away from it, as the standalone Spectrogram's does. Its size, frequency range and
 scale come from the plot. The history starts over when the frame's
 frequencies change: a new axis domain or scale, or a resize where the axis is
 inset. It is announced as an image

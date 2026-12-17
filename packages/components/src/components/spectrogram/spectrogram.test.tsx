@@ -55,6 +55,10 @@ function frameClock() {
 }
 
 async function setup(props: Partial<Parameters<typeof Spectrogram>[0]> = {}) {
+  // One instant, unless a test moves it: frames come at once, and a scroll
+  // shows each as it comes.
+  if (!vi.isMockFunction(performance.now))
+    vi.spyOn(performance, 'now').mockReturnValue(0);
   const canvas = stubCanvases();
   const frame = frameClock();
   const source = frames(level(-45));
@@ -108,6 +112,35 @@ test('a colour change colours the history at once', async () => {
   expect(picture.at(0, 0)).not.toBe(before);
 });
 
+/** Sums a pixel's channels: how bright it is. */
+const brightness = (pixel: string) =>
+  pixel
+    .split(',')
+    .slice(0, 3)
+    .map(Number)
+    .reduce((a, b) => a + b);
+
+test('scrolling across, the newest frame is at the right edge, copied unscaled', async () => {
+  const { canvas, frame, source } = await setup({ mode: 'scroll' });
+  source.publish(level(0));
+  await frame();
+  // Two frames, in four slots of 50 px: one image, a window of the picture
+  // as wide as the canvas, not stretched.
+  const draw = canvas.draws.at(-1)!;
+  const [x, y, w, h] = draw.from;
+  expect([y, w, h]).toEqual([0, 200, 100]);
+  expect(draw.to).toEqual([0, 0, 200, 100]);
+  const film = canvas.pixelsOf(draw.source)!;
+  // The newest, 0 dB, at the right; -45 dB before it; nothing yet before that.
+  expect(film.at(x + 150, 50)).toBe(film.at(x + 199, 50));
+  expect(brightness(film.at(x + 199, 50))).toBeGreaterThan(
+    brightness(film.at(x + 149, 50)),
+  );
+  expect(film.at(x + 100, 50)).toBe(film.at(x + 149, 50));
+  expect(brightness(film.at(x + 149, 50))).toBeGreaterThan(0);
+  expect(film.at(x + 99, 50)).toBe('0,0,0,0');
+});
+
 test('scrolling down, the newest frame is at the top and the history below it, with no line', async () => {
   const { canvas, frame, source } = await setup({
     orientation: 'vertical',
@@ -118,38 +151,52 @@ test('scrolling down, the newest frame is at the top and the history below it, w
   source.publish(level(0));
   await frame();
   const fills = canvas.fills.length;
-  const [newer, older] = canvas.draws.slice(-2);
-  const picture = canvas.pixelsOf(newer!.source)!;
-  // Three frames in four slots: the three rows drawn from the top (100 px
-  // for four slots), newest first; then the slot not yet written.
-  expect(newer!.to).toEqual([0, 0, 200, 75]);
-  expect(older!.to).toEqual([0, 75, 200, 25]);
-  const [, top] = newer!.from;
-  expect(picture.at(0, top)).not.toBe(picture.at(0, top + 1));
-  expect(picture.at(0, top + 1)).not.toBe(picture.at(0, top + 2));
-  // 0 dB, the loudest, at the top.
-  const brightness = (pixel: string) =>
-    pixel
-      .split(',')
-      .slice(0, 3)
-      .map(Number)
-      .reduce((a, b) => a + b);
-  expect(brightness(picture.at(0, top))).toBeGreaterThan(
-    brightness(picture.at(0, top + 1)),
-  );
+  const draw = canvas.draws.at(-1)!;
+  const [x, y, w, h] = draw.from;
+  expect([x, w, h]).toEqual([0, 200, 100]);
+  expect(draw.to).toEqual([0, 0, 200, 100]);
+  const film = canvas.pixelsOf(draw.source)!;
+  // Three frames in four slots of 25 px, newest first: 0, -20, -45 dB.
+  const top = film.at(50, y);
+  const second = film.at(50, y + 25);
+  const third = film.at(50, y + 50);
+  expect(brightness(top)).toBeGreaterThan(brightness(second));
+  expect(brightness(second)).toBeGreaterThan(brightness(third));
+  expect(brightness(third)).toBeGreaterThan(0);
+  expect(film.at(50, y + 99)).toBe('0,0,0,0');
   expect(canvas.fills.length).toBe(fills);
 });
 
-test('scrolling across, the newest frame is at the right edge', async () => {
+test('a scroll slides a frame in over the time frames take to come, then rests', async () => {
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
   const { canvas, frame, source } = await setup({ mode: 'scroll' });
-  source.publish(level(0));
+  const left = () => canvas.draws.at(-1)!.from[0];
+  // Frames 100 ms apart, 50 px a slot: a frame takes 100 ms to slide in.
+  now = 100;
+  source.publish(level(-20));
   await frame();
-  const [older, newer] = canvas.draws.slice(-2);
-  // Two frames in four slots, 50 px each: the two not yet written at the
-  // left, the frames at the right, the newest last.
-  expect(older!.to).toEqual([0, 0, 100, 100]);
-  expect(newer!.to).toEqual([100, 0, 100, 100]);
-  expect(newer!.from).toEqual([0, 0, 2, 8]);
+  const start = left();
+  now = 150;
+  await frame();
+  expect(left()).toBe(start + 25);
+  now = 200;
+  await frame();
+  expect(left()).toBe(start + 50);
+  // There, it asks for no more frames until the next one comes.
+  const draws = canvas.draws.length;
+  now = 250;
+  await frame();
+  expect(canvas.draws.length).toBe(draws);
+  // A frame after a pause slides in from when it comes, not at once, and at
+  // the rate before the pause.
+  now = 900;
+  source.publish(level(-10));
+  await frame();
+  expect(left()).toBe(start + 50);
+  now = 950;
+  await frame();
+  expect(left()).toBe(start + 75);
 });
 
 test('a mode other than sweep or scroll throws, naming Spectrogram', async () => {

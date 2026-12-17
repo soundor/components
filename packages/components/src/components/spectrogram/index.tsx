@@ -5,6 +5,7 @@ import type { PlotSource } from '../../chart/series';
 import { clamp, type Domain, type ValueScale } from '../../internal/scale';
 import { useComponent, useTheme, type StyleProps } from '../../theme';
 import { fillBox, useCanvasBox, useDrawing } from '../shared/display';
+import { createFilm } from './film';
 import { createHistory, type SpectrumFrame } from './history';
 import { createTexture, paletteOf, type SpectrogramTexture } from './texture';
 
@@ -34,6 +35,55 @@ export interface SpectrogramProps extends StyleProps<'Spectrogram'> {
   /** Change this key to clear accumulated frames. */
   resetKey?: string | number;
   accessibilityLabel?: string;
+}
+
+/** Slots a scroll keeps past those it shows. */
+const spare = 2;
+
+/**
+ * A scroll's position, in frames, the newest's end at `total`: it moves on
+ * at the rate frames arrive, so a frame slides in over about as long as the
+ * next takes to come, whenever the display is drawn.
+ */
+function createMotion() {
+  let shown = 0;
+  let drawn = 0;
+  let pushed = -Infinity;
+  /** How long frames take to arrive, on average (ms); 0 until known. */
+  let interval = 0;
+  return {
+    /**
+     * Times a frame's arrival, `total` frames before it. Where the scroll
+     * had caught up, it moves on from now: the time it waited is not motion.
+     */
+    arrived(now: number, total: number) {
+      const gap = now - pushed;
+      // Not after a pause: a source that stops and starts is no slower.
+      if (gap > 0 && gap < 500)
+        interval = interval ? interval * 0.8 + gap * 0.2 : gap;
+      pushed = now;
+      if (shown >= total) drawn = now;
+    },
+    /**
+     * Where the scroll is now: on from where it was, up to the newest frame
+     * and never more than the spare slots behind it. Until a rate is known,
+     * at the newest frame.
+     */
+    advance(total: number, now: number) {
+      const since = Math.max(0, now - drawn);
+      drawn = now;
+      const moved = interval
+        ? shown + since / Math.min(250, Math.max(4, interval))
+        : total;
+      shown = Math.min(total, Math.max(total - spare, moved));
+      return shown;
+    },
+  };
+}
+
+/** `value` within `[0, length)`. */
+function wrap(value: number, length: number) {
+  return ((value % length) + length) % length;
 }
 
 /** A bounded, incremental display of precomputed spectrum frames. */
@@ -118,16 +168,19 @@ export function SpectrogramCanvas({
   const [floor, ceiling] = amplitudeRange;
   const capacity = clamp(Math.floor(historyLength) || 1, 1, 1024);
   const resolution = clamp(Math.floor(bins) || 2, 2, 512);
-  const history = useMemo(
-    () => createHistory(capacity, resolution, [low, high], frequencyScale),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- source and resetKey identify a new sweep
-    [capacity, resolution, low, high, frequencyScale, source, resetKey],
-  );
   const scroll = mode === 'scroll';
+  // A scroll keeps two slots more than it shows: the frame sliding in and the
+  // one sliding out are both partly on screen.
+  const slots = scroll ? capacity + spare : capacity;
+  const history = useMemo(
+    () => createHistory(slots, resolution, [low, high], frequencyScale),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- source and resetKey identify a new sweep
+    [slots, resolution, low, high, frequencyScale, source, resetKey],
+  );
   const texture = useMemo(
     () =>
       createTexture(
-        capacity,
+        slots,
         resolution,
         orientation,
         // Down a scroll, newest first: the slots in reverse.
@@ -137,6 +190,19 @@ export function SpectrogramCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [history, orientation, scroll],
   );
+  const film = useMemo(
+    () => (scroll ? createFilm(texture, slots, capacity, orientation) : null),
+    [texture, slots, capacity, orientation, scroll],
+  );
+  /** Where a scroll is: in frames, moving at the rate they arrive. */
+  const motion = useMemo(
+    () => createMotion(),
+    // A new history starts again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [history],
+  );
+  /** Draws again: while a scroll is still sliding toward its newest frame. */
+  const again = useRef<() => void>(() => {});
   const palette = useMemo(
     () => paletteOf(colorMap, theme.color.lime, theme.color.display),
     [colorMap, theme.color.lime, theme.color.display],
@@ -162,13 +228,13 @@ export function SpectrogramCanvas({
     }
     // Only the slots written since the last frame, or all of them.
     const count = recolour ? history.size : history.pending;
-    const first = (history.next + capacity - count) % capacity;
+    const first = (history.next + slots - count) % slots;
     for (let i = 0; i < count; i++) {
-      const slot = (first + i) % capacity;
+      const slot = (first + i) % slots;
       texture.write(slot, history.values, slot * resolution);
     }
-    if (count === capacity || first + count > capacity) {
-      texture.put(0, capacity - 1);
+    if (count === slots || first + count > slots) {
+      texture.put(0, slots - 1);
     } else if (count > 0) {
       texture.put(first, first + count - 1);
     }
@@ -219,31 +285,67 @@ export function SpectrogramCanvas({
       else ctx.fillRect(0, a, across, b - a);
       return;
     }
-    if (horizontal) {
-      // Oldest to newest, left to right: the slots from the next one, then
-      // those before it, the newest at the right edge.
-      const older = capacity - history.next;
-      strip(history.next, capacity, 0, at(older));
-      strip(0, history.next, at(older), timePixels);
-    } else {
-      // Newest to oldest, top to bottom: the reversed picture's rows from the
-      // newest slot's down, then those above it.
-      const newest = capacity - 1 - ((history.next + capacity - 1) % capacity);
-      strip(newest, capacity, 0, at(capacity - newest));
-      strip(0, newest, at(capacity - newest), timePixels);
-    }
+    if (!film?.ready) return;
+    // The slots at the display's size, painted once each: all of them for a
+    // new size or colours, else only those written since the last frame.
+    const reversed = !horizontal;
+    if (film.fit(timePixels, across) || recolour)
+      for (let i = 0; i < slots; i++) film.paint(i);
+    else
+      for (let i = 0; i < count; i++) {
+        const slot = (first + i) % slots;
+        film.paint(reversed ? slots - 1 - slot : slot);
+      }
+    const shown = motion.advance(history.total, performance.now());
+    if (shown < history.total) again.current();
+    // Where the window starts, in the picture's slots: the oldest shown at
+    // the left, or, down the reversed picture, the newest at the top. It runs
+    // on into the second run, and is copied unscaled at a whole pixel.
+    const from = film.pixelAt(
+      horizontal ? wrap(shown - capacity, slots) : wrap(-shown, slots),
+    );
+    if (horizontal)
+      ctx.drawImage(
+        film.node,
+        from,
+        0,
+        timePixels,
+        across,
+        0,
+        0,
+        timePixels,
+        across,
+      );
+    else
+      ctx.drawImage(
+        film.node,
+        0,
+        from,
+        across,
+        timePixels,
+        0,
+        0,
+        across,
+        timePixels,
+      );
   });
+  useLayoutEffect(() => {
+    again.current = invalidate;
+  }, [invalidate]);
   useLayoutEffect(() => {
     const append = () => {
       const frame = source.get();
       if (!frame) return;
+      const before = history.total;
       history.push(frame);
+      // A frame refused (no range, say) is not timed.
+      if (history.total > before) motion.arrived(performance.now(), before);
       invalidate();
     };
     const unsubscribe = source.subscribe(append);
     append();
     return unsubscribe;
-  }, [source, history, invalidate]);
+  }, [source, history, motion, invalidate]);
   return (
     <Canvas
       ref={box.node}
