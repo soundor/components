@@ -77,6 +77,20 @@ const [time, setTime] = useState(250);
 />;
 ```
 
+## Styling the state
+
+A slot style can be a function of a ValueField's [state](#state): for example, a lighter well while a value is typed, or a mark of your own for a value that could not be read. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+```tsx
+<ValueField
+  label="Time"
+  styles={{
+    control: ({ editing }) =>
+      editing && { backgroundColor: theme.color.surfaceElevated },
+  }}
+/>
+```
+
 ## Keyboard and accessibility
 
 The field takes the same keys as a Knob while it is focused. `Enter` opens it for typing, `Enter` again applies and `Esc` leaves the value as it was. A double-click opens it for typing too, so the pointer's reset is `Alt`-click (`Option`-click on a Mac); from the keyboard, `Delete` or `Backspace` resets it. While you type, the field is a text input, so the platform's own editing and selection shortcuts apply. An invalid entry is announced with the hint "Enter a valid value". See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
@@ -97,4 +111,13 @@ See [Mixed values](/docs/components#mixed-values) for editing multiple items.
 <auto-type-table
   path="packages/components/src/internal/range.ts"
   name="MixedRangeProps"
+/>
+
+### State
+
+What a slot style function receives.
+
+<auto-type-table
+  path="packages/components/src/components/value-field/value-field.tsx"
+  name="ValueFieldState"
 />

@@ -42,6 +42,17 @@ const [feedback, setFeedback] = useState(0.4);
 <Knob parameter={parameters.gain} color="#ff7a59" />
 ```
 
+## Styling the state
+
+A slot style can be a function of a Knob's [state](#state): for example, the value's text while the knob is dragged, or its label while it shows focus. The arc and the pointer are drawn, not styled: they take `color`. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+```tsx
+<Knob
+  label="Gain"
+  styles={{ value: ({ pressed }) => pressed && { color: theme.color.text } }}
+/>
+```
+
 ## Keyboard and accessibility
 
 A read-only parameter's value can be focused and read without being edited. A `ContextMenu` can still offer Copy. A `disabled` knob cannot take focus.
@@ -64,4 +75,13 @@ See [Mixed values](/docs/components#mixed-values) for editing multiple items.
 <auto-type-table
   path="packages/components/src/internal/range.ts"
   name="MixedRangeProps"
+/>
+
+### State
+
+What a slot style function receives.
+
+<auto-type-table
+  path="packages/components/src/components/knob/knob.tsx"
+  name="KnobState"
 />

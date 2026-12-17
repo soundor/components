@@ -238,6 +238,28 @@ export interface RangeInteraction {
   wheelStep?: number;
 }
 
+/**
+ * A Knob's, Slider's or Fader's state: what its slot style functions are
+ * given.
+ */
+export interface RangeControlState {
+  /** The pointer is over the control. */
+  hovered: boolean;
+  /** Held by the pointer: pressed, or dragged. */
+  pressed: boolean;
+  /** It has keyboard focus and shows it, with its focus ring. */
+  focusVisible: boolean;
+  /** Disabled, or bound to a read-only parameter. */
+  disabled: boolean;
+  mixed: boolean;
+}
+
+/** The state a range control's slots are given. */
+export function rangeState(control: RangeControlState): RangeControlState {
+  const { hovered, pressed, focusVisible, disabled, mixed } = control;
+  return { hovered, pressed, focusVisible, disabled, mixed };
+}
+
 export function useRangeControl(
   props: MixedRangeProps,
   options: RangeInteraction = {},

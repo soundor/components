@@ -9,7 +9,12 @@ import {
 } from 'react';
 
 import type { ButtonState } from '../components/button/button';
+import type { FaderState } from '../components/fader/fader';
+import type { KnobState } from '../components/knob/knob';
+import type { SliderState } from '../components/slider/slider';
+import type { TextFieldState } from '../components/text-field/text-field';
 import type { ToggleState } from '../components/toggle/toggle';
+import type { ValueFieldState } from '../components/value-field/value-field';
 import { registerFonts } from './fonts';
 import { tokens } from './tokens';
 
@@ -97,6 +102,11 @@ type ComponentName = keyof ComponentSlots;
 export interface ComponentStates {
   Toggle: Record<ComponentSlots['Toggle'], ToggleState>;
   Button: Record<ComponentSlots['Button'], ButtonState>;
+  Knob: Record<ComponentSlots['Knob'], KnobState>;
+  Slider: Record<ComponentSlots['Slider'], SliderState>;
+  Fader: Record<ComponentSlots['Fader'], FaderState>;
+  ValueField: Record<ComponentSlots['ValueField'], ValueFieldState>;
+  TextField: Record<ComponentSlots['TextField'], TextFieldState>;
 }
 
 type SlotState<K extends ComponentName, S> = K extends keyof ComponentStates

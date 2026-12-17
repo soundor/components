@@ -3,6 +3,7 @@ import { Circle, Line, Path, Svg } from '@soundor/react/svg';
 
 import { useKnob, type MixedRangeProps } from '../../headless';
 import { withActions, type HostProps } from '../../internal/host';
+import { rangeState, type RangeControlState } from '../../internal/range';
 import {
   accents,
   ring,
@@ -24,6 +25,9 @@ function arc(c: number, radius: number, from: number, to: number) {
   const end = point(c, radius, b);
   return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${b - a > Math.PI ? 1 : 0} 1 ${end.x} ${end.y}`;
 }
+
+/** A Knob's state: what its slot style functions are given. */
+export type KnobState = RangeControlState;
 
 export interface KnobProps
   extends MixedRangeProps, HostProps, StyleProps<'Knob'> {
@@ -73,12 +77,17 @@ export function Knob({
   const b = point(middle, (d * 23) / 84, angle);
   const stroke = theme.size.arcWidth * (size === 'sm' ? 5 / 6 : 1);
   const accent = accents(theme, color);
+  const state = rangeState(r);
   return (
     <View
-      style={slot('root', {
-        alignItems: 'center',
-        opacity: r.disabled ? theme.opacity.opacityDisabled : 1,
-      })}
+      style={slot(
+        'root',
+        {
+          alignItems: 'center',
+          opacity: r.disabled ? theme.opacity.opacityDisabled : 1,
+        },
+        state,
+      )}
     >
       <Svg
         {...r.handlers}
@@ -87,12 +96,16 @@ export function Knob({
         width={d}
         height={d}
         viewBox={[0, 0, d, d]}
-        style={slot('control', {
-          borderRadius: middle,
-          cursor: r.disabled ? 'default' : 'ns-resize',
-          opacity: r.pressed ? theme.opacity.opacityPressed : 1,
-          ...ring(theme, r.focusVisible),
-        })}
+        style={slot(
+          'control',
+          {
+            borderRadius: middle,
+            cursor: r.disabled ? 'default' : 'ns-resize',
+            opacity: r.pressed ? theme.opacity.opacityPressed : 1,
+            ...ring(theme, r.focusVisible),
+          },
+          state,
+        )}
       >
         <Path
           d={arc(middle, radius, start, start + extent)}
@@ -131,11 +144,15 @@ export function Knob({
       {showLabel && r.label && (
         <Text
           accessible={false}
-          style={slot('label', [
-            textStyle(theme, 'controlLabel'),
-            { marginTop: theme.spacing.spaceSm },
-            size === 'sm' && { fontSize: 11 },
-          ])}
+          style={slot(
+            'label',
+            [
+              textStyle(theme, 'controlLabel'),
+              { marginTop: theme.spacing.spaceSm },
+              size === 'sm' && { fontSize: 11 },
+            ],
+            state,
+          )}
         >
           {r.label}
         </Text>
@@ -143,16 +160,20 @@ export function Knob({
       {showValue && (
         <Text
           accessible={false}
-          style={slot('value', [
-            textStyle(theme, 'value'),
-            r.mixed && slot('mixed', { color: c.textMuted }),
-            {
-              marginTop:
-                showLabel && r.label
-                  ? theme.spacing.spaceXs
-                  : theme.spacing.spaceSm,
-            },
-          ])}
+          style={slot(
+            'value',
+            [
+              textStyle(theme, 'value'),
+              r.mixed && slot('mixed', { color: c.textMuted }, state),
+              {
+                marginTop:
+                  showLabel && r.label
+                    ? theme.spacing.spaceXs
+                    : theme.spacing.spaceSm,
+              },
+            ],
+            state,
+          )}
         >
           {r.valueText}
         </Text>

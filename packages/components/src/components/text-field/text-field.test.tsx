@@ -10,7 +10,7 @@ import {
   TextField,
   type IconProps,
   type IconRenderer,
-  type TextFieldIconState,
+  type TextFieldState,
 } from '../../index';
 import { defaultTheme } from '../../theme';
 
@@ -173,7 +173,7 @@ test.each([
 
 test("renderLeadingIcon draws for the field's state", async () => {
   const user = userEvent.setup();
-  const renderLeadingIcon = vi.fn<IconRenderer<TextFieldIconState>>(
+  const renderLeadingIcon = vi.fn<IconRenderer<TextFieldState>>(
     (_state, props, Icon) => Icon && <Icon {...props} />,
   );
   await render(
@@ -244,9 +244,7 @@ test.each([
 
 test("renderTrailingIcon draws for the field's state, without a trailingIcon", async () => {
   const user = userEvent.setup();
-  const renderTrailingIcon = vi.fn<IconRenderer<TextFieldIconState>>(
-    () => null,
-  );
+  const renderTrailingIcon = vi.fn<IconRenderer<TextFieldState>>(() => null);
   await render(
     <TextField label="Name" renderTrailingIcon={renderTrailingIcon} />,
   );

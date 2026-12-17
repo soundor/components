@@ -22,6 +22,23 @@ function splitNumber(formatted: string) {
   };
 }
 
+/** A ValueField's state: what its slot style functions are given. */
+export interface ValueFieldState {
+  /** The pointer is over the field. */
+  hovered: boolean;
+  /** Held by the pointer: pressed, or dragged. */
+  pressed: boolean;
+  /** It has keyboard focus and shows it, with its focus ring. */
+  focusVisible: boolean;
+  /** Its text is being typed. */
+  editing: boolean;
+  /** The text typed is not a value. */
+  invalid: boolean;
+  /** Disabled, or bound to a read-only parameter. */
+  disabled: boolean;
+  mixed: boolean;
+}
+
 export interface ValueFieldProps
   extends MixedRangeProps, HostProps, StyleProps<'ValueField'> {
   size?: ControlSize;
@@ -142,26 +159,39 @@ export function ValueField({
   // editing starts.
   const lineHeight = Math.ceil(theme.typography.value.fontSize * 1.2);
   const text = { ...textStyle(theme, 'value', c.text), lineHeight };
-  const style = slot('control', {
-    height: controlHeight(theme, size),
-    paddingHorizontal: theme.spacing.spaceMd,
-    borderRadius: theme.radius.radiusSm,
-    backgroundColor: c.surfaceInset,
-    borderWidth: theme.size.borderHairline,
-    borderColor: invalid
-      ? c.danger
-      : range.hovered || isEditing
-        ? c.borderStrong
-        : c.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    // From the start in both modes: typing then changes the text after the
-    // caret only, so the prefix and the number's first digit stay put.
-    justifyContent: 'flex-start',
-    overflow: 'hidden',
-    cursor: range.disabled ? 'default' : isEditing ? 'text' : 'ns-resize',
-    ...ring(theme, range.focusVisible || (isEditing && keyboardEdit)),
-  });
+  const state: ValueFieldState = {
+    hovered: range.hovered,
+    pressed: range.pressed,
+    focusVisible: range.focusVisible || (isEditing && keyboardEdit),
+    editing: isEditing,
+    invalid,
+    disabled: range.disabled,
+    mixed: range.mixed,
+  };
+  const style = slot(
+    'control',
+    {
+      height: controlHeight(theme, size),
+      paddingHorizontal: theme.spacing.spaceMd,
+      borderRadius: theme.radius.radiusSm,
+      backgroundColor: c.surfaceInset,
+      borderWidth: theme.size.borderHairline,
+      borderColor: invalid
+        ? c.danger
+        : range.hovered || isEditing
+          ? c.borderStrong
+          : c.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      // From the start in both modes: typing then changes the text after the
+      // caret only, so the prefix and the number's first digit stay put.
+      justifyContent: 'flex-start',
+      overflow: 'hidden',
+      cursor: range.disabled ? 'default' : isEditing ? 'text' : 'ns-resize',
+      ...ring(theme, state.focusVisible),
+    },
+    state,
+  );
   // A value at rest is shown whole: if its text is wider than the field's
   // room, it is made smaller to fit, down to a floor. The text sits in a row
   // wide enough not to squeeze it, so its own width is its natural width at
@@ -208,17 +238,21 @@ export function ValueField({
   }, [shownText, room, base, fontsReady, fontSize]);
   return (
     <View
-      style={slot('root', {
-        width,
-        alignSelf: 'flex-start',
-        gap: theme.spacing.spaceXs,
-        opacity: range.disabled ? theme.opacity.opacityDisabled : 1,
-      })}
+      style={slot(
+        'root',
+        {
+          width,
+          alignSelf: 'flex-start',
+          gap: theme.spacing.spaceXs,
+          opacity: range.disabled ? theme.opacity.opacityDisabled : 1,
+        },
+        state,
+      )}
     >
       {range.label && (
         <Text
           accessible={false}
-          style={slot('label', textStyle(theme, 'technical'))}
+          style={slot('label', textStyle(theme, 'technical'), state)}
         >
           {range.label.toUpperCase()}
         </Text>
@@ -234,16 +268,20 @@ export function ValueField({
             accessibilityHint={
               invalid ? 'Enter a valid value' : props.accessibilityHint
             }
-            style={slot('input', [
-              text,
-              {
-                flex: 1,
-                minWidth: 0,
-                textAlign: 'left',
-                height: lineHeight,
-                backgroundColor: 'transparent',
-              },
-            ])}
+            style={slot(
+              'input',
+              [
+                text,
+                {
+                  flex: 1,
+                  minWidth: 0,
+                  textAlign: 'left',
+                  height: lineHeight,
+                  backgroundColor: 'transparent',
+                },
+              ],
+              state,
+            )}
             onChangeText={() => {
               typedInMixed.current = true;
               setInvalid(false);
@@ -286,7 +324,7 @@ export function ValueField({
               style={[
                 text,
                 { flexShrink: 0, fontSize, opacity: fitted ? 1 : 0 },
-                range.mixed && slot('mixed', { color: c.textMuted }),
+                range.mixed && slot('mixed', { color: c.textMuted }, state),
               ]}
             >
               {display}
