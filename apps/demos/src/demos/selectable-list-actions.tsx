@@ -25,18 +25,30 @@ export default function Demo() {
         selectedIds={ids}
         onSelectionChange={select}
         renderItem={(item) => (
+          // One line: a long name is cut short, and the bank keeps its room.
           <View
-            style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              gap: 6,
+              minWidth: 0,
+            }}
           >
             <Text
               accessible={false}
-              style={{ color: theme.color.text, fontSize: 13 }}
+              numberOfLines={1}
+              style={{ color: theme.color.text, fontSize: 13, flexShrink: 1 }}
             >
               {item.label}
             </Text>
             <Text
               accessible={false}
-              style={{ color: theme.color.textMuted, fontSize: 11 }}
+              numberOfLines={1}
+              style={{
+                color: theme.color.textMuted,
+                fontSize: 11,
+                flexShrink: 0,
+              }}
             >
               {item.description}
             </Text>
