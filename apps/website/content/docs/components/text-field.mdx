@@ -98,6 +98,19 @@ const [name, setName] = useState('Warm Pad');
 
 `onChange` runs after every edit. `onSubmit` runs on Enter, which is the place to apply or save. Leave out `value` and pass `defaultValue` to let the field keep its own text.
 
+## Styling the state
+
+A slot style can be a function of a TextField's [state](#state): for example, an edge of your own while it is focused, or a label that changes once there is text. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+```tsx
+<TextField
+  label="Name"
+  styles={{
+    control: ({ focused }) => focused && { borderColor: theme.color.focus },
+  }}
+/>
+```
+
 ## Keyboard and accessibility
 
 The field is a text input, so the platform's own editing and selection shortcuts apply. `Enter` calls `onSubmit`, and with `clearOnEscape`, `Esc` empties the field. It is named by `label`, or by `accessibilityLabel` when you pass one. `error` is read as the field's hint, so the reason is announced with the field. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
@@ -123,11 +136,11 @@ Each side takes an icon (`leadingIcon` or `renderLeadingIcon`, `trailingIcon` or
   name="TextFieldTrailing"
 />
 
-### TextFieldIconState
+### State
 
-What `renderLeadingIcon` and `renderTrailingIcon` receive first; the icon's props are [IconProps](/docs/components/toggle#iconprops).
+What a slot style function, `renderLeadingIcon` and `renderTrailingIcon` receive first; the icon's props are [IconProps](/docs/components/toggle#iconprops).
 
 <auto-type-table
   path="packages/components/src/components/text-field/text-field.tsx"
-  name="TextFieldIconState"
+  name="TextFieldState"
 />

@@ -20,10 +20,10 @@ import type { ActionProps } from '../shared/action';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
 
 /**
- * What a TextField's `renderLeadingIcon` and `renderTrailingIcon` are given,
- * with the icon's props.
+ * A TextField's state: what its slot style functions, `renderLeadingIcon`
+ * and `renderTrailingIcon` are given.
  */
-export interface TextFieldIconState {
+export interface TextFieldState {
   focused: boolean;
   hovered: boolean;
   /** It has an `error` to show. */
@@ -52,7 +52,7 @@ export type TextFieldLeading =
        * drawing `leadingIcon`: given the state, the props to spread (the
        * icon's size and colour), and `leadingIcon`.
        */
-      renderLeadingIcon?: IconRenderer<TextFieldIconState>;
+      renderLeadingIcon?: IconRenderer<TextFieldState>;
       leadingText?: never;
     }
   | {
@@ -84,7 +84,7 @@ export type TextFieldTrailing =
        * drawing `trailingIcon`: given the state, the props to spread (the
        * icon's size and colour), and `trailingIcon`.
        */
-      renderTrailingIcon?: IconRenderer<TextFieldIconState>;
+      renderTrailingIcon?: IconRenderer<TextFieldState>;
       trailingText?: never;
     }
   | {
@@ -198,30 +198,34 @@ export function TextField({
     ]
       .filter((part) => part !== undefined && part !== '')
       .join(', ') || undefined;
-  const style = slot('control', {
-    height: controlHeight(theme, size),
-    paddingHorizontal: theme.spacing.spaceMd,
-    borderRadius: theme.radius.radiusSm,
-    backgroundColor: c.surfaceInset,
-    borderWidth: theme.size.borderHairline,
-    borderColor: invalid
-      ? c.danger
-      : focused || hovered
-        ? c.borderStrong
-        : c.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    overflow: 'hidden',
-    cursor: disabled ? 'default' : 'text',
-    ...ring(theme, false),
-  });
-  const iconState: TextFieldIconState = {
+  const state: TextFieldState = {
     focused,
     hovered,
     invalid,
     disabled,
     empty: own.value === '',
   };
+  const style = slot(
+    'control',
+    {
+      height: controlHeight(theme, size),
+      paddingHorizontal: theme.spacing.spaceMd,
+      borderRadius: theme.radius.radiusSm,
+      backgroundColor: c.surfaceInset,
+      borderWidth: theme.size.borderHairline,
+      borderColor: invalid
+        ? c.danger
+        : focused || hovered
+          ? c.borderStrong
+          : c.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      overflow: 'hidden',
+      cursor: disabled ? 'default' : 'text',
+      ...ring(theme, false),
+    },
+    state,
+  );
   const iconProps = {
     size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
     color: c.textMuted,
@@ -251,7 +255,7 @@ export function TextField({
   // goes to the field around it, which focuses the input.
   const iconBox = (
     Icon: IconType | undefined,
-    render: IconRenderer<TextFieldIconState> | undefined,
+    render: IconRenderer<TextFieldState> | undefined,
     side: 'marginRight' | 'marginLeft',
   ) =>
     (Icon !== undefined || render !== undefined) && (
@@ -264,22 +268,26 @@ export function TextField({
           pointerEvents: 'none',
         }}
       >
-        {drawIcon(Icon, render, iconState, iconProps)}
+        {drawIcon(Icon, render, state, iconProps)}
       </View>
     );
   return (
     <View
-      style={slot('root', {
-        width,
-        alignSelf: 'flex-start',
-        gap: theme.spacing.spaceXs,
-        opacity: disabled ? theme.opacity.opacityDisabled : 1,
-      })}
+      style={slot(
+        'root',
+        {
+          width,
+          alignSelf: 'flex-start',
+          gap: theme.spacing.spaceXs,
+          opacity: disabled ? theme.opacity.opacityDisabled : 1,
+        },
+        state,
+      )}
     >
       {label && (
         <Text
           accessible={false}
-          style={slot('label', textStyle(theme, 'technical'))}
+          style={slot('label', textStyle(theme, 'technical'), state)}
         >
           {label.toUpperCase()}
         </Text>
@@ -307,11 +315,15 @@ export function TextField({
             accessibilityLabel={name}
             accessibilityState={{ disabled: true }}
             numberOfLines={1}
-            style={slot('input', [
-              text,
-              { flex: 1, minWidth: 0 },
-              own.value === '' && { color: c.textMuted },
-            ])}
+            style={slot(
+              'input',
+              [
+                text,
+                { flex: 1, minWidth: 0 },
+                own.value === '' && { color: c.textMuted },
+              ],
+              state,
+            )}
           >
             {own.value === '' ? (placeholder ?? '') : own.value}
           </Text>
@@ -323,15 +335,19 @@ export function TextField({
             placeholder={placeholder}
             accessibilityLabel={name}
             accessibilityHint={hint}
-            style={slot('input', [
-              text,
-              {
-                flex: 1,
-                minWidth: 0,
-                height: lineHeight,
-                backgroundColor: 'transparent',
-              },
-            ])}
+            style={slot(
+              'input',
+              [
+                text,
+                {
+                  flex: 1,
+                  minWidth: 0,
+                  height: lineHeight,
+                  backgroundColor: 'transparent',
+                },
+              ],
+              state,
+            )}
             onChangeText={(next) => {
               own.setOwn(next);
               onChange?.(next);
@@ -366,9 +382,11 @@ export function TextField({
       {message && (
         <Text
           accessible={false}
-          style={slot('message', [
-            textStyle(theme, 'caption', invalid ? c.danger : c.textMuted),
-          ])}
+          style={slot(
+            'message',
+            [textStyle(theme, 'caption', invalid ? c.danger : c.textMuted)],
+            state,
+          )}
         >
           {message}
         </Text>

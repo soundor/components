@@ -1,6 +1,6 @@
 export { TextField } from './text-field';
 export type {
-  TextFieldIconState,
+  TextFieldState,
   TextFieldLeading,
   TextFieldOptions,
   TextFieldProps,

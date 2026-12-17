@@ -34,6 +34,19 @@ const [gain, setGain] = useState(0);
 />;
 ```
 
+## Styling the state
+
+A slot style can be a function of a Fader's [state](#state): for example, the thumb's edge while it is dragged, or the value's text while the fader shows focus. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+```tsx
+<Fader
+  label="Output"
+  styles={{
+    thumb: ({ pressed }) => pressed && { borderColor: theme.color.text },
+  }}
+/>
+```
+
 ## Keyboard and accessibility
 
 `←` `→` `↑` `↓` change the value by 1% of the range, `Page Up` and `Page Down` by 10%, and `Home` and `End` go to the minimum and maximum. `Shift` makes any of them ten times finer, in drag and wheel too. Double-click or `Alt`-click (`Option`-click on a Mac) resets the value, as do `Delete` and `Backspace`, and `Esc` cancels a drag. A screen reader hears the label and formatted value, and can increment, decrement, set or reset it. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
@@ -54,4 +67,13 @@ See [Mixed values](/docs/components#mixed-values) for editing multiple items.
 <auto-type-table
   path="packages/components/src/internal/range.ts"
   name="MixedRangeProps"
+/>
+
+### State
+
+What a slot style function receives.
+
+<auto-type-table
+  path="packages/components/src/components/fader/fader.tsx"
+  name="FaderState"
 />

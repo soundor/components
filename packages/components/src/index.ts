@@ -72,13 +72,21 @@ export {
   type TooltipContentProps,
 } from './components/tooltip';
 export type { PopupArrowProps } from './internal/popup/arrow';
-export { Knob, type KnobProps } from './components/knob';
-export { Slider, type SliderProps } from './components/slider';
-export { Fader, type FaderProps } from './components/fader';
-export { ValueField, type ValueFieldProps } from './components/value-field';
+export { Knob, type KnobProps, type KnobState } from './components/knob';
+export {
+  Slider,
+  type SliderProps,
+  type SliderState,
+} from './components/slider';
+export { Fader, type FaderProps, type FaderState } from './components/fader';
+export {
+  ValueField,
+  type ValueFieldProps,
+  type ValueFieldState,
+} from './components/value-field';
 export {
   TextField,
-  type TextFieldIconState,
+  type TextFieldState,
   type TextFieldLeading,
   type TextFieldOptions,
   type TextFieldProps,

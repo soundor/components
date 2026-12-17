@@ -3,6 +3,7 @@ import { Text, View } from '@soundor/react';
 import { useFader, type MixedRangeProps } from '../../headless';
 import { trueMinus } from '../../internal/format';
 import { withActions, type HostProps } from '../../internal/host';
+import { rangeState, type RangeControlState } from '../../internal/range';
 import {
   accents,
   ring,
@@ -12,6 +13,9 @@ import {
   type ControlSize,
   type StyleProps,
 } from '../../theme';
+
+/** A Fader's state: what its slot style functions are given. */
+export type FaderState = RangeControlState;
 
 export interface FaderProps
   extends MixedRangeProps, HostProps, StyleProps<'Fader'> {
@@ -57,20 +61,26 @@ export function Fader({
   const accent = accents(theme, color);
   const top = at(Math.max(r.normalized, r.origin));
   const bottom = at(Math.min(r.normalized, r.origin));
+  const state = rangeState(r);
   return (
     <View
-      style={slot('root', {
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        gap: theme.spacing.spaceSm,
-        opacity: r.disabled ? theme.opacity.opacityDisabled : 1,
-      })}
+      style={slot(
+        'root',
+        {
+          alignItems: 'center',
+          alignSelf: 'flex-start',
+          gap: theme.spacing.spaceSm,
+          opacity: r.disabled ? theme.opacity.opacityDisabled : 1,
+        },
+        state,
+      )}
     >
       <Text
         accessible={false}
         style={slot(
           'value',
           textStyle(theme, 'value', r.mixed ? c.textMuted : undefined),
+          state,
         )}
       >
         {r.valueText}
@@ -79,27 +89,35 @@ export function Fader({
         {...r.handlers}
         {...withActions(r.handlers, host)}
         ref={ref}
-        style={slot('control', {
-          width,
-          height: total,
-          marginLeft: ticks?.length ? 22 : 0,
-          borderRadius: theme.radius.radiusMd,
-          cursor: r.disabled ? 'default' : 'ns-resize',
-          opacity: r.pressed ? theme.opacity.opacityPressed : 1,
-          ...ring(theme, r.focusVisible),
-        })}
+        style={slot(
+          'control',
+          {
+            width,
+            height: total,
+            marginLeft: ticks?.length ? 22 : 0,
+            borderRadius: theme.radius.radiusMd,
+            cursor: r.disabled ? 'default' : 'ns-resize',
+            opacity: r.pressed ? theme.opacity.opacityPressed : 1,
+            ...ring(theme, r.focusVisible),
+          },
+          state,
+        )}
       >
         <View
-          style={slot('track', {
-            position: 'absolute',
-            top: height / 2,
-            bottom: height / 2,
-            left: (width - track) / 2,
-            width: track,
-            borderRadius: track / 2,
-            backgroundColor: c.track,
-            pointerEvents: 'none',
-          })}
+          style={slot(
+            'track',
+            {
+              position: 'absolute',
+              top: height / 2,
+              bottom: height / 2,
+              left: (width - track) / 2,
+              width: track,
+              borderRadius: track / 2,
+              backgroundColor: c.track,
+              pointerEvents: 'none',
+            },
+            state,
+          )}
         />
         {ticks
           ?.filter((tick) => tick >= r.min && tick <= r.max)
@@ -164,28 +182,36 @@ export function Fader({
           />
         )}
         <View
-          style={slot('thumb', [
-            {
-              position: 'absolute',
-              top: at(r.mixed ? 0.5 : r.normalized) - height / 2,
-              left: (width - cap) / 2,
-              width: cap,
-              height,
-              backgroundColor: c.control,
-              borderWidth: theme.size.borderHairline,
-              borderColor: r.hovered ? c.trackFill : c.controlRim,
-              borderRadius: theme.radius.radiusSm,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: theme.spacing.spaceXs,
-              pointerEvents: 'none',
-            },
-            r.mixed &&
-              slot('mixed', {
-                backgroundColor: c.surfaceInset,
-                borderColor: c.border,
-              }),
-          ])}
+          style={slot(
+            'thumb',
+            [
+              {
+                position: 'absolute',
+                top: at(r.mixed ? 0.5 : r.normalized) - height / 2,
+                left: (width - cap) / 2,
+                width: cap,
+                height,
+                backgroundColor: c.control,
+                borderWidth: theme.size.borderHairline,
+                borderColor: r.hovered ? c.trackFill : c.controlRim,
+                borderRadius: theme.radius.radiusSm,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: theme.spacing.spaceXs,
+                pointerEvents: 'none',
+              },
+              r.mixed &&
+                slot(
+                  'mixed',
+                  {
+                    backgroundColor: c.surfaceInset,
+                    borderColor: c.border,
+                  },
+                  state,
+                ),
+            ],
+            state,
+          )}
         >
           {!r.mixed &&
             [1, 2, 1].map((line, index) => (
@@ -205,10 +231,11 @@ export function Fader({
       {r.label && (
         <Text
           accessible={false}
-          style={slot('label', [
-            textStyle(theme, 'controlLabel'),
-            { fontSize: 11 },
-          ])}
+          style={slot(
+            'label',
+            [textStyle(theme, 'controlLabel'), { fontSize: 11 }],
+            state,
+          )}
         >
           {r.label}
         </Text>

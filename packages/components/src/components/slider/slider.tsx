@@ -2,6 +2,7 @@ import { Text, View } from '@soundor/react';
 
 import { useSlider, type MixedRangeProps } from '../../headless';
 import { withActions, type HostProps } from '../../internal/host';
+import { rangeState, type RangeControlState } from '../../internal/range';
 import {
   accents,
   ring,
@@ -11,6 +12,9 @@ import {
   type ControlSize,
   type StyleProps,
 } from '../../theme';
+
+/** A Slider's state: what its slot style functions are given. */
+export type SliderState = RangeControlState;
 
 export interface SliderProps
   extends MixedRangeProps, HostProps, StyleProps<'Slider'> {
@@ -50,13 +54,18 @@ export function Slider({
   const c = theme.color;
   const lo = Math.min(r.normalized, r.origin);
   const hi = Math.max(r.normalized, r.origin);
+  const state = rangeState(r);
   return (
     <View
-      style={slot('root', {
-        width,
-        gap: theme.spacing.spaceSm,
-        opacity: r.disabled ? theme.opacity.opacityDisabled : 1,
-      })}
+      style={slot(
+        'root',
+        {
+          width,
+          gap: theme.spacing.spaceSm,
+          opacity: r.disabled ? theme.opacity.opacityDisabled : 1,
+        },
+        state,
+      )}
     >
       <View
         style={{
@@ -68,10 +77,11 @@ export function Slider({
       >
         <Text
           accessible={false}
-          style={slot('label', [
-            textStyle(theme, 'controlLabel'),
-            { fontSize: 11 },
-          ])}
+          style={slot(
+            'label',
+            [textStyle(theme, 'controlLabel'), { fontSize: 11 }],
+            state,
+          )}
         >
           {r.label}
         </Text>
@@ -80,6 +90,7 @@ export function Slider({
           style={slot(
             'value',
             textStyle(theme, 'value', r.mixed ? c.textMuted : undefined),
+            state,
           )}
         >
           {r.valueText}
@@ -89,25 +100,33 @@ export function Slider({
         {...r.handlers}
         {...withActions(r.handlers, host)}
         ref={ref}
-        style={slot('control', {
-          height,
-          justifyContent: 'center',
-          cursor: r.disabled ? 'default' : 'pointer',
-          borderRadius: theme.radius.radiusSm,
-          opacity: r.pressed ? theme.opacity.opacityPressed : 1,
-          ...ring(theme, r.focusVisible),
-        })}
+        style={slot(
+          'control',
+          {
+            height,
+            justifyContent: 'center',
+            cursor: r.disabled ? 'default' : 'pointer',
+            borderRadius: theme.radius.radiusSm,
+            opacity: r.pressed ? theme.opacity.opacityPressed : 1,
+            ...ring(theme, r.focusVisible),
+          },
+          state,
+        )}
       >
         <View
-          style={slot('track', {
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            height: track,
-            borderRadius: track / 2,
-            pointerEvents: 'none',
-            backgroundColor: c.track,
-          })}
+          style={slot(
+            'track',
+            {
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              height: track,
+              borderRadius: track / 2,
+              pointerEvents: 'none',
+              backgroundColor: c.track,
+            },
+            state,
+          )}
         />
         <View
           style={{
@@ -132,26 +151,34 @@ export function Slider({
             />
           )}
           <View
-            style={slot('thumb', [
-              {
-                position: 'absolute',
-                left: percent(r.mixed ? 0.5 : r.normalized),
-                marginLeft: -thumb! / 2,
-                width: thumb,
-                height,
-                borderRadius: theme.radius.radiusXs,
-                backgroundColor: c.control,
-                borderWidth: theme.size.borderHairline,
-                borderColor: r.hovered ? c.trackFill : c.controlRim,
-                alignItems: 'center',
-                justifyContent: 'center',
-              },
-              r.mixed &&
-                slot('mixed', {
-                  backgroundColor: c.surfaceInset,
-                  borderColor: c.border,
-                }),
-            ])}
+            style={slot(
+              'thumb',
+              [
+                {
+                  position: 'absolute',
+                  left: percent(r.mixed ? 0.5 : r.normalized),
+                  marginLeft: -thumb! / 2,
+                  width: thumb,
+                  height,
+                  borderRadius: theme.radius.radiusXs,
+                  backgroundColor: c.control,
+                  borderWidth: theme.size.borderHairline,
+                  borderColor: r.hovered ? c.trackFill : c.controlRim,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                },
+                r.mixed &&
+                  slot(
+                    'mixed',
+                    {
+                      backgroundColor: c.surfaceInset,
+                      borderColor: c.border,
+                    },
+                    state,
+                  ),
+              ],
+              state,
+            )}
           >
             {!r.mixed && (
               <View
