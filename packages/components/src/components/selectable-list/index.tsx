@@ -2,13 +2,21 @@ import { Pressable, Text, View } from '@soundor/react';
 import {
   memo,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import type { AccessibilityActionEvent, UiNode } from 'soundor:ui';
+import type {
+  AccessibilityActionEvent,
+  KeyboardEvent,
+  PointerEvent,
+  UiNode,
+} from 'soundor:ui';
 
+import { useLatestCallback } from '../../internal/latest';
 import { requestContextMenu } from '../../internal/menu/context-menu-trigger';
 import {
   useSelection,
@@ -128,6 +136,23 @@ export interface SelectableListProps<T extends string>
    * item only; a menu with nothing in it closes at once.
    */
   itemMenu?: (item: SelectableListItem<T>) => ReactNode;
+  /**
+   * An option was activated: Enter, a double-click, or assistive
+   * technology's default action, such as loading a preset. Enter and the
+   * default action select first, then activate; a double-click selects on
+   * its first click and activates on its second. Space only selects, and a
+   * disabled item never activates.
+   */
+  onItemActivate?: (
+    id: T,
+    event: PointerEvent | KeyboardEvent | AccessibilityActionEvent,
+  ) => void;
+  /**
+   * The item focused, and scrolled to the middle of the view, when the list
+   * mounts: the preset in use, when a browser opens. Later changes do
+   * nothing; nothing is focused when the item is missing or disabled.
+   */
+  initialFocusId?: T;
 }
 
 /** A controlled selection of named items in a row or column. */
@@ -136,12 +161,21 @@ export function SelectableList<T extends string>({
   renderItem,
   itemActions,
   itemMenu,
+  onItemActivate,
+  initialFocusId,
   style,
   styles,
   ...options
 }: SelectableListProps<T>) {
   const { items, selectedIds, orientation = 'vertical' } = options;
-  const { attach, onFocus, select, onKeyDown, tabStop } = useSelection(options);
+  const { attach, onFocus, select, onKeyDown, tabStop, focus } =
+    useSelection(options);
+  const activate = useLatestCallback(onItemActivate);
+  const activatable = onItemActivate !== undefined;
+  const initialFocus = useRef(initialFocusId);
+  useEffect(() => {
+    if (initialFocus.current !== undefined) focus(initialFocus.current);
+  }, [focus]);
   const { theme, slot } = useComponent('SelectableList', { style, styles });
   const selected = new Set(selectedIds);
   // Each row is drawn again only when what it is given changes: its item,
@@ -157,6 +191,7 @@ export function SelectableList<T extends string>({
       onFocus={onFocus}
       select={select}
       onKeyDown={onKeyDown}
+      activate={activatable ? activate : undefined}
       renderItem={renderItem}
       itemActions={itemActions}
       itemMenu={itemMenu}
@@ -219,6 +254,11 @@ interface RowProps<T extends string>
   item: SelectableListItem<T>;
   selected: boolean;
   tabStop: boolean;
+  /** onItemActivate, the same function from render to render, if given. */
+  activate?: (
+    id: T,
+    event: PointerEvent | KeyboardEvent | AccessibilityActionEvent,
+  ) => void;
 }
 
 /**
@@ -233,6 +273,7 @@ const Row = memo(function Row<T extends string>({
   onFocus,
   select,
   onKeyDown,
+  activate,
   renderItem,
   itemActions,
   itemMenu,
@@ -284,7 +325,28 @@ const Row = memo(function Row<T extends string>({
       disabled={disabled}
       tabStop={tabStop}
       onFocus={() => onFocus(item.id)}
-      onPress={(event) => select(item, event)}
+      onPress={(event) => {
+        // A double-click's second click: its first selected, and
+        // onDoubleClick activates.
+        if (activate && event.type === 'click' && 'detail' in event)
+          if (event.detail > 1) return;
+        select(item, event);
+        // Enter, and assistive technology's default action, which is what
+        // Enter is to it; Space only selects.
+        if (
+          activate &&
+          (event.type === 'accessibilityaction' ||
+            ('key' in event && event.key === 'Enter'))
+        )
+          activate(item.id, event);
+      }}
+      onDoubleClick={
+        activate && !disabled
+          ? (event: PointerEvent) => {
+              if (event.button === 0) activate(item.id, event);
+            }
+          : undefined
+      }
       onKeyDown={(event) => onKeyDown(item.id, event)}
       style={({ focusVisible, hovered }) =>
         slot(

@@ -21,15 +21,16 @@ Import `useSelection` from `@soundor/components/headless`. Pass the items, the s
 
 ## Return value
 
-| Method                 | Wire it to                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `attach(id, node)`     | The item's node ref. Pass `null` on detach.                                                                              |
-| `tabStop(id)`          | The item's `tabStop` prop. Keep enabled items focusable even when this returns `false`.                                  |
-| `onFocus(id)`          | The item's focus handler. Call it whenever the item takes focus so it becomes the list's Tab stop.                       |
-| `onKeyDown(id, event)` | The item's key handler for navigation and extended keyboard selection.                                                   |
-| `select(item, event?)` | The item's activation handler. Pass the press event to support extended modifiers and Space. Disabled items are ignored. |
+| Method                 | Wire it to                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `attach(id, node)`     | The item's node ref. Pass `null` on detach.                                                                                                |
+| `tabStop(id)`          | The item's `tabStop` prop. Keep enabled items focusable even when this returns `false`.                                                    |
+| `onFocus(id)`          | The item's focus handler. Call it whenever the item takes focus so it becomes the list's Tab stop.                                         |
+| `onKeyDown(id, event)` | The item's key handler for navigation and extended keyboard selection.                                                                     |
+| `select(item, event?)` | The item's activation handler. Pass the press event to support extended modifiers and Space. Disabled items are ignored.                   |
+| `focus(id, options?)`  | Focuses an enabled item and scrolls it into view, to the middle unless `options.block` says otherwise; false if it is missing or disabled. |
 
-`attach`, `onFocus`, `onKeyDown` and `select` are the same functions from render to render, so they can be given to memoised rows. Focusing an item does not render the list: `onFocus` moves the Tab stop by setting `tabStop` on the nodes it was given by `attach`, and the hook keeps it there after each render. `tabStop(id)` is where the stop is before an item has been focused, so the nodes start right.
+`attach`, `onFocus`, `onKeyDown`, `select` and `focus` are the same functions from render to render, so they can be given to memoised rows. Focusing an item does not render the list: `onFocus` moves the Tab stop by setting `tabStop` on the nodes it was given by `attach`, and the hook keeps it there after each render. `tabStop(id)` is where the stop is before an item has been focused, so the nodes start right.
 
 Supply the focusable item nodes, accessibility roles and labels, selected states, and focus styles in your views. Wire Enter and Space to item activation if your item does not already handle them.
 
