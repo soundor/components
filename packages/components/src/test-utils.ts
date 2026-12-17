@@ -1,3 +1,4 @@
+import { createCanvas } from 'soundor:ui';
 import { vi } from 'vitest';
 
 import { formatters, parsers, type RangeParameter } from './index';
@@ -54,7 +55,11 @@ export function choice<const T extends string>(
 /**
  * Canvases that draw, for a display's tests: the simulated runtime has no
  * layout and no 2D context, so a ResizeObserver reports the size `resize`
- * gives, and each canvas's context records its fills.
+ * gives, and each canvas's context records its fills and the images it
+ * draws. A canvas that is not in the tree (a picture a display draws from)
+ * keeps its pixels: flat `#rrggbb` fills, at their `globalAlpha`, and
+ * `putImageData`, read back with `pixelsOf`. Restore with
+ * `vi.restoreAllMocks()`.
  */
 export function stubCanvases() {
   const observers = new Map<unknown, ResizeObserverCallback>();
@@ -72,6 +77,34 @@ export function stubCanvases() {
   /** Each rectangle filled: its colour and place, in the canvas's units. */
   const fills: { color: string; x: number; y: number; w: number; h: number }[] =
     [];
+  /** Each image drawn: its source, the part of it, and where it went. */
+  const draws: {
+    source: unknown;
+    from: [number, number, number, number];
+    to: [number, number, number, number];
+  }[] = [];
+  /** The pixels of each canvas not in the tree, RGBA row by row. */
+  const rasters = new WeakMap<
+    object,
+    { width: number; height: number; data: Uint8ClampedArray }
+  >();
+  const offscreen = Object.getPrototypeOf(createCanvas()) as {
+    getContext: (type: string) => unknown;
+  };
+  vi.spyOn(offscreen, 'getContext').mockImplementation(function (this: {
+    width?: number;
+    height?: number;
+  }) {
+    const width = Number(this.width ?? 300);
+    const height = Number(this.height ?? 150);
+    const raster = {
+      width,
+      height,
+      data: new Uint8ClampedArray(width * height * 4),
+    };
+    rasters.set(this, raster);
+    return rasterContext(raster);
+  });
   const context = () =>
     new Proxy({} as Record<string | symbol, unknown>, {
       get(target, key) {
@@ -80,6 +113,16 @@ export function stubCanvases() {
         if (key === 'fillRect')
           return (x: number, y: number, w: number, h: number) =>
             fills.push({ color: String(target['fillStyle']), x, y, w, h });
+        if (key === 'drawImage')
+          return (source: unknown, ...args: number[]) => {
+            const [sx, sy, sw, sh, dx, dy, dw, dh] =
+              args.length === 8 ? args : [0, 0, 0, 0, ...args, 0, 0];
+            draws.push({
+              source,
+              from: [sx!, sy!, sw!, sh!],
+              to: [dx!, dy!, dw!, dh!],
+            });
+          };
         if (key === 'createImageData' || key === 'getImageData')
           return (w: number, h: number) => ({
             width: w,
@@ -118,5 +161,102 @@ export function stubCanvases() {
       {} as ResizeObserver,
     );
   };
-  return { fills, resize };
+  /** A canvas's pixel at (x, y), as 'r,g,b,a', if it is not in the tree. */
+  const pixelsOf = (node: unknown) => {
+    const raster = rasters.get(node as object);
+    return (
+      raster && {
+        width: raster.width,
+        height: raster.height,
+        at: (x: number, y: number) =>
+          [
+            ...raster.data.slice(
+              (y * raster.width + x) * 4,
+              (y * raster.width + x) * 4 + 4,
+            ),
+          ].join(),
+      }
+    );
+  };
+  return { fills, draws, pixelsOf, resize };
+}
+
+/** A 2D context over pixels, for the few calls displays make off screen. */
+function rasterContext(raster: {
+  width: number;
+  height: number;
+  data: Uint8ClampedArray;
+}) {
+  const { width, height, data } = raster;
+  const state = { fillStyle: '#000000', globalAlpha: 1 };
+  const rgb = (color: string) => {
+    const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
+    if (!hex)
+      throw new Error(`The test canvas fills #rrggbb only, not ${color}`);
+    return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  };
+  return {
+    ...state,
+    get fillStyle() {
+      return state.fillStyle;
+    },
+    set fillStyle(value: string) {
+      state.fillStyle = value;
+    },
+    get globalAlpha() {
+      return state.globalAlpha;
+    },
+    set globalAlpha(value: number) {
+      state.globalAlpha = value;
+    },
+    fillRect(x: number, y: number, w: number, h: number) {
+      const [r, g, b] = rgb(state.fillStyle);
+      const alpha = state.globalAlpha;
+      for (let py = Math.max(0, y); py < Math.min(height, y + h); py++)
+        for (let px = Math.max(0, x); px < Math.min(width, x + w); px++) {
+          const i = (py * width + px) * 4;
+          const under = data[i + 3]! / 255;
+          const out = alpha + under * (1 - alpha);
+          const mix = (c: number, k: number) =>
+            out ? (c * alpha + data[i + k]! * under * (1 - alpha)) / out : 0;
+          data[i] = mix(r!, 0);
+          data[i + 1] = mix(g!, 1);
+          data[i + 2] = mix(b!, 2);
+          data[i + 3] = out * 255;
+        }
+    },
+    createImageData: (w: number, h: number) => ({
+      width: w,
+      height: h,
+      data: new Uint8ClampedArray(w * h * 4),
+    }),
+    getImageData: (x: number, y: number, w: number, h: number) => {
+      const out = new Uint8ClampedArray(w * h * 4);
+      for (let row = 0; row < h; row++)
+        out.set(
+          data.subarray(
+            ((y + row) * width + x) * 4,
+            ((y + row) * width + x + w) * 4,
+          ),
+          row * w * 4,
+        );
+      return { width: w, height: h, data: out };
+    },
+    putImageData(
+      image: { width: number; data: Uint8ClampedArray },
+      dx: number,
+      dy: number,
+      dirtyX = 0,
+      dirtyY = 0,
+      dirtyWidth = image.width,
+      dirtyHeight = image.data.length / 4 / image.width,
+    ) {
+      for (let row = dirtyY; row < dirtyY + dirtyHeight; row++)
+        for (let col = dirtyX; col < dirtyX + dirtyWidth; col++) {
+          const from = (row * image.width + col) * 4;
+          const to = ((dy + row) * width + dx + col) * 4;
+          data.set(image.data.subarray(from, from + 4), to);
+        }
+    },
+  };
 }

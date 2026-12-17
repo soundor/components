@@ -6,6 +6,7 @@ import { clamp, type Domain, type ValueScale } from '../../internal/scale';
 import { useComponent, useTheme, type StyleProps } from '../../theme';
 import { fillBox, useCanvasBox, useDrawing } from '../shared/display';
 import { createHistory, type SpectrumFrame } from './history';
+import { createTexture, paletteOf, type SpectrogramTexture } from './texture';
 
 export type { SpectrumFrame } from './history';
 
@@ -106,72 +107,73 @@ export function SpectrogramCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- source and resetKey identify a new sweep
     [capacity, resolution, low, high, frequencyScale, source, resetKey],
   );
+  const texture = useMemo(
+    () => createTexture(capacity, resolution, orientation),
+    // A new history is a new picture, as is a new orientation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [history, orientation],
+  );
   const palette = useMemo(
-    () =>
-      Array.from(
-        { length: 128 },
-        (_, i) => colorMap?.(i / 127) ?? theme.color.lime,
-      ),
-    [colorMap, theme.color.lime],
+    () => paletteOf(colorMap, theme.color.lime, theme.color.display),
+    [colorMap, theme.color.lime, theme.color.display],
   );
-  const redraw = useRef(true);
-  const cursor = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    redraw.current = true;
+  /** What the picture was last coloured with: a change colours it all again. */
+  const coloured = useRef<{
+    texture: SpectrogramTexture;
+    palette: Uint32Array;
+    floor: number;
+    ceiling: number;
+  } | null>(null);
+  const invalidate = useDrawing(box, (ctx) => {
+    if (!texture.ready) return;
+    const last = coloured.current;
+    const recolour =
+      last?.texture !== texture ||
+      last.palette !== palette ||
+      last.floor !== floor ||
+      last.ceiling !== ceiling;
+    if (recolour) {
+      texture.colour(palette, [floor, ceiling]);
+      coloured.current = { texture, palette, floor, ceiling };
+    }
+    // Only the slots written since the last frame, or all of them.
+    const count = recolour ? history.size : history.pending;
+    const first = (history.next + capacity - count) % capacity;
+    for (let i = 0; i < count; i++) {
+      const slot = (first + i) % capacity;
+      texture.write(slot, history.values, slot * resolution);
+    }
+    if (count === capacity || first + count > capacity) {
+      texture.put(0, capacity - 1);
+    } else if (count > 0) {
+      texture.put(first, first + count - 1);
+    }
+    history.markDrawn();
+    if (!history.size) return;
+    const { width: w, height: h } = box;
+    const horizontal = orientation === 'horizontal';
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      texture.node,
+      0,
+      0,
+      texture.width,
+      texture.height,
+      0,
+      0,
+      w,
+      h,
+    );
+    // The line: the next slot, in whole device pixels.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const timePixels = horizontal ? box.canvas.width : box.canvas.height;
+    const across = horizontal ? box.canvas.height : box.canvas.width;
+    const a = Math.round((history.next * timePixels) / capacity);
+    const b = Math.round(((history.next + 1) * timePixels) / capacity);
+    ctx.fillStyle = theme.color.displayAxis;
+    if (horizontal) ctx.fillRect(a, 0, b - a, across);
+    else ctx.fillRect(0, a, across, b - a);
   });
-  const invalidate = useDrawing(
-    box,
-    (ctx) => {
-      const { width: w, height: h } = box;
-      const horizontal = orientation === 'horizontal';
-      const full = redraw.current;
-      if (full) {
-        ctx.clearRect(0, 0, w, h);
-        cursor.current = null;
-      }
-      // Paint in device pixels so adjacent cells have no fractional seams.
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const timePixels = horizontal ? box.canvas.width : box.canvas.height;
-      const frequencyPixels = horizontal ? box.canvas.height : box.canvas.width;
-      const cell = (slot: number, bin: number, count = 1) => {
-        const a = Math.round((slot * timePixels) / capacity);
-        const b = Math.round(((slot + 1) * timePixels) / capacity);
-        const c = Math.round((bin * frequencyPixels) / resolution);
-        const d = Math.round(((bin + count) * frequencyPixels) / resolution);
-        if (horizontal) ctx.fillRect(a, frequencyPixels - d, b - a, d - c);
-        else ctx.fillRect(c, a, d - c, b - a);
-      };
-      const draw = (slot: number) => {
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = theme.color.display;
-        cell(slot, 0, resolution);
-        for (let i = 0; i < resolution; i++) {
-          const value = history.values[slot * resolution + i]!;
-          const n =
-            ceiling > floor && Number.isFinite(value)
-              ? clamp((value - floor) / (ceiling - floor))
-              : 0;
-          if (!n && !colorMap) continue;
-          ctx.fillStyle = palette[Math.round(n * 127)]!;
-          ctx.globalAlpha = colorMap ? 1 : n;
-          cell(slot, i);
-        }
-      };
-      const count = full ? history.size : history.pending;
-      if (!count) return;
-      if (cursor.current !== null && history.size === capacity)
-        draw(cursor.current);
-      for (let i = count; i > 0; i--)
-        draw((history.next + capacity - i) % capacity);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = theme.color.displayAxis;
-      cell(history.next, 0, resolution);
-      cursor.current = history.next;
-      redraw.current = false;
-      history.markDrawn();
-    },
-    false,
-  );
   useLayoutEffect(() => {
     const append = () => {
       const frame = source.get();

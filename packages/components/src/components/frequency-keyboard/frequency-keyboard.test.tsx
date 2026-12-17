@@ -5,7 +5,10 @@ import { FrequencyKeyboard } from '../../index';
 import { stubCanvases } from '../../test-utils';
 import { defaultTheme } from '../../theme';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 /** The colours of the keys drawn for A4 (440 Hz) and its neighbours. */
 async function keyColors(highlightColor?: string) {

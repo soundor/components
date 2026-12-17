@@ -43,6 +43,30 @@ function tone(hz: number): SpectrumFrame {
   return { values, frequencyRange: [0, 20_000] };
 }
 
+/**
+ * Where the loud band of the first frame is drawn, in the spectrogram
+ * canvas's units, along `axis`: read from its picture, through the image it
+ * drew last.
+ */
+function loudAt(canvas: ReturnType<typeof stubCanvases>, axis: 'x' | 'y') {
+  const draw = canvas.draws.at(-1)!;
+  const picture = canvas.pixelsOf(draw.source)!;
+  const length = axis === 'x' ? picture.width : picture.height;
+  // The first frame is the first row (frequency across) or column (up).
+  const at = (i: number) =>
+    axis === 'x' ? picture.at(i, 0) : picture.at(0, i);
+  const quiet = at(0);
+  const loud = Array.from({ length }, (_, i) => i).filter(
+    (i) => at(i) !== quiet,
+  );
+  expect(loud.length).toBeGreaterThan(0);
+  const [toX, toY, toW, toH] = draw.to;
+  const start = axis === 'x' ? toX : toY;
+  const size = axis === 'x' ? toW : toH;
+  const middle = (Math.min(...loud) + Math.max(...loud) + 1) / 2;
+  return start + (middle * size) / length;
+}
+
 test('a Plot.Spectrogram lies under the Plot canvas, over its frame', async () => {
   await render(
     <Plot width={300} height={200}>
@@ -86,12 +110,7 @@ test('a Plot.Spectrogram draws each frequency where the Plot maps it', async () 
   await act(() =>
     canvas.resize(node, Number(frame.style.width), Number(frame.style.height)),
   );
-  // The loud band: the cells narrower than a whole row.
-  const loud = canvas.fills.filter(({ w, h }) => w > 0 && h > 0 && w < 20);
-  expect(loud.length).toBeGreaterThan(0);
-  const left = Math.min(...loud.map(({ x }) => x));
-  const right = Math.max(...loud.map(({ x, w }) => x + w));
-  const centre = Number(frame.style.left) + (left + right) / 2;
+  const centre = Number(frame.style.left) + loudAt(canvas, 'x');
   expect(Math.abs(centre - at)).toBeLessThan(3);
 });
 
@@ -119,15 +138,11 @@ test('with frequencyAxis y, it draws each frequency where the y axis maps it, ti
   );
   const node = screen.getByRole('image', { name: 'Spectrogram' });
   const frame = node.parent!;
-  const width = Number(frame.style.width);
-  await act(() => canvas.resize(node, width, Number(frame.style.height)));
-  // The loud band: cells shorter than a whole column, as wide as a time slot.
-  const loud = canvas.fills.filter(({ w, h }) => w > 0 && h > 0 && h < 20);
-  expect(loud.length).toBeGreaterThan(0);
-  for (const { w } of loud) expect(w).toBeLessThanOrEqual(Math.ceil(width / 8));
-  const top = Math.min(...loud.map(({ y }) => y));
-  const bottom = Math.max(...loud.map(({ y, h }) => y + h));
-  const centre = Number(frame.style.top) + (top + bottom) / 2;
+  await act(() =>
+    canvas.resize(node, Number(frame.style.width), Number(frame.style.height)),
+  );
+  // Frequency runs up the picture: time, its first column, is across.
+  const centre = Number(frame.style.top) + loudAt(canvas, 'y');
   expect(Math.abs(centre - at)).toBeLessThan(3);
 });
 
