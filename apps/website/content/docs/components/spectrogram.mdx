@@ -36,9 +36,14 @@ palette, and `root` and `canvas` are style slots. Give the image an
 `accessibilityLabel`. Supply a separate accessible readout if the data is
 essential to the task.
 
-The standalone canvas repaints the new slots rather than shifting or
-rebuilding all history for each frame. A resize or style change repaints
-the retained history. The default history stores 72 KiB of amplitude data.
+The spectrogram keeps two copies of its history: the levels, and a picture
+of them with one pixel per bin and time slot. A frame colours one row (or
+column) of the picture, and the canvas draws the whole picture in one image,
+stretched over its box, then the line: the same few calls however many bins
+it has. A resize draws the same picture again. A change of `amplitudeRange`,
+`colorMap` or the theme colours the picture again from the levels, so the
+history takes the new colours at once. At the defaults the levels take
+72 KiB and the picture as much again.
 Run `pnpm --filter @soundor/components exec vitest run src/components/spectrogram/history.test.ts`
 to measure bin remapping separately from canvas painting.
 
