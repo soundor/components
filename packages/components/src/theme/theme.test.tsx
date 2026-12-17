@@ -44,3 +44,43 @@ test('theme overrides merge tokens and slots, and the instance wins over nested 
     paddingHorizontal: 15,
   });
 });
+
+test('createTheme composes a state style with the slot it overrides', () => {
+  const parent = createTheme({
+    components: {
+      Toggle: {
+        root: { borderRadius: 2, borderColor: '#808080' },
+        label: ({ on }) => (on ? { color: '#ff9f43' } : undefined),
+      },
+    },
+  });
+  const theme = createTheme(
+    {
+      components: {
+        Toggle: {
+          root: ({ hovered }) => hovered && { borderColor: '#30c0ff' },
+          label: { fontSize: 13 },
+        },
+      },
+    },
+    parent,
+  );
+  const state = {
+    on: true,
+    mixed: false,
+    hovered: false,
+    pressed: false,
+    focusVisible: false,
+    disabled: false,
+  };
+  const { root, label } = theme.components.Toggle ?? {};
+  if (typeof root !== 'function' || typeof label !== 'function')
+    throw new Error('Expected state styles.');
+  expect(root(state)).toEqual({ borderRadius: 2, borderColor: '#808080' });
+  expect(root({ ...state, hovered: true })).toEqual({
+    borderRadius: 2,
+    borderColor: '#30c0ff',
+  });
+  expect(label(state)).toEqual({ color: '#ff9f43', fontSize: 13 });
+  expect(label({ ...state, on: false })).toEqual({ fontSize: 13 });
+});

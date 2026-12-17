@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import {
   Button,
-  type ButtonIconState,
+  type ButtonState,
   type IconProps,
   type IconRenderer,
 } from '../../index';
@@ -79,7 +79,7 @@ test.each([
 
 test('an icon follows a label colour from styles, and renderLeadingIcon draws for the state', async () => {
   const Play = (_props: IconProps) => null;
-  const renderLeadingIcon = vi.fn<IconRenderer<ButtonIconState>>(
+  const renderLeadingIcon = vi.fn<IconRenderer<ButtonState>>(
     (_state, props, Icon) => Icon && <Icon {...props} />,
   );
   const user = userEvent.setup();
@@ -93,10 +93,42 @@ test('an icon follows a label colour from styles, and renderLeadingIcon draws fo
     </Button>,
   );
   expect(renderLeadingIcon).toHaveBeenLastCalledWith(
-    { hovered: false, pressed: false, disabled: false, loading: false },
+    {
+      hovered: false,
+      pressed: false,
+      focusVisible: false,
+      disabled: false,
+      loading: false,
+    },
     { size: 14, color: '#ff9f43' },
     Play,
   );
   await user.pointer({ target: screen.getByRole('button', { name: 'Play' }) });
   expect(renderLeadingIcon.mock.lastCall?.[0]).toMatchObject({ hovered: true });
+});
+
+test('slot styles can follow the state, and the icons follow the label', async () => {
+  const Play = vi.fn<(props: IconProps) => null>(() => null);
+  const user = userEvent.setup();
+  await render(
+    <Button
+      leadingIcon={Play}
+      styles={{
+        root: ({ focusVisible }) => focusVisible && { borderColor: '#30c0ff' },
+        label: ({ hovered }) => ({ color: hovered ? '#ff9f43' : '#808080' }),
+      }}
+    >
+      Play
+    </Button>,
+  );
+  const button = screen.getByRole('button', { name: 'Play' });
+  const label = screen.getByText('Play', { hidden: true });
+  expect(label.style.color).toBe('#808080');
+  expect(Play.mock.lastCall?.[0].color).toBe('#808080');
+  await user.pointer({ target: button });
+  expect(label.style.color).toBe('#ff9f43');
+  expect(Play.mock.lastCall?.[0].color).toBe('#ff9f43');
+  expect(button.style.borderColor).not.toBe('#30c0ff');
+  await user.tab();
+  expect(button.style.borderColor).toBe('#30c0ff');
 });

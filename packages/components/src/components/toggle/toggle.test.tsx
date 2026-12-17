@@ -6,7 +6,7 @@ import {
   Toggle,
   type IconProps,
   type IconRenderer,
-  type ToggleIconState,
+  type ToggleState,
 } from '../../index';
 import { defaultTheme, ThemeProvider } from '../../theme';
 
@@ -118,7 +118,7 @@ test.each([
 
 test('renderIcon draws from the state, the icon props and the icon', async () => {
   const Glyph: (props: IconProps & { weight?: number }) => null = () => null;
-  const renderIcon = vi.fn<IconRenderer<ToggleIconState>>(
+  const renderIcon = vi.fn<IconRenderer<ToggleState>>(
     (state, props, Icon) =>
       Icon && <Icon {...props} weight={state.on ? 2 : 1} />,
   );
@@ -137,6 +137,7 @@ test('renderIcon draws from the state, the icon props and the icon', async () =>
       mixed: false,
       hovered: false,
       pressed: false,
+      focusVisible: false,
       disabled: false,
     },
     { size: 14, color: defaultTheme.color.text },
@@ -240,4 +241,73 @@ test('an accent keeps a chip positive and a button filled, as before', async () 
   expect(
     screen.getByRole('togglebutton', { name: 'Solo' }).style,
   ).toMatchObject({ backgroundColor: defaultTheme.color.coralSoft });
+});
+
+test('slot styles can follow the state, and the icon follows the label', async () => {
+  const Glyph = vi.fn<(props: IconProps) => null>(() => null);
+  const user = userEvent.setup();
+  await render(
+    <Toggle
+      label="Power"
+      icon={Glyph}
+      styles={{
+        root: ({ on, hovered }) => ({
+          borderColor: on ? '#ff9f43' : hovered ? '#30c0ff' : '#808080',
+        }),
+        label: ({ on }) => (on ? { color: '#ff9f43' } : {}),
+      }}
+    />,
+  );
+  const toggle = screen.getByRole('togglebutton', { name: 'Power' });
+  const label = screen.getByText('POWER', { hidden: true });
+  expect(toggle.style.borderColor).toBe('#808080');
+  expect(label.style.color).toBe(defaultTheme.color.text);
+  await user.pointer({ target: toggle });
+  expect(toggle.style.borderColor).toBe('#30c0ff');
+  await user.click(toggle);
+  expect(toggle.style.borderColor).toBe('#ff9f43');
+  expect(label.style.color).toBe('#ff9f43');
+  expect(Glyph.mock.lastCall?.[0].color).toBe('#ff9f43');
+});
+
+test("a theme's state style and an instance's apply together", async () => {
+  const user = userEvent.setup();
+  await render(
+    <ThemeProvider
+      theme={{
+        components: {
+          Toggle: {
+            root: ({ on }) => (on ? { borderColor: '#ff9f43' } : {}),
+            label: { color: '#30c0ff' },
+          },
+        },
+      }}
+    >
+      <ThemeProvider
+        theme={{
+          components: {
+            Toggle: { root: { borderRadius: 2 }, label: { fontSize: 13 } },
+          },
+        }}
+      >
+        <Toggle
+          label="Power"
+          styles={{
+            root: ({ on }) => (on ? { backgroundColor: '#202020' } : {}),
+          }}
+        />
+      </ThemeProvider>
+    </ThemeProvider>,
+  );
+  const toggle = screen.getByRole('togglebutton', { name: 'Power' });
+  await user.click(toggle);
+  expect(toggle.style).toMatchObject({
+    borderColor: '#ff9f43',
+    borderRadius: 2,
+    backgroundColor: '#202020',
+  });
+  expect(screen.getByText('POWER', { hidden: true }).style).toMatchObject({
+    color: '#30c0ff',
+    fontSize: 13,
+  });
 });

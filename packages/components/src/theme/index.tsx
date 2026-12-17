@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { ButtonState } from '../components/button/button';
+import type { ToggleState } from '../components/toggle/toggle';
 import { registerFonts } from './fonts';
 import { tokens } from './tokens';
 
@@ -87,14 +89,69 @@ export interface ComponentSlots {
 }
 
 type ComponentName = keyof ComponentSlots;
-export type SlotStyles<K extends ComponentName> = Partial<
-  Record<ComponentSlots[K], Style>
->;
+
+/**
+ * The state a slot's style function is given, by component and slot. A
+ * component's slots missing here take styles only.
+ */
+export interface ComponentStates {
+  Toggle: Record<ComponentSlots['Toggle'], ToggleState>;
+  Button: Record<ComponentSlots['Button'], ButtonState>;
+}
+
+type SlotState<K extends ComponentName, S> = K extends keyof ComponentStates
+  ? S extends keyof ComponentStates[K]
+    ? ComponentStates[K][S]
+    : never
+  : never;
+
+/**
+ * A slot's style: a style, or a function of the component's state that
+ * returns one, called on each render.
+ */
+export type SlotStyle<State> =
+  | Style
+  | ((state: State) => Style | false | null | undefined);
+
+export type SlotStyles<K extends ComponentName> = {
+  [S in ComponentSlots[K]]?: [SlotState<K, S>] extends [never]
+    ? Style
+    : SlotStyle<SlotState<K, S>>;
+};
 export interface StyleProps<K extends ComponentName> {
   /** Root styles applied after design tokens and theme slots. */
   style?: StyleProp;
-  /** Styles for individual component parts. */
+  /**
+   * Styles for individual component parts: a style, or, for a component
+   * with a state, a function of it.
+   */
   styles?: SlotStyles<K>;
+}
+
+type AnySlotStyle = SlotStyle<never> | undefined;
+
+/** A slot style for a state: the function's result, or the style. */
+function resolve(style: AnySlotStyle, state: unknown): Style | undefined {
+  if (typeof style !== 'function') return style;
+  return (
+    (style as (state: unknown) => Style | false | null | undefined)(state) ||
+    undefined
+  );
+}
+
+/**
+ * A slot style over another: two styles merge property by property; with a
+ * function on either side, both are called and their results merged.
+ */
+function compose(under: AnySlotStyle, over: AnySlotStyle): AnySlotStyle {
+  if (under === undefined) return over;
+  if (over === undefined) return under;
+  if (typeof under !== 'function' && typeof over !== 'function')
+    return { ...under, ...over };
+  return (state: never) => ({
+    ...resolve(under, state),
+    ...resolve(over, state),
+  });
 }
 
 export type Theme = Variable<typeof tokens> & {
@@ -123,14 +180,14 @@ export function createTheme(
     overrides.components ?? {},
   ) as ComponentName[]) {
     const inherited = parent.components[component] as
-      | Record<string, Style>
+      | Record<string, AnySlotStyle>
       | undefined;
     const changes = overrides.components?.[component] as
-      | Record<string, Style>
+      | Record<string, AnySlotStyle>
       | undefined;
     const slots = { ...inherited };
     for (const [slot, style] of Object.entries(changes ?? {})) {
-      slots[slot] = { ...inherited?.[slot], ...style };
+      slots[slot] = compose(inherited?.[slot], style);
     }
     Object.assign(components, { [component]: slots });
   }
@@ -187,19 +244,41 @@ function useFontsReady(theme: Theme) {
   return !usesDefaultFonts || ready;
 }
 
+/** The state argument a slot takes: one for a slot with a state, else none. */
+type StateArgs<K extends ComponentName, S> = [SlotState<K, S>] extends [never]
+  ? []
+  : [state: SlotState<K, S>];
+
 export function useComponent<K extends ComponentName>(
   name: K,
   props: StyleProps<K>,
 ) {
   const theme = useTheme();
   const fontsReady = useFontsReady(theme);
+  const themed = theme.components[name] as
+    | Record<string, AnySlotStyle>
+    | undefined;
+  const own = props.styles as Record<string, AnySlotStyle> | undefined;
+  /** The theme's and the instance's style of a slot, for the state. */
+  const styleOf = <S extends ComponentSlots[K]>(
+    key: S,
+    ...[state]: StateArgs<K, S>
+  ): Style => ({
+    ...resolve(themed?.[key], state),
+    ...resolve(own?.[key], state),
+  });
   return {
     theme,
     fontsReady,
-    slot: (key: ComponentSlots[K], base?: StyleProp): StyleProp => [
+    styleOf,
+    slot: <S extends ComponentSlots[K]>(
+      key: S,
+      base?: StyleProp,
+      ...[state]: StateArgs<K, S>
+    ): StyleProp => [
       base,
-      theme.components[name]?.[key],
-      props.styles?.[key],
+      resolve(themed?.[key], state),
+      resolve(own?.[key], state),
       key === 'root' && props.style,
     ],
   };
