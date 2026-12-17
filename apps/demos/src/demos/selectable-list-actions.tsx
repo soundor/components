@@ -6,7 +6,7 @@ import { Text, View } from '@soundor/react';
 import { useState } from 'react';
 
 // The bank each preset is from, shown after its name and read after it.
-const presets = [
+const initial = [
   { id: 'hall', label: 'Concert Hall', description: 'Factory' },
   { id: 'plate', label: 'Vocal Plate', description: 'Factory' },
   { id: 'room', label: 'Drum Room', description: 'User' },
@@ -17,6 +17,20 @@ export default function Demo() {
   const [ids, select] = useState<readonly string[]>(['hall']);
   const [favourites, setFavourites] = useState<readonly string[]>(['plate']);
   const [last, setLast] = useState('');
+  const [presets, setPresets] = useState(initial);
+  const [editingId, setEditingId] = useState<string>();
+  const [editError, setEditError] = useState<string>();
+  // A name is needed, and one no other preset has.
+  const check = (id: string, text: string) =>
+    text.trim() === ''
+      ? 'Give the preset a name'
+      : presets.some((p) => p.id !== id && p.label === text.trim())
+        ? 'A preset has that name'
+        : undefined;
+  const stopEditing = () => {
+    setEditError(undefined);
+    setEditingId(undefined);
+  };
   return (
     <View style={{ gap: 8, width: 220 }}>
       <SelectableList
@@ -24,6 +38,23 @@ export default function Demo() {
         items={presets}
         selectedIds={ids}
         onSelectionChange={select}
+        onItemKeyDown={(id, event) => {
+          if (event.key === 'F2') setEditingId(id);
+        }}
+        editingId={editingId}
+        editError={editError}
+        onEditChange={(id, text) => setEditError(check(id, text))}
+        onEditCommit={(id, text) => {
+          const problem = check(id, text);
+          if (problem) return setEditError(problem);
+          setPresets(
+            presets.map((p) =>
+              p.id === id ? { ...p, label: text.trim() } : p,
+            ),
+          );
+          stopEditing();
+        }}
+        onEditCancel={stopEditing}
         renderItem={(item) => (
           // One line: a long name is cut short, and the bank keeps its room.
           <View
@@ -80,7 +111,12 @@ export default function Demo() {
         }}
         itemMenu={(item) => (
           <>
-            <Menu.Item onPress={() => setLast(`Rename ${item.label}`)}>
+            <Menu.Item
+              onPress={() => {
+                setLast(`Rename ${item.label}`);
+                setEditingId(item.id);
+              }}
+            >
               Rename
             </Menu.Item>
             <Menu.Item onPress={() => setLast(`Delete ${item.label}`)}>

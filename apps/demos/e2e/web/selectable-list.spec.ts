@@ -129,6 +129,8 @@ test.describe('row actions', () => {
     await expect(page.getByLabel('Last action')).toHaveText(
       'Rename Vocal Plate',
     );
+    // Rename edits the row; Esc keeps its name.
+    await page.keyboard.press('Escape');
     await expect(plate).toHaveAttribute('aria-selected', 'false');
 
     await page.getByRole('option', { name: 'Concert Hall' }).click();
@@ -232,4 +234,74 @@ test('an option is described after its name: its bank, then a favourite', async 
   await page.keyboard.press('Shift+F10');
   await page.getByRole('menuitem', { name: 'Favourite' }).click();
   await expect(room).toHaveAccessibleDescription('User, favourite');
+});
+
+test.describe('renaming a row', () => {
+  test.beforeEach(async ({ page }) => {
+    await openDemo(page, 'selectable-list-actions');
+  });
+
+  test('the field starts with the name selected, and the keys move its caret and selection', async ({
+    page,
+  }) => {
+    const room = page.getByRole('option', { name: 'Drum Room' });
+    await room.click();
+    await page.keyboard.press('F2');
+    const field = page.getByRole('textbox', { name: 'Drum Room' });
+    await expect(field).toBeFocused();
+    const selection = () =>
+      field.evaluate((node: HTMLInputElement) => [
+        node.selectionStart,
+        node.selectionEnd,
+      ]);
+    expect(await selection()).toEqual([0, 9]);
+    // The arrows are the caret's, not the list's.
+    await page.keyboard.press('ArrowLeft');
+    expect(await selection()).toEqual([0, 0]);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    expect(await selection()).toEqual([5, 9]);
+    await page.keyboard.type('Booth');
+    await expect(field).toHaveValue('Drum Booth');
+    await page.keyboard.press('ArrowDown');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Enter');
+    const booth = page.getByRole('option', { name: 'Drum Booth' });
+    await expect(booth).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(
+      page.getByRole('option', { name: 'Vocal Plate' }),
+    ).toBeFocused();
+  });
+
+  test('a name in use is refused, Esc keeps the old one, and a click elsewhere commits', async ({
+    page,
+  }) => {
+    const plate = page.getByRole('option', { name: 'Vocal Plate' });
+    await plate.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+    const field = page.getByRole('textbox', { name: 'Vocal Plate' });
+    await expect(field).toBeFocused();
+    await page.keyboard.type('Concert Hall');
+    await expect(field).toHaveAccessibleDescription('A preset has that name');
+    await page.keyboard.press('Enter');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(plate).toBeFocused();
+
+    await plate.click();
+    await page.keyboard.press('F2');
+    await page.keyboard.type('Shimmer Plate');
+    await page.getByRole('option', { name: 'Drum Room' }).click();
+    await expect(
+      page.getByRole('option', { name: 'Shimmer Plate' }),
+    ).toHaveCount(1);
+    await expect(page.getByRole('option', { name: 'Drum Room' })).toBeFocused();
+    await expect(
+      page.getByRole('option', { name: 'Drum Room' }),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
 });

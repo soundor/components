@@ -161,7 +161,8 @@ export function useSelection<T extends string>({
           return;
         }
         const old = nodes.current.get(id);
-        if (old && old === focusedNode()) {
+        // Focus on the item, or in it: a field the row shows while renaming.
+        if (old && contains(old, focusedNode())) {
           const ancestors: UiNode[] = [];
           for (let at = old.parent; at; at = at.parent) ancestors.push(at);
           lost.current = { id, ancestors };
@@ -414,4 +415,10 @@ function replacement<T extends string>(
   const after = before.slice(at + 1).find((item) => enabled.has(item.id));
   const earlier = before.slice(0, at).findLast((item) => enabled.has(item.id));
   return (after ?? earlier)?.id ?? items.find((item) => !item.disabled)?.id;
+}
+
+/** Whether `node` is `inner` or holds it. */
+function contains(node: UiNode, inner: UiNode | null) {
+  for (let at = inner; at; at = at.parent) if (at === node) return true;
+  return false;
 }

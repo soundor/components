@@ -105,6 +105,46 @@ from the first enabled selected item, or the clicked item if none is selected.
 />
 ```
 
+## Renaming an item
+
+Rename an item in its row with `editingId`: that row shows a TextField with the item's label, selected so typing replaces it, and focused. The app owns the state, as with the selection: set `editingId` from a Rename menu item, or from F2 in `onItemKeyDown`, and clear it when the edit ends.
+
+- Enter calls `onEditCommit(id, text)`, and Esc `onEditCancel(id)`; clear `editingId` in both. Focus goes back to the row either way.
+- Focus leaving the field commits: Tab, or a press elsewhere, which commits before it selects another row or runs its action. There is no blur that cancels, so a name typed is not lost.
+- While the row is edited, the list's keys don't act (the arrows move the caret, Home and End go to the ends of the text), the row shows no actions, and it has no menu.
+- `editError` shows as the field's error, and while it is set, a commit (Enter, or focus leaving) is refused and the field stays. Check the text with `onEditChange(id, text)` as it changes, or in `onEditCommit`, keeping `editingId` to keep editing.
+
+<Demo name="selectable-list-actions" height={200} />
+
+```tsx
+const [editingId, setEditingId] = useState<string>();
+const [editError, setEditError] = useState<string>();
+
+<SelectableList
+  accessibilityLabel="Presets"
+  items={presets}
+  selectedIds={selectedIds}
+  onSelectionChange={setSelectedIds}
+  itemMenu={(item) => (
+    <Menu.Item onPress={() => setEditingId(item.id)}>Rename</Menu.Item>
+  )}
+  onItemKeyDown={(id, event) => {
+    if (event.key === 'F2') setEditingId(id);
+  }}
+  editingId={editingId}
+  editError={editError}
+  onEditChange={(id, text) => setEditError(nameProblem(id, text))}
+  onEditCommit={(id, text) => {
+    rename(id, text);
+    setEditingId(undefined);
+  }}
+  onEditCancel={() => {
+    setEditError(undefined);
+    setEditingId(undefined);
+  }}
+/>;
+```
+
 ## Opening on an item
 
 `initialFocusId` focuses an item as the list mounts and scrolls it to the middle of its scroll view, so a browser opens on the preset in use. The item becomes the list's Tab stop. It acts once: changing it later does nothing, and a missing or disabled item focuses nothing. To move focus later, mount the list again, for example with a `key`.

@@ -28,6 +28,7 @@ import { ContextMenu } from '../context-menu';
 import { Menu } from '../menu';
 import { useMenuList } from '../menu/menu-list';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
+import { TextField } from '../text-field';
 import { Tooltip } from '../tooltip';
 
 /**
@@ -172,6 +173,29 @@ export interface SelectableListProps<T extends string>
    * extended mode), so the app cannot take them over.
    */
   onItemKeyDown?: (id: T, event: KeyboardEvent) => void;
+  /**
+   * The item being renamed: its row shows a TextField with its label,
+   * selected, and focused. Set it to start renaming, as from a Rename menu
+   * item or F2 in `onItemKeyDown`, and clear it in `onEditCommit` and
+   * `onEditCancel`. A disabled item is not edited.
+   */
+  editingId?: T;
+  /**
+   * Enter in the field, or focus leaving it (a press elsewhere, Tab),
+   * with the text: rename the item and clear `editingId`, or set
+   * `editError` to keep editing. Refused while `editError` is set.
+   */
+  onEditCommit?: (id: T, text: string) => void;
+  /** Esc in the field: clear `editingId`, keeping the label. */
+  onEditCancel?: (id: T) => void;
+  /** After every edit of the field, with its text: to check it as it changes. */
+  onEditChange?: (id: T, text: string) => void;
+  /**
+   * Why the text can't be the item's name ("A preset has that name"),
+   * shown as the field's error. While it is set, a commit is refused and
+   * the field stays.
+   */
+  editError?: string;
 }
 
 /** A controlled selection of named items in a row or column. */
@@ -183,6 +207,11 @@ export function SelectableList<T extends string>({
   onItemActivate,
   initialFocusId,
   onItemKeyDown,
+  editingId,
+  onEditCommit,
+  onEditCancel,
+  onEditChange,
+  editError,
   style,
   styles,
   ...options
@@ -194,6 +223,9 @@ export function SelectableList<T extends string>({
   const activatable = onItemActivate !== undefined;
   const keyDown = useLatestCallback(onItemKeyDown);
   const keyed = onItemKeyDown !== undefined;
+  const editCommit = useLatestCallback(onEditCommit);
+  const editCancel = useLatestCallback(onEditCancel);
+  const editChange = useLatestCallback(onEditChange);
   const initialFocus = useRef(initialFocusId);
   useEffect(() => {
     if (initialFocus.current !== undefined) focus(initialFocus.current);
@@ -215,6 +247,11 @@ export function SelectableList<T extends string>({
       onKeyDown={onKeyDown}
       activate={activatable ? activate : undefined}
       keyDown={keyed ? keyDown : undefined}
+      editing={item.id === editingId}
+      editError={item.id === editingId ? editError : undefined}
+      editCommit={editCommit}
+      editCancel={editCancel}
+      editChange={editChange}
       renderItem={renderItem}
       itemActions={itemActions}
       itemMenu={itemMenu}
@@ -284,6 +321,13 @@ interface RowProps<T extends string>
   ) => void;
   /** onItemKeyDown, the same function from render to render, if given. */
   keyDown?: (id: T, event: KeyboardEvent) => void;
+  /** It is being renamed, with this error if any. */
+  editing: boolean;
+  editError: string | undefined;
+  /** The edit callbacks, the same functions from render to render. */
+  editCommit: (id: T, text: string) => void;
+  editCancel: (id: T) => void;
+  editChange: (id: T, text: string) => void;
 }
 
 /**
@@ -300,6 +344,11 @@ const Row = memo(function Row<T extends string>({
   onKeyDown,
   activate,
   keyDown,
+  editing,
+  editError,
+  editCommit,
+  editCancel,
+  editChange,
   renderItem,
   itemActions,
   itemMenu,
@@ -337,6 +386,19 @@ const Row = memo(function Row<T extends string>({
     (node: UiNode | null) => attach(item.id, node),
     [attach, item.id],
   );
+  if (editing && !disabled)
+    return (
+      <EditingRow
+        item={item}
+        selected={selected}
+        attach={ref}
+        error={editError}
+        commit={editCommit}
+        cancel={editCancel}
+        change={editChange}
+        styles={styles}
+      />
+    );
   const row = (
     <Pressable
       ref={ref}
@@ -485,6 +547,108 @@ const Row = memo(function Row<T extends string>({
     </ContextMenu>
   );
 }) as <T extends string>(props: RowProps<T>) => ReactNode;
+
+/**
+ * A row being renamed: a TextField in place of the option, with the item's
+ * label selected. Its keys are the field's (the arrows move the caret), and
+ * it shows no actions and has no menu. Enter commits, Esc cancels, and focus
+ * leaving the field commits; the list gives focus back to the option when
+ * the row is drawn as one again.
+ */
+function EditingRow<T extends string>({
+  item,
+  selected,
+  attach,
+  error,
+  commit,
+  cancel,
+  change,
+  styles,
+}: {
+  item: SelectableListItem<T>;
+  selected: boolean;
+  attach: (node: UiNode | null) => void;
+  error: string | undefined;
+  commit: (id: T, text: string) => void;
+  cancel: (id: T) => void;
+  change: (id: T, text: string) => void;
+  styles: SelectableListProps<T>['styles'];
+}) {
+  const { theme, slot } = useComponent('SelectableList', { styles });
+  const [text, setText] = useState(item.label);
+  const input = useRef<UiNode | null>(null);
+  // Committed or cancelled: the blur as the field goes is not a commit.
+  const settled = useRef(false);
+  const latest = useRef({ text, error, commit });
+  useLayoutEffect(() => {
+    latest.current = { text, error, commit };
+  });
+  useLayoutEffect(() => {
+    const node = input.current;
+    if (!node) return;
+    node.focus();
+    node.select();
+    // Focus leaving the field (a press elsewhere, Tab) commits.
+    const onBlur = () => {
+      const { text, error, commit } = latest.current;
+      if (settled.current || error) return;
+      settled.current = true;
+      commit(item.id, text);
+    };
+    node.addEventListener('blur', onBlur);
+    return () => node.removeEventListener('blur', onBlur);
+  }, [item.id]);
+  const state: SelectableListItemState = {
+    selected,
+    disabled: false,
+    focused: false,
+    hovered: false,
+  };
+  return (
+    <View
+      ref={attach}
+      style={slot(
+        'item',
+        {
+          justifyContent: 'center',
+          padding: theme.spacing.spaceXs,
+          borderRadius: theme.radius.radiusSm,
+          backgroundColor: selected ? theme.color.surfaceInset : undefined,
+          borderWidth: theme.size.borderHairline,
+          borderColor: selected ? theme.color.borderStrong : theme.color.border,
+        },
+        state,
+      )}
+    >
+      <TextField
+        ref={input}
+        accessibilityLabel={item.label}
+        value={text}
+        error={error}
+        size="sm"
+        style={{ width: 'auto', alignSelf: 'stretch' }}
+        onChange={(next) => {
+          settled.current = false;
+          setText(next);
+          change(item.id, next);
+        }}
+        onSubmit={(next) => {
+          if (error) return;
+          settled.current = true;
+          commit(item.id, next);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+          // The field's: a popover holding the list stays open.
+          event.preventDefault();
+          event.stopPropagation();
+          settled.current = true;
+          cancel(item.id);
+        }}
+      />
+    </View>
+  );
+}
 
 /**
  * A row's menu, drawn only while it is open: `itemMenu` is called then, not
