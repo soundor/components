@@ -27,8 +27,11 @@ Use `frequencyRange` (20–20,000 Hz by default), `frequencyScale` (`log` or
 `linear`), `amplitudeRange` (−90 to 0 by default), `bins` (2–512 displayed
 samples), and `historyLength` (1–1024 time slots). Use a positive frequency
 range for logarithmic mode. Set `orientation` to `horizontal` or `vertical`
-for time left-to-right or top-to-bottom. The sweep wraps, overwriting the
-oldest slot; the line indicates the next slot. Change `resetKey` to discard
+for time left-to-right or top-to-bottom. By default, `mode` is `sweep`: the
+sweep wraps, overwriting the oldest slot, and the line indicates the next
+slot. With `mode="scroll"` the newest frame stays at one edge, the right
+(`horizontal`) or the top (`vertical`), and the history moves away from it,
+with no line; a scroll costs the same as a sweep. Change `resetKey` to discard
 history and restart with the current source snapshot.
 
 Its default colors come from the theme; `colorMap(fraction)` supplies a custom

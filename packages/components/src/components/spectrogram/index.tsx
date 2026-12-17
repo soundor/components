@@ -23,6 +23,12 @@ export interface SpectrogramProps extends StyleProps<'Spectrogram'> {
   bins?: number;
   /** Direction of time, with the oldest data overwritten on wrap. */
   orientation?: 'horizontal' | 'vertical';
+  /**
+   * How time moves: `'sweep'` (the default) writes each frame at a line that
+   * moves along and wraps, over the oldest; `'scroll'` keeps the newest frame
+   * at one edge, the top or the right, and moves the history away from it.
+   */
+  mode?: 'sweep' | 'scroll';
   /** Called on a fixed palette of normalized values, not per pixel. */
   colorMap?: (fraction: number) => string;
   /** Change this key to clear accumulated frames. */
@@ -31,6 +37,14 @@ export interface SpectrogramProps extends StyleProps<'Spectrogram'> {
 }
 
 /** A bounded, incremental display of precomputed spectrum frames. */
+/** Throws where `mode` is neither of the two, naming the part. */
+export function checkMode(part: string, mode: unknown) {
+  if (mode !== undefined && mode !== 'sweep' && mode !== 'scroll')
+    throw new Error(
+      `${part} takes a mode of 'sweep' or 'scroll', not ${JSON.stringify(mode)}.`,
+    );
+}
+
 export function Spectrogram({
   width,
   height,
@@ -41,6 +55,7 @@ export function Spectrogram({
   styles,
   ...props
 }: SpectrogramProps) {
+  checkMode('Spectrogram', props.mode);
   const { theme, slot } = useComponent('Spectrogram', { style, styles });
   return (
     <View
@@ -91,6 +106,7 @@ export function SpectrogramCanvas({
   historyLength = 192,
   bins = 96,
   orientation,
+  mode = 'sweep',
   colorMap,
   resetKey,
   accessibilityLabel = 'Spectrogram',
@@ -107,11 +123,19 @@ export function SpectrogramCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- source and resetKey identify a new sweep
     [capacity, resolution, low, high, frequencyScale, source, resetKey],
   );
+  const scroll = mode === 'scroll';
   const texture = useMemo(
-    () => createTexture(capacity, resolution, orientation),
-    // A new history is a new picture, as is a new orientation.
+    () =>
+      createTexture(
+        capacity,
+        resolution,
+        orientation,
+        // Down a scroll, newest first: the slots in reverse.
+        scroll && orientation === 'vertical',
+      ),
+    // A new history is a new picture, as is a new orientation or mode.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [history, orientation],
+    [history, orientation, scroll],
   );
   const palette = useMemo(
     () => paletteOf(colorMap, theme.color.lime, theme.color.display),
@@ -150,29 +174,64 @@ export function SpectrogramCanvas({
     }
     history.markDrawn();
     if (!history.size) return;
-    const { width: w, height: h } = box;
     const horizontal = orientation === 'horizontal';
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(
-      texture.node,
-      0,
-      0,
-      texture.width,
-      texture.height,
-      0,
-      0,
-      w,
-      h,
-    );
-    // The line: the next slot, in whole device pixels.
+    // In whole device pixels, so that strips and the line meet without seams.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const timePixels = horizontal ? box.canvas.width : box.canvas.height;
     const across = horizontal ? box.canvas.height : box.canvas.width;
-    const a = Math.round((history.next * timePixels) / capacity);
-    const b = Math.round(((history.next + 1) * timePixels) / capacity);
-    ctx.fillStyle = theme.color.displayAxis;
-    if (horizontal) ctx.fillRect(a, 0, b - a, across);
-    else ctx.fillRect(0, a, across, b - a);
+    const at = (slots: number) => Math.round((slots * timePixels) / capacity);
+    /** Draws the picture's slots `from` to `to` (exclusive) at time pixels `a` to `b`. */
+    const strip = (from: number, to: number, a: number, b: number) => {
+      if (to <= from || b <= a) return;
+      if (horizontal)
+        ctx.drawImage(
+          texture.node,
+          from,
+          0,
+          to - from,
+          texture.height,
+          a,
+          0,
+          b - a,
+          across,
+        );
+      else
+        ctx.drawImage(
+          texture.node,
+          0,
+          from,
+          texture.width,
+          to - from,
+          0,
+          a,
+          across,
+          b - a,
+        );
+    };
+    if (!scroll) {
+      strip(0, capacity, 0, timePixels);
+      // The line: the next slot.
+      ctx.fillStyle = theme.color.displayAxis;
+      const a = at(history.next);
+      const b = at(history.next + 1);
+      if (horizontal) ctx.fillRect(a, 0, b - a, across);
+      else ctx.fillRect(0, a, across, b - a);
+      return;
+    }
+    if (horizontal) {
+      // Oldest to newest, left to right: the slots from the next one, then
+      // those before it, the newest at the right edge.
+      const older = capacity - history.next;
+      strip(history.next, capacity, 0, at(older));
+      strip(0, history.next, at(older), timePixels);
+    } else {
+      // Newest to oldest, top to bottom: the reversed picture's rows from the
+      // newest slot's down, then those above it.
+      const newest = capacity - 1 - ((history.next + capacity - 1) % capacity);
+      strip(newest, capacity, 0, at(capacity - newest));
+      strip(0, newest, at(capacity - newest), timePixels);
+    }
   });
   useLayoutEffect(() => {
     const append = () => {

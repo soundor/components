@@ -107,3 +107,64 @@ test('a colour change colours the history at once', async () => {
   // the slot already drawn takes its new colour.
   expect(picture.at(0, 0)).not.toBe(before);
 });
+
+test('scrolling down, the newest frame is at the top and the history below it, with no line', async () => {
+  const { canvas, frame, source } = await setup({
+    orientation: 'vertical',
+    mode: 'scroll',
+  });
+  source.publish(level(-20));
+  await frame();
+  source.publish(level(0));
+  await frame();
+  const fills = canvas.fills.length;
+  const [newer, older] = canvas.draws.slice(-2);
+  const picture = canvas.pixelsOf(newer!.source)!;
+  // Three frames in four slots: the three rows drawn from the top (100 px
+  // for four slots), newest first; then the slot not yet written.
+  expect(newer!.to).toEqual([0, 0, 200, 75]);
+  expect(older!.to).toEqual([0, 75, 200, 25]);
+  const [, top] = newer!.from;
+  expect(picture.at(0, top)).not.toBe(picture.at(0, top + 1));
+  expect(picture.at(0, top + 1)).not.toBe(picture.at(0, top + 2));
+  // 0 dB, the loudest, at the top.
+  const brightness = (pixel: string) =>
+    pixel
+      .split(',')
+      .slice(0, 3)
+      .map(Number)
+      .reduce((a, b) => a + b);
+  expect(brightness(picture.at(0, top))).toBeGreaterThan(
+    brightness(picture.at(0, top + 1)),
+  );
+  expect(canvas.fills.length).toBe(fills);
+});
+
+test('scrolling across, the newest frame is at the right edge', async () => {
+  const { canvas, frame, source } = await setup({ mode: 'scroll' });
+  source.publish(level(0));
+  await frame();
+  const [older, newer] = canvas.draws.slice(-2);
+  // Two frames in four slots, 50 px each: the two not yet written at the
+  // left, the frames at the right, the newest last.
+  expect(older!.to).toEqual([0, 0, 100, 100]);
+  expect(newer!.to).toEqual([100, 0, 100, 100]);
+  expect(newer!.from).toEqual([0, 0, 2, 8]);
+});
+
+test('a mode other than sweep or scroll throws, naming Spectrogram', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const mode = 'roll' as unknown as 'sweep';
+  await expect(
+    render(
+      <Spectrogram
+        width={200}
+        height={100}
+        source={frames(level(-45))}
+        mode={mode}
+      />,
+    ),
+  ).rejects.toThrow(
+    "Spectrogram takes a mode of 'sweep' or 'scroll', not \"roll\".",
+  );
+});
