@@ -34,6 +34,8 @@ const theme = createTheme({
 </ThemeProvider>;
 ```
 
+`motion.durationShort` is the length, in milliseconds, of the library's short transitions: a [Toast](/docs/components/toast) showing and hiding. Set it to `0` to turn them off.
+
 Precedence is component defaults → theme slots → instance `styles` → instance root `style`. A nested provider's slot is merged property by property over the one it inherits. Use `useTheme` and `textStyle` to apply shared tokens to your own views. To use another font, register it with `soundor:ui` and set `font.sans` or `font.mono`.
 
 ## Styles for a state

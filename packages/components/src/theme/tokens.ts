@@ -84,6 +84,13 @@ export const tokens = {
     opacityPressed: 0.82,
     opacityDisabled: 0.45,
   },
+  motion: {
+    /**
+     * Milliseconds of the library's short transitions: a toast showing and
+     * hiding. 0 turns them off.
+     */
+    durationShort: 160,
+  },
   font: {
     sans: 'Geist',
     mono: 'Geist Mono',

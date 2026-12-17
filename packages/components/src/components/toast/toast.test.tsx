@@ -15,7 +15,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { overlayRoot } from 'soundor:ui';
+import { overlayRoot, setReducedMotion } from 'soundor:ui';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
@@ -26,6 +26,7 @@ import {
   type ToastOptions,
   type ToastProviderProps,
 } from '../../index';
+import { ThemeProvider, defaultTheme } from '../../theme';
 
 // The toast's timers are setTimeout's: advanceTime() moves them with
 // Vitest's fake timers.
@@ -43,6 +44,9 @@ afterEach(() => {
  * millisecond short: each deadline is checked this much either side.
  */
 const margin = 20;
+
+/** How long hiding takes: the theme's fade out. */
+const exit = defaultTheme.motion.durationShort;
 
 /** A button that shows a toast, as an editor's Save button does. */
 function Show({
@@ -112,7 +116,7 @@ describe('Toast', () => {
     expect(toastText('Saved “Vocal Air”')).not.toBeNull();
     await advanceTime(3000 - margin);
     expect(toastText('Saved “Vocal Air”')).not.toBeNull();
-    await advanceTime(2 * margin);
+    await advanceTime(2 * margin + exit);
     expect(toastText('Saved “Vocal Air”')).toBeNull();
   });
 
@@ -128,13 +132,13 @@ describe('Toast', () => {
     await user.click(screen.getByRole('button', { name: 'Show Saved' }));
     await advanceTime(1000 - margin);
     expect(toastText('Saved')).not.toBeNull();
-    await advanceTime(2 * margin);
+    await advanceTime(2 * margin + exit);
     expect(toastText('Saved')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Show Loaded' }));
     await advanceTime(500 - margin);
     expect(toastText('Loaded')).not.toBeNull();
-    await advanceTime(2 * margin);
+    await advanceTime(2 * margin + exit);
     expect(toastText('Loaded')).toBeNull();
   });
 
@@ -150,6 +154,7 @@ describe('Toast', () => {
     await advanceTime(60_000);
     expect(toastText('Importing…')).not.toBeNull();
     await user.click(screen.getByRole('button', { name: 'Hide' }));
+    await advanceTime(exit + margin);
     expect(toastText('Importing…')).toBeNull();
   });
 
@@ -169,7 +174,7 @@ describe('Toast', () => {
     // The first toast's timer would have hidden it here.
     await advanceTime(3000 - margin);
     expect(toastText('Deleted')).not.toBeNull();
-    await advanceTime(2 * margin);
+    await advanceTime(2 * margin + exit);
     expect(toastText('Deleted')).toBeNull();
   });
 
@@ -182,11 +187,11 @@ describe('Toast', () => {
     await user.click(save);
     await advanceTime(2000);
     expect(toastText('Saved')).not.toBeNull();
-    await advanceTime(1000);
+    await advanceTime(1000 + exit + margin);
     expect(toastText('Saved')).toBeNull();
   });
 
-  test('hide() hides it at once, and its timer then does nothing', async () => {
+  test('hide() fades it out and removes it, and its timer then does nothing', async () => {
     await renderToast(
       <>
         <Show message="Saved" />
@@ -197,6 +202,9 @@ describe('Toast', () => {
     await user.click(screen.getByRole('button', { name: 'Show Saved' }));
     await advanceTime(1000);
     await user.click(screen.getByRole('button', { name: 'Hide' }));
+    await advanceTime(exit - margin);
+    expect(toastText('Saved')).not.toBeNull();
+    await advanceTime(2 * margin);
     expect(toastText('Saved')).toBeNull();
     expect(overlayRoot.children).toHaveLength(0);
     // Shown again: the timer hidden one's would have hidden it at 3000.
@@ -370,5 +378,118 @@ describe('Toast', () => {
     await expect(render(<Orphan />)).rejects.toThrow(
       'useToast() needs a ToastProvider around the component that calls it.',
     );
+  });
+});
+
+describe('Toast motion', () => {
+  afterEach(() => {
+    setReducedMotion(false);
+  });
+
+  /** The pill: the text's parent, which animates. */
+  function pillOf(text: string) {
+    return toastText(text)!.parent!;
+  }
+
+  test('it fades and slides in from its edge when nothing shows', async () => {
+    await renderToast(<Show message="Saved" />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Show Saved' }));
+    const [animation, ...others] = pillOf('Saved').animations;
+    expect(others).toHaveLength(0);
+    expect(animation!.keyframes).toEqual([
+      { opacity: 0, transform: [{ translateY: 8 }] },
+      { opacity: 1, transform: [{ translateY: 0 }] },
+    ]);
+    expect(animation!.options).toMatchObject({
+      duration: exit,
+      easing: 'ease-out',
+    });
+  });
+
+  test('at the top edge, it slides in from above', async () => {
+    await renderToast(<Show message="Saved" />, { side: 'top' });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Show Saved' }));
+    expect(pillOf('Saved').animations[0]!.keyframes).toEqual([
+      { opacity: 0, transform: [{ translateY: -8 }] },
+      { opacity: 1, transform: [{ translateY: 0 }] },
+    ]);
+  });
+
+  test('a replacement swaps in at once; a show() while one fades out animates in', async () => {
+    await renderToast(
+      <>
+        <Show message="Saved" />
+        <Show message="Deleted" />
+        <Show message="Loaded" />
+        <Hide />
+      </>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Show Saved' }));
+    await advanceTime(exit + margin);
+    await user.click(screen.getByRole('button', { name: 'Show Deleted' }));
+    expect(toastText('Saved')).toBeNull();
+    expect(pillOf('Deleted').animations).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(pillOf('Deleted').animations).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Show Loaded' }));
+    expect(toastText('Deleted')).toBeNull();
+    expect(pillOf('Loaded').animations[0]!.keyframes).toEqual([
+      { opacity: 0, transform: [{ translateY: 8 }] },
+      { opacity: 1, transform: [{ translateY: 0 }] },
+    ]);
+  });
+
+  test('it fades out after its duration, then is removed', async () => {
+    await renderToast(<Show message="Saved" />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Show Saved' }));
+    await advanceTime(3000 + margin);
+    const [fade] = pillOf('Saved').animations;
+    expect(fade!.keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }]);
+    expect(fade!.options).toMatchObject({ duration: exit, easing: 'ease-in' });
+    await advanceTime(exit);
+    expect(toastText('Saved')).toBeNull();
+    expect(overlayRoot.children).toHaveLength(0);
+  });
+
+  test('the theme’s motion.durationShort of 0 turns it off', async () => {
+    await render(
+      <ThemeProvider theme={{ motion: { durationShort: 0 } }}>
+        <ToastProvider>
+          <Show message="Saved" />
+          <Hide />
+        </ToastProvider>
+      </ThemeProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Show Saved' }));
+    expect(pillOf('Saved').animations).toHaveLength(0);
+    await advanceTime(3000 - margin);
+    expect(toastText('Saved')).not.toBeNull();
+    await advanceTime(2 * margin);
+    expect(toastText('Saved')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show Saved' }));
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(toastText('Saved')).toBeNull();
+  });
+
+  test('with reduced motion, hiding removes it at once', async () => {
+    setReducedMotion(true);
+    await renderToast(
+      <>
+        <Show message="Saved" />
+        <Hide />
+      </>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Show Saved' }));
+    // The runtime ends its animations at once.
+    expect(pillOf('Saved').animations).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    await advanceTime(0);
+    expect(toastText('Saved')).toBeNull();
   });
 });

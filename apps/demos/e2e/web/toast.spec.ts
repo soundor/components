@@ -22,6 +22,23 @@ function pill(text: Locator) {
   return text.locator('xpath=..');
 }
 
+/**
+ * Waits for the pill to come to rest: it slides in from the editor's edge
+ * (the web runtime plays it as a Web Animation).
+ */
+async function settled(text: Locator) {
+  await expect
+    .poll(() =>
+      pill(text).evaluate(
+        (node) =>
+          node
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.playState === 'running').length,
+      ),
+    )
+    .toBe(0);
+}
+
 /** The editor's box: its footer spans it, along its bottom edge. */
 async function editorBox(page: Page) {
   const footer = await page
@@ -72,6 +89,7 @@ test('shows at the bottom centre of the editor, offset from its edge, and the po
   await save.click();
   const text = toastText(page, 'Saved “Vocal Air”');
   await expect(text).toBeVisible();
+  await settled(text);
   const editor = await editorBox(page);
   const box = await boxOf(pill(text));
   expect(
@@ -112,6 +130,7 @@ test('a long message wraps to two lines, then is cut short, within the editor', 
   await page.getByRole('button', { name: 'Load long preset' }).click();
   const text = toastText(page, long);
   await expect(text).toBeVisible();
+  await settled(text);
   const lineHeight = await text.evaluate((node) =>
     parseFloat(getComputedStyle(node).lineHeight),
   );
@@ -139,6 +158,7 @@ test('shown from inside a dialog, it is drawn above the dialog and its backdrop,
   await importing.click();
   const text = toastText(page, 'Imported 2 presets into User');
   await expect(text).toBeVisible();
+  await settled(text);
   // Focus stays in the dialog.
   await expect(importing).toBeFocused();
   const editor = await editorBox(page);
@@ -166,6 +186,7 @@ test('a toast shown before a dialog opens is covered by it', async ({
   await page.getByRole('button', { name: 'Save preset' }).click();
   const text = toastText(page, 'Saved “Vocal Air”');
   await expect(text).toBeVisible();
+  await settled(text);
   const at = await centreOf(pill(text));
   await page.getByRole('button', { name: 'Import…' }).click();
   await expect(
@@ -180,4 +201,22 @@ test('a toast shown before a dialog opens is covered by it', async ({
   });
   await page.mouse.click(at.x, at.y);
   await expect(bypass).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('it slides in when shown, and is gone once its time is up', async ({
+  page,
+}) => {
+  await openDemo(page, 'toast');
+  await page.getByRole('button', { name: 'Save preset' }).click();
+  const text = toastText(page, 'Saved “Vocal Air”');
+  const running = await pill(text).evaluate(
+    (node) =>
+      node
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.playState === 'running').length,
+  );
+  expect(running).toBeGreaterThan(0);
+  await settled(text);
+  // 3000 ms, then its fade out.
+  await expect(text).toHaveCount(0, { timeout: 5000 });
 });

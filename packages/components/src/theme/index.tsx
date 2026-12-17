@@ -250,6 +250,7 @@ export function createTheme(
     radius: { ...parent.radius, ...overrides.radius },
     size: { ...parent.size, ...overrides.size },
     opacity: { ...parent.opacity, ...overrides.opacity },
+    motion: { ...parent.motion, ...overrides.motion },
     components,
   };
 }

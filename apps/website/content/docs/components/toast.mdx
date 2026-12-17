@@ -56,8 +56,8 @@ decision.
   the timer.
 - **Timing.** A toast hides after the provider's `duration` (3000 ms by
   default), or after the `duration` given to `show()`. `Infinity` keeps it
-  until `hide()` or the next `show()`. `hide()` hides it at once. An empty
-  message shows nothing.
+  until `hide()` or the next `show()`. `hide()` starts hiding it now. An
+  empty message shows nothing.
 - **Placement.** It shows centred along the editor's bottom edge (or its top,
   with `side="top"`), `offset` logical pixels from that edge (16 by default):
   raise it to keep the toast clear of a footer. It is never wider than the
@@ -73,7 +73,12 @@ decision.
   assistive technology, so nothing else is read and it can't be reached by
   navigation. `announce()` isn't tied to a view, so the message is spoken
   while a dialog is open too.
-- **No animation.** It appears and disappears at once.
+- **Motion.** A toast fades in and slides 8 px in from its edge when none was
+  showing, and fades out when it hides; it is removed once the fade ends. A
+  toast that replaces another swaps in at once, so the message changes
+  without a flicker. Both take the theme's `motion.durationShort` (160 ms by
+  default): set it to `0` to turn the motion off. With reduced motion asked
+  for by the system, the runtime ends each animation at once.
 
 ### Dialogs and other overlays
 
@@ -93,7 +98,16 @@ The toast is a pill in the theme's selected colours (`color.selected` behind
 `color.selectedForeground`), with `radius.radiusFull`, the theme's
 `color.shadow` and `typography.body`. Restyle it with `style` and
 `styles.label` on the provider, or `theme.components.Toast` (`root` is the
-pill, `label` its text) for every toast in a theme.
+pill, `label` its text) for every toast in a theme. Put the `ToastProvider`
+inside your `ThemeProvider`: the toast takes the theme where the provider is.
+
+```tsx
+<ThemeProvider theme={{ motion: { durationShort: 0 } }}>
+  <ToastProvider>
+    <Editor />
+  </ToastProvider>
+</ThemeProvider>
+```
 
 ## Props
 
