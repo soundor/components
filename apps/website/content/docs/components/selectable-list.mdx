@@ -23,6 +23,12 @@ The caller owns `selectedIds`. Use stable IDs, give each item a label, and set
 list has one Tab stop: the last-focused enabled option, otherwise the first
 enabled selected option, or the first enabled option if none is selected.
 
+When the focused item leaves the list, because its menu's Delete removed it
+or a filter left it out, focus moves to the next enabled item, or the previous
+one when it was the last; with no enabled item left, it goes to the control
+after the list, as Tab would. Focus that is elsewhere, such as in a search
+field above the list, stays there.
+
 ## Sections
 
 Give items a `section` to show them under a heading: a factory and a user bank of presets, or the effects of each kind. A section is a run of consecutive items with the same `section`; keep its items together, as a list with a section split in two throws. Items with no `section` stand outside any heading.

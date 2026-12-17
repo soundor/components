@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { focusedNode } from 'soundor:ui';
 import type {
   AccessibilityActionEvent,
   KeyboardEvent,
@@ -6,6 +7,7 @@ import type {
   UiNode,
 } from 'soundor:ui';
 
+import { nextTabStop } from './focus';
 import { firstEnabled, lastEnabled, stepEnabled } from './menu/navigation';
 import { selectionModifier } from './shortcut';
 
@@ -39,6 +41,10 @@ export function useSelection<T extends string>({
   const nodes = useRef(new Map<T, UiNode>());
   const anchorId = useRef<T | undefined>(undefined);
   const [lastFocusedId, setLastFocusedId] = useState<T>();
+  // The item whose node had focus as it left, and the nodes it was in, for
+  // where focus goes if it is gone for good.
+  const lost = useRef<{ id: T; ancestors: UiNode[] } | undefined>(undefined);
+  const previousItems = useRef(items);
   const firstSelected = items.find(
     (item) => !item.disabled && selectedIds.includes(item.id),
   );
@@ -88,10 +94,39 @@ export function useSelection<T extends string>({
     );
   }
 
+  // A focused item that left (deleted from its menu, filtered out) would take
+  // focus with it, and the next Tab would start from the top. Focus goes to
+  // the next enabled item instead, or the previous one past the end; with
+  // none, to the stop after the list, as Tab would. Focus that went elsewhere
+  // in the meantime, such as to a search field, stays there.
+  useLayoutEffect(() => {
+    const before = previousItems.current;
+    previousItems.current = items;
+    const gone = lost.current;
+    lost.current = undefined;
+    if (!gone || focusedNode()?.isConnected) return;
+    const target = replacement(before, items, gone.id);
+    const node = target === undefined ? undefined : nodes.current.get(target);
+    if (node) node.focus();
+    else {
+      const list = gone.ancestors.find((ancestor) => ancestor.isConnected);
+      if (list) nextTabStop(list)?.focus();
+    }
+  });
+
   return {
     attach(id: T, node: UiNode | null) {
-      if (node) nodes.current.set(id, node);
-      else nodes.current.delete(id);
+      if (node) {
+        nodes.current.set(id, node);
+        return;
+      }
+      const old = nodes.current.get(id);
+      if (old && old === focusedNode()) {
+        const ancestors: UiNode[] = [];
+        for (let at = old.parent; at; at = at.parent) ancestors.push(at);
+        lost.current = { id, ancestors };
+      }
+      nodes.current.delete(id);
     },
     tabStop(id: T) {
       return id === tabStopId;
@@ -163,4 +198,26 @@ export function useSelection<T extends string>({
       }
     },
   };
+}
+
+/**
+ * Where focus goes when the item `id` of `before` is gone: the first enabled
+ * item after it that is still there, otherwise the nearest before it, or the
+ * item itself where it is still there (shown by a new node). Undefined when
+ * no enabled item is left.
+ */
+function replacement<T extends string>(
+  before: readonly SelectionItem<T>[],
+  items: readonly SelectionItem<T>[],
+  id: T,
+): T | undefined {
+  const enabled = new Set(
+    items.filter((item) => !item.disabled).map((item) => item.id),
+  );
+  if (enabled.has(id)) return id;
+  const at = before.findIndex((item) => item.id === id);
+  if (at === -1) return items.find((item) => !item.disabled)?.id;
+  const after = before.slice(at + 1).find((item) => enabled.has(item.id));
+  const earlier = before.slice(0, at).findLast((item) => enabled.has(item.id));
+  return (after ?? earlier)?.id ?? items.find((item) => !item.disabled)?.id;
 }
