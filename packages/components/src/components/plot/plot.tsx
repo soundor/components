@@ -499,6 +499,20 @@ export function PlotRoot({
         ctx.restore();
       }
     });
+    // The axes under the handles, which reach past the frame over them.
+    for (const axis of geometry.axes)
+      drawAxes(
+        ctx,
+        rect,
+        axis.name === 'x' ? axis.labels : [],
+        axis.name === 'y' ? axis.labels : [],
+        { axis: c.displayAxis, label: c.displayMuted, background: c.display },
+        font,
+        { x: axis.name === 'x', y: axis.name === 'y' },
+        axis.side,
+        axis.offset,
+        axis.gap,
+      );
     // Not clipped, so a handle at the end of an axis is whole.
     for (let i = 0; i < guides.length; i++) {
       const guide = guides[i]!;
@@ -520,19 +534,6 @@ export function PlotRoot({
       );
       ctx.restore();
     }
-    for (const axis of geometry.axes)
-      drawAxes(
-        ctx,
-        rect,
-        axis.name === 'x' ? axis.labels : [],
-        axis.name === 'y' ? axis.labels : [],
-        { axis: c.displayAxis, label: c.displayMuted, background: c.display },
-        font,
-        { x: axis.name === 'x', y: axis.name === 'y' },
-        axis.side,
-        axis.offset,
-        axis.gap,
-      );
     if (readout && inside) {
       paintReadout(
         ctx,

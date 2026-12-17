@@ -706,6 +706,24 @@ export function contracts(source: {
   );
 }
 
+test('handles are drawn over the axes, which they reach past the frame', async () => {
+  const canvas = stubCanvas();
+  await render(
+    <Plot width={300} height={160} safeZone>
+      <Plot.XAxis domain={[0, 1]} />
+      <Plot.YAxis domain={[0, 1]} />
+      <Plot.Marker x={0} y={0.5} color="#00000c" onMove={() => {}} />
+    </Plot>,
+  );
+  await canvas.resize(300, 160);
+  const last = (match: (paint: (typeof canvas.paints)[number]) => boolean) =>
+    canvas.paints.findLastIndex(match);
+  const axis = last(({ op, color }) => op === 'stroke' && color === '#3a3d4a');
+  const handle = last(({ op, color }) => op === 'fill' && color === '#00000c');
+  expect(axis).toBeGreaterThan(-1);
+  expect(handle).toBeGreaterThan(axis);
+});
+
 test('an area and a band fill at their fillOpacity, 0.1 and 0.25 of the series by default', async () => {
   const canvas = stubCanvas();
   const points = [
