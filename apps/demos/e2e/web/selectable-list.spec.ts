@@ -143,3 +143,42 @@ test.describe('row actions', () => {
     );
   });
 });
+
+test.describe('a preset browser', () => {
+  test.beforeEach(async ({ page }) => {
+    await openDemo(page, 'selectable-list-presets');
+  });
+
+  test('opens on the loaded preset, focused and scrolled into view', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Browse presets' }).click();
+    const loaded = page.getByRole('option', { name: 'Factory 24' });
+    await expect(loaded).toBeFocused();
+    const view = await page
+      .getByLabel('Browser', { exact: true })
+      .boundingBox();
+    const row = await loaded.boundingBox();
+    if (!view || !row) throw new Error('The browser is not laid out');
+    expect(row.y).toBeGreaterThanOrEqual(view.y);
+    expect(row.y + row.height).toBeLessThanOrEqual(view.y + view.height);
+  });
+
+  test('a click selects, and a double-click or Enter loads', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Browse presets' }).click();
+    const next = page.getByRole('option', { name: 'Factory 25' });
+    await next.click();
+    await expect(next).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByLabel('Loaded')).toHaveText('Factory 24');
+    await next.dblclick();
+    await expect(page.getByLabel('Loaded')).toHaveText('Factory 25');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Loaded')).toHaveText('Factory 26');
+    await expect(
+      page.getByRole('option', { name: 'Factory 26' }),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+});

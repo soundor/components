@@ -4,6 +4,7 @@ import type {
   AccessibilityActionEvent,
   KeyboardEvent,
   PointerEvent,
+  ScrollLogicalPosition,
   UiNode,
 } from 'soundor:ui';
 
@@ -161,6 +162,21 @@ export function useSelection<T extends string>({
           lost.current = { id, ancestors };
         }
         nodes.current.delete(id);
+      },
+      /**
+       * Focuses the enabled item `id` and scrolls it into view, as when a
+       * list opens on the item in use; false when there is no such item.
+       */
+      focus(
+        id: T,
+        { block = 'center' }: { block?: ScrollLogicalPosition } = {},
+      ): boolean {
+        const item = latest.current.items.find((item) => item.id === id);
+        const node = nodes.current.get(id);
+        if (!item || item.disabled || !node) return false;
+        node.focus();
+        node.scrollIntoView({ block, inline: 'nearest' });
+        return true;
       },
       onFocus(id: T) {
         const { items, selectedIds } = latest.current;
