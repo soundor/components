@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { focusedNode } from 'soundor:ui';
 import type {
   AccessibilityActionEvent,
@@ -40,59 +40,48 @@ export function useSelection<T extends string>({
 }: SelectionOptions<T>) {
   const nodes = useRef(new Map<T, UiNode>());
   const anchorId = useRef<T | undefined>(undefined);
-  const [lastFocusedId, setLastFocusedId] = useState<T>();
+  // A ref, not state: a focus change draws no row but the two whose Tab stop
+  // moves, which onFocus sets on their nodes.
+  const lastFocusedId = useRef<T | undefined>(undefined);
   // The item whose node had focus as it left, and the nodes it was in, for
   // where focus goes if it is gone for good.
   const lost = useRef<{ id: T; ancestors: UiNode[] } | undefined>(undefined);
   const previousItems = useRef(items);
-  const firstSelected = items.find(
-    (item) => !item.disabled && selectedIds.includes(item.id),
-  );
-  const tabStopId =
-    items.find((item) => !item.disabled && item.id === lastFocusedId)?.id ??
-    firstSelected?.id ??
-    items.find((item) => !item.disabled)?.id;
+  // The Tab stop as a list is first drawn. Focus moves it, through the
+  // nodes, without a render: the effect below keeps it on the last-focused
+  // item.
+  const initialTabStopId = findTabStop(items, selectedIds, undefined);
+  // What the handlers act on: the options last rendered, so the handlers can
+  // stay the same functions from render to render, and the rows that are
+  // given them need not be drawn again.
+  const latest = useRef({
+    items,
+    selectedIds,
+    onSelectionChange,
+    selectionMode,
+    orientation,
+  });
+  useLayoutEffect(() => {
+    latest.current = {
+      items,
+      selectedIds,
+      onSelectionChange,
+      selectionMode,
+      orientation,
+    };
+  });
 
-  function updateSelection(ids: readonly T[]) {
-    if (
-      ids.length !== selectedIds.length ||
-      ids.some((id, index) => id !== selectedIds[index])
-    ) {
-      onSelectionChange(ids);
+  // Each enabled item's node is focusable; only the list's stop is a Tab
+  // stop: the last-focused item while it is there. The rows' props say where
+  // the stop is before anything was focused; set it on the nodes after each
+  // render.
+  useLayoutEffect(() => {
+    const tabStopId = findTabStop(items, selectedIds, lastFocusedId.current);
+    for (const [id, node] of nodes.current) {
+      const stop = id === tabStopId;
+      if (node.tabStop !== stop) node.tabStop = stop;
     }
-  }
-
-  function selectItem(id: T, toggle: boolean) {
-    anchorId.current = id;
-    updateSelection(
-      !toggle
-        ? [id]
-        : selectedIds.includes(id)
-          ? selectedIds.filter((selected) => selected !== id)
-          : [...selectedIds, id],
-    );
-  }
-
-  function selectRange(id: T, fallback: T, additive = false) {
-    let anchor = items.findIndex(
-      (item) => !item.disabled && item.id === anchorId.current,
-    );
-    if (anchor === -1) {
-      anchor = items.findIndex(
-        (item) => !item.disabled && item.id === fallback,
-      );
-      if (anchor === -1) return;
-      anchorId.current = fallback;
-    }
-    const end = items.findIndex((item) => item.id === id);
-    const range = items
-      .slice(Math.min(anchor, end), Math.max(anchor, end) + 1)
-      .filter((item) => !item.disabled)
-      .map((item) => item.id);
-    updateSelection(
-      additive ? [...new Set([...selectedIds, ...range])] : range,
-    );
-  }
+  });
 
   // A focused item that left (deleted from its menu, filtered out) would take
   // focus with it, and the next Tab would start from the top. Focus goes to
@@ -114,90 +103,170 @@ export function useSelection<T extends string>({
     }
   });
 
-  return {
-    attach(id: T, node: UiNode | null) {
-      if (node) {
-        nodes.current.set(id, node);
-        return;
-      }
-      const old = nodes.current.get(id);
-      if (old && old === focusedNode()) {
-        const ancestors: UiNode[] = [];
-        for (let at = old.parent; at; at = at.parent) ancestors.push(at);
-        lost.current = { id, ancestors };
-      }
-      nodes.current.delete(id);
-    },
-    tabStop(id: T) {
-      return id === tabStopId;
-    },
-    onFocus(id: T) {
-      setLastFocusedId(id);
-    },
-    select(
-      item: SelectionItem<T>,
-      event?: PointerEvent | KeyboardEvent | AccessibilityActionEvent,
-    ) {
-      if (item.disabled) return;
-      if (selectionMode === 'extended' && event && 'shiftKey' in event) {
-        const modified = selectionModifier(event);
-        const space = 'key' in event && event.key === ' ';
-        if (event.shiftKey && event.type === 'click') {
-          selectRange(item.id, firstSelected?.id ?? item.id, modified);
-        } else {
-          selectItem(item.id, space || modified);
-        }
-      } else {
-        selectItem(item.id, selectionMode === 'toggle');
-      }
-    },
-    onKeyDown(id: T, event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey) return;
-      const extended = selectionMode === 'extended';
-      const modified = selectionModifier(event);
+  const handlers = useMemo(() => {
+    function updateSelection(ids: readonly T[]) {
+      const { selectedIds, onSelectionChange } = latest.current;
       if (
-        extended &&
-        modified &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === 'a'
+        ids.length !== selectedIds.length ||
+        ids.some((id, index) => id !== selectedIds[index])
       ) {
-        event.preventDefault();
-        updateSelection(
-          items.filter((item) => !item.disabled).map((item) => item.id),
+        onSelectionChange(ids);
+      }
+    }
+
+    function selectItem(id: T, toggle: boolean) {
+      const { selectedIds } = latest.current;
+      anchorId.current = id;
+      updateSelection(
+        !toggle
+          ? [id]
+          : selectedIds.includes(id)
+            ? selectedIds.filter((selected) => selected !== id)
+            : [...selectedIds, id],
+      );
+    }
+
+    function selectRange(id: T, fallback: T, additive = false) {
+      const { items, selectedIds } = latest.current;
+      let anchor = items.findIndex(
+        (item) => !item.disabled && item.id === anchorId.current,
+      );
+      if (anchor === -1) {
+        anchor = items.findIndex(
+          (item) => !item.disabled && item.id === fallback,
         );
-        return;
+        if (anchor === -1) return;
+        anchorId.current = fallback;
       }
-      if (
-        (!extended && event.ctrlKey) ||
-        (event.metaKey && (!extended || !modified))
-      )
-        return;
-      const next = orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight';
-      const previous = orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft';
-      if (![next, previous, 'Home', 'End'].includes(event.key)) return;
-      const enabled = items.map((item) => !item.disabled);
-      const at =
-        event.key === 'Home'
-          ? firstEnabled(enabled)
-          : event.key === 'End'
-            ? lastEnabled(enabled)
-            : stepEnabled(
-                enabled,
-                items.findIndex((item) => item.id === id),
-                event.key === next ? 1 : -1,
-              );
-      const item = items[at];
-      if (!item) return;
-      event.preventDefault();
-      const node = nodes.current.get(item.id);
-      node?.focus();
-      node?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      if (extended) {
-        if (event.shiftKey) selectRange(item.id, id);
-        else if (!event.ctrlKey && !modified) selectItem(item.id, false);
-      }
+      const end = items.findIndex((item) => item.id === id);
+      const range = items
+        .slice(Math.min(anchor, end), Math.max(anchor, end) + 1)
+        .filter((item) => !item.disabled)
+        .map((item) => item.id);
+      updateSelection(
+        additive ? [...new Set([...selectedIds, ...range])] : range,
+      );
+    }
+
+    return {
+      attach(id: T, node: UiNode | null) {
+        if (node) {
+          nodes.current.set(id, node);
+          return;
+        }
+        const old = nodes.current.get(id);
+        if (old && old === focusedNode()) {
+          const ancestors: UiNode[] = [];
+          for (let at = old.parent; at; at = at.parent) ancestors.push(at);
+          lost.current = { id, ancestors };
+        }
+        nodes.current.delete(id);
+      },
+      onFocus(id: T) {
+        const { items, selectedIds } = latest.current;
+        const before = findTabStop(items, selectedIds, lastFocusedId.current);
+        lastFocusedId.current = id;
+        const after = findTabStop(items, selectedIds, id);
+        if (before === after) return;
+        const old =
+          before === undefined ? undefined : nodes.current.get(before);
+        if (old) old.tabStop = false;
+        const node = after === undefined ? undefined : nodes.current.get(after);
+        if (node) node.tabStop = true;
+      },
+      select(
+        item: SelectionItem<T>,
+        event?: PointerEvent | KeyboardEvent | AccessibilityActionEvent,
+      ) {
+        const { items, selectedIds, selectionMode } = latest.current;
+        if (item.disabled) return;
+        if (selectionMode === 'extended' && event && 'shiftKey' in event) {
+          const modified = selectionModifier(event);
+          const space = 'key' in event && event.key === ' ';
+          if (event.shiftKey && event.type === 'click') {
+            const firstSelected = items.find(
+              (item) => !item.disabled && selectedIds.includes(item.id),
+            );
+            selectRange(item.id, firstSelected?.id ?? item.id, modified);
+          } else {
+            selectItem(item.id, space || modified);
+          }
+        } else {
+          selectItem(item.id, selectionMode === 'toggle');
+        }
+      },
+      onKeyDown(id: T, event: KeyboardEvent) {
+        const { items, selectionMode, orientation } = latest.current;
+        if (event.defaultPrevented || event.altKey) return;
+        const extended = selectionMode === 'extended';
+        const modified = selectionModifier(event);
+        if (
+          extended &&
+          modified &&
+          !event.shiftKey &&
+          event.key.toLowerCase() === 'a'
+        ) {
+          event.preventDefault();
+          updateSelection(
+            items.filter((item) => !item.disabled).map((item) => item.id),
+          );
+          return;
+        }
+        if (
+          (!extended && event.ctrlKey) ||
+          (event.metaKey && (!extended || !modified))
+        )
+          return;
+        const next = orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight';
+        const previous = orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft';
+        if (![next, previous, 'Home', 'End'].includes(event.key)) return;
+        const enabled = items.map((item) => !item.disabled);
+        const at =
+          event.key === 'Home'
+            ? firstEnabled(enabled)
+            : event.key === 'End'
+              ? lastEnabled(enabled)
+              : stepEnabled(
+                  enabled,
+                  items.findIndex((item) => item.id === id),
+                  event.key === next ? 1 : -1,
+                );
+        const item = items[at];
+        if (!item) return;
+        event.preventDefault();
+        const node = nodes.current.get(item.id);
+        node?.focus();
+        node?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (extended) {
+          if (event.shiftKey) selectRange(item.id, id);
+          else if (!event.ctrlKey && !modified) selectItem(item.id, false);
+        }
+      },
+    };
+  }, []);
+
+  return {
+    ...handlers,
+    tabStop(id: T) {
+      return id === initialTabStopId;
     },
   };
+}
+
+/**
+ * The list's Tab stop: the last-focused enabled item, otherwise the first
+ * enabled selected one, or the first enabled one.
+ */
+function findTabStop<T extends string>(
+  items: readonly SelectionItem<T>[],
+  selectedIds: readonly T[],
+  lastFocusedId: T | undefined,
+): T | undefined {
+  return (
+    items.find((item) => !item.disabled && item.id === lastFocusedId)?.id ??
+    items.find((item) => !item.disabled && selectedIds.includes(item.id))?.id ??
+    items.find((item) => !item.disabled)?.id
+  );
 }
 
 /**

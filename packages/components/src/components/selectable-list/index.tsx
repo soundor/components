@@ -1,6 +1,13 @@
 import { Pressable, Text, View } from '@soundor/react';
-import { useState, type ReactNode } from 'react';
-import type { AccessibilityActionEvent } from 'soundor:ui';
+import {
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { AccessibilityActionEvent, UiNode } from 'soundor:ui';
 
 import { requestContextMenu } from '../../internal/menu/context-menu-trigger';
 import {
@@ -11,6 +18,7 @@ import {
 import { ring, textStyle, useComponent, type StyleProps } from '../../theme';
 import { ContextMenu } from '../context-menu';
 import { Menu } from '../menu';
+import { useMenuList } from '../menu/menu-list';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
 import { Tooltip } from '../tooltip';
 
@@ -92,7 +100,11 @@ export type SelectableListItemAction = {
 
 export interface SelectableListProps<T extends string>
   extends SelectionOptions<T>, StyleProps<'SelectableList'> {
-  /** The choices, in order; with `section`, under headings. */
+  /**
+   * The choices, in order; with `section`, under headings. Keep the array
+   * and its items the same objects while they do not change: a row is drawn
+   * again when its item is a new object.
+   */
   items: readonly SelectableListItem<T>[];
   accessibilityLabel: string;
   renderItem?: (
@@ -112,7 +124,8 @@ export interface SelectableListProps<T extends string>
    * An item's context menu: `Menu.Item`s, `Menu.Divider`s and `Menu.Label`s,
    * after its actions. It opens with a secondary press or long touch on the
    * row, Shift+F10 or the context menu key on the focused option, and a
-   * screen reader's "Show menu".
+   * screen reader's "Show menu". It is called as the menu opens, for that
+   * item only; a menu with nothing in it closes at once.
    */
   itemMenu?: (item: SelectableListItem<T>) => ReactNode;
 }
@@ -128,155 +141,28 @@ export function SelectableList<T extends string>({
   ...options
 }: SelectableListProps<T>) {
   const { items, selectedIds, orientation = 'vertical' } = options;
-  const selection = useSelection(options);
+  const { attach, onFocus, select, onKeyDown, tabStop } = useSelection(options);
   const { theme, slot } = useComponent('SelectableList', { style, styles });
-  const option = (item: SelectableListItem<T>) => {
-    const selected = selectedIds.includes(item.id);
-    const disabled = Boolean(item.disabled);
-    const actions = itemActions?.(item) ?? [];
-    const menu = itemMenu?.(item);
-    if (actions.some((action) => action.opensMenu) && menu == null)
-      throw new Error(
-        'SelectableList: an action that opensMenu needs an itemMenu for the item.',
-      );
-    // The actions a press runs, offered to assistive technology by label.
-    const offered = actions.flatMap((action, index) =>
-      action.onPress ? [{ name: `itemAction${index}`, action }] : [],
-    );
-    const row = (
-      <Pressable
-        key={item.id}
-        ref={(node) => selection.attach(item.id, node)}
-        accessibilityActions={
-          offered.length > 0
-            ? offered.map(({ name, action }) => ({
-                name,
-                label: action.label,
-              }))
-            : undefined
-        }
-        onAccessibilityAction={
-          offered.length > 0
-            ? (event: AccessibilityActionEvent) =>
-                offered
-                  .find(({ name }) => name === event.actionName)
-                  ?.action.onPress?.()
-            : undefined
-        }
-        accessibilityRole="option"
-        accessibilityLabel={item.label}
-        accessibilityState={{ selected, disabled }}
-        disabled={disabled}
-        tabStop={selection.tabStop(item.id)}
-        onFocus={() => selection.onFocus(item.id)}
-        onPress={(event) => selection.select(item, event)}
-        onKeyDown={(event) => selection.onKeyDown(item.id, event)}
-        style={({ focusVisible, hovered }) =>
-          slot(
-            'item',
-            {
-              justifyContent: 'center',
-              padding: theme.spacing.spaceSm,
-              borderRadius: theme.radius.radiusSm,
-              backgroundColor: selected
-                ? theme.color.surfaceInset
-                : hovered
-                  ? theme.color.surface
-                  : undefined,
-              borderWidth: theme.size.borderHairline,
-              borderColor: selected
-                ? theme.color.borderStrong
-                : theme.color.border,
-              opacity: disabled ? theme.opacity.opacityDisabled : 1,
-              ...ring(theme, focusVisible),
-            },
-            { selected, disabled, focused: focusVisible, hovered },
-          )
-        }
-      >
-        {({ focusVisible, focused, hovered }) => {
-          const state: SelectableListItemState = {
-            selected,
-            disabled,
-            focused: focusVisible,
-            hovered,
-          };
-          const content = renderItem ? (
-            renderItem(item, state)
-          ) : (
-            <Text
-              accessible={false}
-              style={slot(
-                'label',
-                {
-                  ...textStyle(theme, 'body'),
-                  // Like Button, use the font's natural metrics for control labels.
-                  lineHeight: undefined,
-                },
-                state,
-              )}
-            >
-              {item.label}
-            </Text>
-          );
-          if (actions.length === 0) return content;
-          return (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.spaceSm,
-              }}
-            >
-              <View style={{ flex: 1, minWidth: 0 }}>{content}</View>
-              <View
-                style={slot(
-                  'actions',
-                  {
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: theme.spacing.spaceXs,
-                  },
-                  state,
-                )}
-              >
-                {actions.map((action, index) => (
-                  <ItemActionButton
-                    key={index}
-                    action={action}
-                    selected={selected}
-                    disabled={disabled}
-                    revealed={hovered || focused}
-                    styles={styles}
-                  />
-                ))}
-              </View>
-            </View>
-          );
-        }}
-      </Pressable>
-    );
-    if (actions.length === 0 && menu == null) return row;
-    return (
-      <ContextMenu key={item.id} disabled={disabled}>
-        <ContextMenu.Trigger>{row}</ContextMenu.Trigger>
-        <ContextMenu.Content>
-          {offered.map(({ name, action }) => (
-            <Menu.Item
-              key={name}
-              checked={action.checked}
-              onPress={action.onPress}
-              icon={action.icon}
-            >
-              {action.label}
-            </Menu.Item>
-          ))}
-          {offered.length > 0 && menu != null && <Menu.Divider />}
-          {menu}
-        </ContextMenu.Content>
-      </ContextMenu>
-    );
-  };
+  const selected = new Set(selectedIds);
+  // Each row is drawn again only when what it is given changes: its item,
+  // its state, or one of the functions below. The selection's handlers stay
+  // the same from render to render.
+  const option = (item: SelectableListItem<T>) => (
+    <Row
+      key={item.id}
+      item={item}
+      selected={selected.has(item.id)}
+      tabStop={tabStop(item.id)}
+      attach={attach}
+      onFocus={onFocus}
+      select={select}
+      onKeyDown={onKeyDown}
+      renderItem={renderItem}
+      itemActions={itemActions}
+      itemMenu={itemMenu}
+      styles={styles}
+    />
+  );
   return (
     <View
       accessibilityRole="listbox"
@@ -318,6 +204,219 @@ export function SelectableList<T extends string>({
             ],
       )}
     </View>
+  );
+}
+
+type Selection<T extends string> = ReturnType<typeof useSelection<T>>;
+
+interface RowProps<T extends string>
+  extends
+    Pick<
+      SelectableListProps<T>,
+      'renderItem' | 'itemActions' | 'itemMenu' | 'styles'
+    >,
+    Pick<Selection<T>, 'attach' | 'onFocus' | 'select' | 'onKeyDown'> {
+  item: SelectableListItem<T>;
+  selected: boolean;
+  tabStop: boolean;
+}
+
+/**
+ * An option of the list, with its actions and menu: memoised, so a change
+ * of selection or focus draws only the rows whose state changed.
+ */
+const Row = memo(function Row<T extends string>({
+  item,
+  selected,
+  tabStop,
+  attach,
+  onFocus,
+  select,
+  onKeyDown,
+  renderItem,
+  itemActions,
+  itemMenu,
+  styles,
+}: RowProps<T>) {
+  const { theme, slot } = useComponent('SelectableList', { styles });
+  const disabled = Boolean(item.disabled);
+  // Asked for again only when the item or itemActions changes: the option
+  // offers them to assistive technology, so they are needed while it shows.
+  const actions = useMemo(() => itemActions?.(item) ?? [], [itemActions, item]);
+  if (actions.some((action) => action.opensMenu) && itemMenu === undefined)
+    throw new Error(
+      'SelectableList: an action that opensMenu needs an itemMenu for the item.',
+    );
+  // The actions a press runs, offered to assistive technology by label.
+  const offered = useMemo(
+    () =>
+      actions.flatMap((action, index) =>
+        action.onPress ? [{ name: `itemAction${index}`, action }] : [],
+      ),
+    [actions],
+  );
+  const ref = useCallback(
+    (node: UiNode | null) => attach(item.id, node),
+    [attach, item.id],
+  );
+  const row = (
+    <Pressable
+      ref={ref}
+      accessibilityActions={
+        offered.length > 0
+          ? offered.map(({ name, action }) => ({
+              name,
+              label: action.label,
+            }))
+          : undefined
+      }
+      onAccessibilityAction={
+        offered.length > 0
+          ? (event: AccessibilityActionEvent) =>
+              offered
+                .find(({ name }) => name === event.actionName)
+                ?.action.onPress?.()
+          : undefined
+      }
+      accessibilityRole="option"
+      accessibilityLabel={item.label}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      tabStop={tabStop}
+      onFocus={() => onFocus(item.id)}
+      onPress={(event) => select(item, event)}
+      onKeyDown={(event) => onKeyDown(item.id, event)}
+      style={({ focusVisible, hovered }) =>
+        slot(
+          'item',
+          {
+            justifyContent: 'center',
+            padding: theme.spacing.spaceSm,
+            borderRadius: theme.radius.radiusSm,
+            backgroundColor: selected
+              ? theme.color.surfaceInset
+              : hovered
+                ? theme.color.surface
+                : undefined,
+            borderWidth: theme.size.borderHairline,
+            borderColor: selected
+              ? theme.color.borderStrong
+              : theme.color.border,
+            opacity: disabled ? theme.opacity.opacityDisabled : 1,
+            ...ring(theme, focusVisible),
+          },
+          { selected, disabled, focused: focusVisible, hovered },
+        )
+      }
+    >
+      {({ focusVisible, focused, hovered }) => {
+        const state: SelectableListItemState = {
+          selected,
+          disabled,
+          focused: focusVisible,
+          hovered,
+        };
+        const content = renderItem ? (
+          renderItem(item, state)
+        ) : (
+          <Text
+            accessible={false}
+            style={slot(
+              'label',
+              {
+                ...textStyle(theme, 'body'),
+                // Like Button, use the font's natural metrics for control labels.
+                lineHeight: undefined,
+              },
+              state,
+            )}
+          >
+            {item.label}
+          </Text>
+        );
+        if (actions.length === 0) return content;
+        return (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.spaceSm,
+            }}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>{content}</View>
+            <View
+              style={slot(
+                'actions',
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.spaceXs,
+                },
+                state,
+              )}
+            >
+              {actions.map((action, index) => (
+                <ItemActionButton
+                  key={index}
+                  action={action}
+                  selected={selected}
+                  disabled={disabled}
+                  revealed={hovered || focused}
+                  styles={styles}
+                />
+              ))}
+            </View>
+          </View>
+        );
+      }}
+    </Pressable>
+  );
+  if (actions.length === 0 && itemMenu === undefined) return row;
+  return (
+    <ContextMenu disabled={disabled}>
+      <ContextMenu.Trigger>{row}</ContextMenu.Trigger>
+      <ContextMenu.Content>
+        <RowMenu item={item} offered={offered} itemMenu={itemMenu} />
+      </ContextMenu.Content>
+    </ContextMenu>
+  );
+}) as <T extends string>(props: RowProps<T>) => ReactNode;
+
+/**
+ * A row's menu, drawn only while it is open: `itemMenu` is called then, not
+ * for every row each time the list is drawn. A menu with nothing in it
+ * closes as it opens.
+ */
+function RowMenu<T extends string>({
+  item,
+  offered,
+  itemMenu,
+}: {
+  item: SelectableListItem<T>;
+  offered: readonly { name: string; action: SelectableListItemAction }[];
+  itemMenu: SelectableListProps<T>['itemMenu'];
+}) {
+  const menu = itemMenu?.(item);
+  const empty = offered.length === 0 && (menu == null || menu === false);
+  const { closeAll: close } = useMenuList('SelectableList');
+  useLayoutEffect(() => {
+    if (empty) close();
+  }, [empty, close]);
+  return (
+    <>
+      {offered.map(({ name, action }) => (
+        <Menu.Item
+          key={name}
+          checked={action.checked}
+          onPress={action.onPress}
+          icon={action.icon}
+        >
+          {action.label}
+        </Menu.Item>
+      ))}
+      {offered.length > 0 && menu != null && menu !== false && <Menu.Divider />}
+      {menu}
+    </>
   );
 }
 

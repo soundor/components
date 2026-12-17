@@ -133,7 +133,7 @@ import { Star as StarFilled } from '@soundor/icons/tabler/filled';
 | Keyboard      | Shift+F10 or the context menu key on the focused option: the menu lists the actions first, then `itemMenu`.                                                                               |
 | Screen reader | The option's actions, after its own (where the platform offers custom actions), and its "Show menu".                                                                                      |
 
-An action button never takes focus and is not an element of its own. Resting the pointer on it shows its `label` in a tooltip, the same words as its menu item and accessibility action, so a label that follows the state ("Add to favourites", "Remove from favourites") reads right everywhere. It shows on the row under the pointer or with focus, and a `checked` action, which is the row's state, always shows; a hidden button keeps its room, so the label does not move, and takes no press. A secondary press or a long touch on the row opens its menu at the pointer, so a row needs no button for it. Where a design wants one, an action with `opensMenu` (a "More" button) opens the item's menu beside the button in place of running something, so it needs `itemMenu` and is not listed again in the menu. On the web, a menu item's tick is not yet told to a screen reader, so name a toggle by what it does, such as "Add to favourites", when that matters.
+An action button never takes focus and is not an element of its own. Resting the pointer on it shows its `label` in a tooltip, the same words as its menu item and accessibility action, so a label that follows the state ("Add to favourites", "Remove from favourites") reads right everywhere. It shows on the row under the pointer or with focus, and a `checked` action, which is the row's state, always shows; a hidden button keeps its room, so the label does not move, and takes no press. A secondary press or a long touch on the row opens its menu at the pointer, so a row needs no button for it. `itemMenu` is called as the menu opens; return `null` for an item with no menu of its own, and with no actions either, its menu closes as it opens. Where a design wants one, an action with `opensMenu` (a "More" button) opens the item's menu beside the button in place of running something, so it needs `itemMenu` and is not listed again in the menu. On the web, a menu item's tick is not yet told to a screen reader, so name a toggle by what it does, such as "Add to favourites", when that matters.
 
 An action's `icon` is an icon component, such as one from `@soundor/icons`, drawn at 12 px in secondary text, turning positive while the action is `checked`; the same icon is drawn beside the action in the menu, where a `checked` action is also ticked. `renderIcon` draws the button's icon for its state (`checked`, `hovered`, `pressed`, and whether the row is `selected`), given the props to spread on an icon and `icon`: for a filled star while on, say, a heavier stroke under the pointer, or another glyph of the icon's size.
 
@@ -164,6 +164,26 @@ A slot style can be a function of a state. `item`, `label` and `actions` get the
       hovered && { backgroundColor: theme.color.surface },
   }}
 />
+```
+
+## Long lists
+
+A row is drawn again only when its own state changes, so a click, or an arrow key moving focus, draws the rows it changes and not the whole list, however long it is. `itemActions` is called once for each item and kept, and `itemMenu` only as an item's menu opens.
+
+For this, keep `items`, `itemActions`, `itemMenu`, `renderItem` and `styles` the same from render to render: define them outside the component, or memoise them with `useMemo` and `useCallback`. An item is kept as the same object while it does not change. When one of them is new, the list still works, but draws every row again and calls `itemActions` for every item: a new `items` array of the same item objects draws none, a new item object draws its own row, and a new function or `styles` draws them all.
+
+```tsx
+const itemActions = useCallback(
+  (item: SelectableListItem<string>) => [
+    {
+      label: 'Favourite',
+      checked: favourites.has(item.id),
+      icon: Star,
+      onPress: () => toggleFavourite(item.id),
+    },
+  ],
+  [favourites, toggleFavourite],
+);
 ```
 
 ## Headless selection
