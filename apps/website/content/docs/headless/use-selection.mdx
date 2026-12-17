@@ -29,6 +29,8 @@ Import `useSelection` from `@soundor/components/headless`. Pass the items, the s
 | `onKeyDown(id, event)` | The item's key handler for navigation and extended keyboard selection.                                                   |
 | `select(item, event?)` | The item's activation handler. Pass the press event to support extended modifiers and Space. Disabled items are ignored. |
 
+`attach`, `onFocus`, `onKeyDown` and `select` are the same functions from render to render, so they can be given to memoised rows. Focusing an item does not render the list: `onFocus` moves the Tab stop by setting `tabStop` on the nodes it was given by `attach`, and the hook keeps it there after each render. `tabStop(id)` is where the stop is before an item has been focused, so the nodes start right.
+
 Supply the focusable item nodes, accessibility roles and labels, selected states, and focus styles in your views. Wire Enter and Space to item activation if your item does not already handle them.
 
 When the focused item's node goes, because the item left `items`, focus moves to the next enabled item, or the previous one when it was the last, and with no enabled item left to the next Tab stop after the list. This needs `attach(id, null)` as the node goes, which a ref callback does.
