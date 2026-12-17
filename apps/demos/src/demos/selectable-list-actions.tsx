@@ -5,10 +5,11 @@ import { Star as StarFilled } from '@soundor/icons/tabler/filled';
 import { Text, View } from '@soundor/react';
 import { useState } from 'react';
 
+// The bank each preset is from, shown after its name and read after it.
 const presets = [
-  { id: 'hall', label: 'Concert Hall' },
-  { id: 'plate', label: 'Vocal Plate' },
-  { id: 'room', label: 'Drum Room' },
+  { id: 'hall', label: 'Concert Hall', description: 'Factory' },
+  { id: 'plate', label: 'Vocal Plate', description: 'Factory' },
+  { id: 'room', label: 'Drum Room', description: 'User' },
 ];
 
 export default function Demo() {
@@ -23,11 +24,30 @@ export default function Demo() {
         items={presets}
         selectedIds={ids}
         onSelectionChange={select}
+        renderItem={(item) => (
+          <View
+            style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}
+          >
+            <Text
+              accessible={false}
+              style={{ color: theme.color.text, fontSize: 13 }}
+            >
+              {item.label}
+            </Text>
+            <Text
+              accessible={false}
+              style={{ color: theme.color.textMuted, fontSize: 11 }}
+            >
+              {item.description}
+            </Text>
+          </View>
+        )}
         itemActions={(item) => {
           const favourite = favourites.includes(item.id);
           return [
             {
               label: 'Favourite',
+              checkedDescription: 'favourite',
               checked: favourite,
               icon: Star,
               // On, a filled gold star: the state reads by its shape.

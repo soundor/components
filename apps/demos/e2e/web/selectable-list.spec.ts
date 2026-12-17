@@ -218,3 +218,18 @@ test('PageDown and PageUp move by a page of the rows the view shows', async ({
   for (let i = 0; i < 10; i++) await page.keyboard.press('PageDown');
   await expect(view.getByRole('option', { name: 'User 30' })).toBeFocused();
 });
+
+test('an option is described after its name: its bank, then a favourite', async ({
+  page,
+}) => {
+  await openDemo(page, 'selectable-list-actions');
+  await expect(
+    page.getByRole('option', { name: 'Vocal Plate' }),
+  ).toHaveAccessibleDescription('Factory, favourite');
+  const room = page.getByRole('option', { name: 'Drum Room' });
+  await expect(room).toHaveAccessibleDescription('User');
+  await room.click();
+  await page.keyboard.press('Shift+F10');
+  await page.getByRole('menuitem', { name: 'Favourite' }).click();
+  await expect(room).toHaveAccessibleDescription('User, favourite');
+});
