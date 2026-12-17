@@ -9,6 +9,21 @@ Use `SegmentedControl` to choose one of a small set of options. Arrow keys move 
 
 A parameter can supply the options through `parameter.info.options`.
 
+## Styling the state
+
+A slot style can be a function of a state. Each segment and its label get the segment's own [state](#segmentstate), with its option's `value`, so one option can look different from the others; `root` gets the [control's](#segmentedcontrolstate). See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+```tsx
+<SegmentedControl
+  label="Mode"
+  options={modes}
+  styles={{
+    segment: ({ value, selected }) =>
+      selected && value === 'bypass' && { backgroundColor: theme.color.danger },
+  }}
+/>
+```
+
 ## Keyboard and accessibility
 
 The group is one tab stop. `←` `↑` select the previous option and `→` `↓` the next, wrapping at the ends; `Home` and `End` select the first and the last. It is announced as a radio group, with each option's state. Use `label` for the group's name and an option's `hint` for anything unclear. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
@@ -27,4 +42,22 @@ See [Mixed values](/docs/components#mixed-values) for editing multiple items.
 <auto-type-table
   path="packages/components/src/components/segmented-control/segmented-control.tsx"
   name="SegmentOption"
+/>
+
+### SegmentState
+
+What the `segment` and `label` style functions receive.
+
+<auto-type-table
+  path="packages/components/src/components/segmented-control/segmented-control.tsx"
+  name="SegmentState"
+/>
+
+### SegmentedControlState
+
+What the `root` style function receives.
+
+<auto-type-table
+  path="packages/components/src/components/segmented-control/segmented-control.tsx"
+  name="SegmentedControlState"
 />

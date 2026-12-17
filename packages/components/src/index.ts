@@ -11,7 +11,9 @@ export {
 export {
   SegmentedControl,
   type SegmentedControlProps,
+  type SegmentedControlState,
   type SegmentOption,
+  type SegmentState,
 } from './components/segmented-control';
 export {
   Select,
@@ -19,6 +21,7 @@ export {
   type SelectOptionState,
   type SelectParameter,
   type SelectProps,
+  type SelectState,
 } from './components/select';
 export {
   SelectableList,

@@ -95,6 +95,21 @@ In the dark palette of an application's theme:
 
 <Demo name="select-states" theme="dark" height={300} />
 
+## Styling the state
+
+A slot style can be a function of a state. The field's slots get the [Select's state](#selectstate), such as whether its menu is open; `option` gets each option's [own state](#selectoptionstate) in the menu. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+
+```tsx
+<Select
+  label="Filter"
+  options={filters}
+  styles={{
+    control: ({ open }) => open && { borderColor: theme.color.focus },
+    option: ({ checked }) => checked && { backgroundColor: theme.color.lime },
+  }}
+/>
+```
+
 ## Keyboard and accessibility
 
 | Input                                    | Does                                                         |
@@ -137,9 +152,18 @@ Pass `options` with either `value` and `onChange` for a controlled field, or `de
 
 ### SelectOptionState
 
-The state passed to `renderOption` and to an option's `renderIcon`:
+What `renderOption`, an option's `renderIcon` and the `option` style function receive:
 
 <auto-type-table
   path="packages/components/src/components/select/select.tsx"
   name="SelectOptionState"
+/>
+
+### SelectState
+
+What the style functions of every slot but `option` receive.
+
+<auto-type-table
+  path="packages/components/src/components/select/select.tsx"
+  name="SelectState"
 />

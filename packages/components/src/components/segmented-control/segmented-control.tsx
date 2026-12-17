@@ -28,6 +28,27 @@ export interface SegmentOption<T extends string> {
   hint?: string;
 }
 
+/** A SegmentedControl's state: what its `root` style function is given. */
+export interface SegmentedControlState {
+  /** Disabled, or bound to a read-only parameter. */
+  disabled: boolean;
+  /** No segment is selected: the items edited disagree. */
+  mixed: boolean;
+}
+
+/** A segment's state: what `segment` and `label` style functions are given. */
+export interface SegmentState {
+  /** The segment's option's value. */
+  value: string;
+  selected: boolean;
+  hovered: boolean;
+  pressed: boolean;
+  /** It has keyboard focus and shows it, with its focus ring. */
+  focusVisible: boolean;
+  /** The option or the whole control is disabled. */
+  disabled: boolean;
+}
+
 /** A generated choice parameter; see {@link ChoiceParameter}. */
 export type SegmentedControlParameter<T extends string> = ChoiceParameter<T>;
 
@@ -111,6 +132,14 @@ function Segment<T extends string>({
   useEffect(() => {
     if (node.current) node.current.focusable = tabbable;
   });
+  const state: SegmentState = {
+    value: option.value,
+    selected,
+    hovered,
+    pressed,
+    focusVisible,
+    disabled,
+  };
   return (
     <View
       {...pressableProps}
@@ -119,27 +148,31 @@ function Segment<T extends string>({
       accessibilityRole="radio"
       accessibilityLabel={option.label}
       accessibilityHint={option.hint}
-      style={slot('segment', {
-        height: controlHeight(theme, size),
-        minWidth: 48,
-        paddingHorizontal: theme.spacing.spaceLg,
-        borderRadius: (theme.radius.radiusSm + theme.radius.radiusMd) / 2,
-        flex: fill ? 1 : undefined,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: selected
-          ? c.selected
-          : hovered
-            ? c.surfaceInset
-            : 'transparent',
-        opacity: disabled
-          ? theme.opacity.opacityDisabled
-          : pressed
-            ? theme.opacity.opacityPressed
-            : 1,
-        cursor: disabled ? 'default' : 'pointer',
-        ...ring(theme, focusVisible, -2),
-      })}
+      style={slot(
+        'segment',
+        {
+          height: controlHeight(theme, size),
+          minWidth: 48,
+          paddingHorizontal: theme.spacing.spaceLg,
+          borderRadius: (theme.radius.radiusSm + theme.radius.radiusMd) / 2,
+          flex: fill ? 1 : undefined,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: selected
+            ? c.selected
+            : hovered
+              ? c.surfaceInset
+              : 'transparent',
+          opacity: disabled
+            ? theme.opacity.opacityDisabled
+            : pressed
+              ? theme.opacity.opacityPressed
+              : 1,
+          cursor: disabled ? 'default' : 'pointer',
+          ...ring(theme, focusVisible, -2),
+        },
+        state,
+      )}
     >
       <Content
         style={slot(
@@ -149,6 +182,7 @@ function Segment<T extends string>({
             'button',
             selected ? c.selectedForeground : c.textSecondary,
           ),
+          state,
         )}
       >
         {option.label}
@@ -203,6 +237,7 @@ export function SegmentedControl<T extends string>({
     onChange?.(option.value);
   };
   const extra = extraActions(host, ['activate']);
+  const state: SegmentedControlState = { disabled: !!disabled, mixed };
   return (
     <View
       // The group: what a popup is placed beside, and where the options'
@@ -219,15 +254,19 @@ export function SegmentedControl<T extends string>({
       }
       debugId={props.debugId}
       accessibilityState={{ disabled }}
-      style={slot('root', {
-        flexDirection: 'row',
-        alignSelf: fill ? 'stretch' : 'flex-start',
-        padding: theme.radius.radiusXs,
-        borderRadius: theme.radius.radiusLg,
-        backgroundColor: theme.color.surface,
-        borderWidth: theme.size.borderHairline,
-        borderColor: theme.color.border,
-      })}
+      style={slot(
+        'root',
+        {
+          flexDirection: 'row',
+          alignSelf: fill ? 'stretch' : 'flex-start',
+          padding: theme.radius.radiusXs,
+          borderRadius: theme.radius.radiusLg,
+          backgroundColor: theme.color.surface,
+          borderWidth: theme.size.borderHairline,
+          borderColor: theme.color.border,
+        },
+        state,
+      )}
       onKeyDown={(event) => {
         const prev = event.key === 'ArrowLeft' || event.key === 'ArrowUp';
         const next = event.key === 'ArrowRight' || event.key === 'ArrowDown';

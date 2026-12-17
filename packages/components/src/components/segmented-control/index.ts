@@ -4,5 +4,7 @@ export type {
   SegmentedControlParameter,
   SegmentedControlParameterProps,
   SegmentedControlProps,
+  SegmentedControlState,
   SegmentedControlValueProps,
+  SegmentState,
 } from './segmented-control';

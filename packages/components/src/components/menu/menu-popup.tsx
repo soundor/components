@@ -56,6 +56,7 @@ export function MenuPopup({
         initialFocus={initialFocus}
         close={close}
         part={slot}
+        row={slot}
         surface={surface}
       >
         {children}

@@ -61,15 +61,10 @@ export interface MenuRowState {
   disabled: boolean;
 }
 
-export type MenuPart =
-  | 'root'
-  | 'item'
-  | 'itemOpen'
-  | 'label'
-  | 'icon'
-  | 'chevron'
-  | 'separator'
-  | 'heading';
+/** A row's parts: styled for the row's state. */
+export type MenuRowPart = 'item' | 'itemOpen' | 'label' | 'icon' | 'chevron';
+
+export type MenuPart = MenuRowPart | 'root' | 'separator' | 'heading';
 
 export interface MenuListProps {
   /**
@@ -105,7 +100,13 @@ export interface MenuListProps {
    */
   closeAll?: () => void;
   /** A part's style, with the theme's and the instance's slots. */
-  part: (part: MenuPart, base?: StyleProp) => StyleProp;
+  part: (part: Exclude<MenuPart, MenuRowPart>, base?: StyleProp) => StyleProp;
+  /** A row's part's style, with the slots for the row's state. */
+  row: (
+    part: MenuRowPart,
+    base: StyleProp | undefined,
+    state: MenuRowState,
+  ) => StyleProp;
   /** The surface the list is on: a submenu opens beside it. */
   surface?: RefObject<UiNode | null>;
   /** Moves focus to the first row: a submenu already open, entered from the keyboard. */
@@ -127,6 +128,7 @@ interface MenuListContext {
   size: ControlSize;
   checkable: boolean;
   part: MenuListProps['part'];
+  row: MenuListProps['row'];
   /** A row's node and what the keyboard needs of it, until it unmounts. */
   register: (node: UiNode, info: { current: RowInfo }) => () => void;
   /** A row with `checked` set: every row leaves room for the tick. */
@@ -219,6 +221,7 @@ export function MenuList({
   close,
   closeAll,
   part,
+  row,
   surface,
   handle,
 }: MenuListProps) {
@@ -335,6 +338,7 @@ export function MenuList({
       size,
       checkable,
       part,
+      row,
       register,
       reportCheckable,
       choose,
@@ -348,6 +352,7 @@ export function MenuList({
       size,
       checkable,
       part,
+      row,
       register,
       reportCheckable,
       choose,
@@ -527,7 +532,7 @@ export function MenuRow({
   nodeRef,
 }: MenuRowProps) {
   const list = useMenuList(component);
-  const { size, checkable, part, register, reportCheckable, choose } = list;
+  const { size, checkable, row, register, reportCheckable, choose } = list;
   const { hoverIn, hoverOut } = list;
   const theme = useTheme();
   const c = theme.color;
@@ -629,21 +634,25 @@ export function MenuRow({
       accessibilityLabel={label}
       accessibilityHint={hint}
       style={[
-        part('item', {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.spaceSm,
-          minHeight: rowHeight(theme, size),
-          paddingHorizontal: theme.spacing.spaceMd,
-          borderRadius: theme.radius.radiusSm,
-          backgroundColor: active
-            ? c.selected
-            : selected
-              ? c.accent
-              : 'transparent',
-          cursor: disabled ? 'default' : 'pointer',
-        }),
-        open && part('itemOpen'),
+        row(
+          'item',
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.spaceSm,
+            minHeight: rowHeight(theme, size),
+            paddingHorizontal: theme.spacing.spaceMd,
+            borderRadius: theme.radius.radiusSm,
+            backgroundColor: active
+              ? c.selected
+              : selected
+                ? c.accent
+                : 'transparent',
+            cursor: disabled ? 'default' : 'pointer',
+          },
+          state,
+        ),
+        open && row('itemOpen', undefined, state),
       ]}
     >
       {render ? (
@@ -661,10 +670,11 @@ export function MenuRow({
           {visualIcon != null && (
             <View
               accessible={false}
-              style={part('icon', {
-                minWidth: controlIconSize(size),
-                alignItems: 'center',
-              })}
+              style={row(
+                'icon',
+                { minWidth: controlIconSize(size), alignItems: 'center' },
+                state,
+              )}
             >
               {visualIcon}
             </View>
@@ -672,25 +682,33 @@ export function MenuRow({
           <Text
             accessible={false}
             numberOfLines={1}
-            style={part('label', [
-              textStyle(theme, 'body', foreground),
-              // Grows into the row, from its own width: a menu is as wide
-              // as its longest label.
-              { flexGrow: 1, flexShrink: 1, minWidth: 0 },
-              size === 'sm' && { fontSize: 10 },
-              size === 'lg' && { fontSize: 12 },
-            ])}
+            style={row(
+              'label',
+              [
+                textStyle(theme, 'body', foreground),
+                // Grows into the row, from its own width: a menu is as wide
+                // as its longest label.
+                { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+                size === 'sm' && { fontSize: 10 },
+                size === 'lg' && { fontSize: 12 },
+              ],
+              state,
+            )}
           >
             {label}
           </Text>
           {submenu && (
             <View
               accessible={false}
-              style={part('chevron', {
-                alignItems: 'center',
-                marginRight: -theme.spacing.spaceXxs,
-                opacity: disabled ? theme.opacity.opacityDisabled : 1,
-              })}
+              style={row(
+                'chevron',
+                {
+                  alignItems: 'center',
+                  marginRight: -theme.spacing.spaceXxs,
+                  opacity: disabled ? theme.opacity.opacityDisabled : 1,
+                },
+                state,
+              )}
             >
               <SubmenuIcon color={foreground} side={submenu.side} />
             </View>

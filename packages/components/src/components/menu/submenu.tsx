@@ -323,7 +323,7 @@ function SubmenuPopup({
   trigger: UiNode;
 }) {
   const theme = useTheme();
-  const { surface: parentSurface, closeAll, part, size } = list;
+  const { surface: parentSurface, closeAll, part, row, size } = list;
   const { hide, side } = sub;
   // Beside the parent menu's surface, level with the trigger's row: it flips
   // round the whole menu, not into it.
@@ -379,6 +379,7 @@ function SubmenuPopup({
         close={hide}
         closeAll={closeAll}
         part={part}
+        row={row}
         surface={sub.surface}
         handle={sub.handle}
       >
