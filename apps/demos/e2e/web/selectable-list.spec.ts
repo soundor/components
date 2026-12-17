@@ -305,3 +305,32 @@ test.describe('renaming a row', () => {
     ).toHaveAttribute('aria-selected', 'true');
   });
 });
+
+test('a long name saved is cut short in its row, clear of the star', async ({
+  page,
+}) => {
+  await openDemo(page, 'selectable-list-actions');
+  const name = 'daslkd;kal;skd;alskd;lkas;ldk;asldk;laksd;lka;sldk';
+  await page.getByRole('option', { name: 'Vocal Plate' }).click();
+  await page.keyboard.press('F2');
+  await page.keyboard.type(name);
+  await page.keyboard.press('Enter');
+  const row = page.getByRole('option', { name });
+  await expect(row).toBeFocused();
+  const rowBox = await row.boundingBox();
+  // Where the text shows: as drawn, which can run past its box, cut by
+  // what around it clips.
+  const shownRight = await row.getByText(name).evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    let right = range.getBoundingClientRect().right;
+    for (let at: Element | null = node; at; at = at.parentElement)
+      if (getComputedStyle(at).overflow !== 'visible')
+        right = Math.min(right, at.getBoundingClientRect().right);
+    return right;
+  });
+  const star = await row.locator('svg').first().boundingBox();
+  if (!rowBox || !star) throw new Error('The row is not laid out');
+  expect(shownRight).toBeLessThanOrEqual(star.x);
+  expect(star.x + star.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
+});
