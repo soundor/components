@@ -71,6 +71,7 @@ test.describe('row actions', () => {
         - option "Concert Hall" [selected]
         - option "Vocal Plate"
         - option "Drum Room"
+        - option "Cathedral_Shimmer_Long_Tail_v2"
     `);
     // Nothing in the list takes focus but its options.
     const focusable = await list.evaluate((node) =>
@@ -78,7 +79,7 @@ test.describe('row actions', () => {
         element.getAttribute('role'),
       ),
     );
-    expect(focusable).toEqual(['option', 'option', 'option']);
+    expect(focusable).toEqual(['option', 'option', 'option', 'option']);
   });
 
   test('a press on the star toggles it without selecting the row', async ({
@@ -232,4 +233,29 @@ test('an option is described after its name: its bank, then a favourite', async 
   await page.keyboard.press('Shift+F10');
   await page.getByRole('menuitem', { name: 'Favourite' }).click();
   await expect(room).toHaveAccessibleDescription('User, favourite');
+});
+
+test('a long name is cut short in its row, clear of the star', async ({
+  page,
+}) => {
+  await openDemo(page, 'selectable-list-actions');
+  const name = 'Cathedral_Shimmer_Long_Tail_v2';
+  const row = page.getByRole('option', { name });
+  await row.hover();
+  const rowBox = await row.boundingBox();
+  // Where the text shows: as drawn, which can run past its box, cut by
+  // what around it clips.
+  const shownRight = await row.getByText(/^Cathedral/).evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    let right = range.getBoundingClientRect().right;
+    for (let at: Element | null = node; at; at = at.parentElement)
+      if (getComputedStyle(at).overflow !== 'visible')
+        right = Math.min(right, at.getBoundingClientRect().right);
+    return right;
+  });
+  const star = await row.locator('svg').first().boundingBox();
+  if (!rowBox || !star) throw new Error('The row is not laid out');
+  expect(shownRight).toBeLessThanOrEqual(star.x);
+  expect(star.x + star.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
 });

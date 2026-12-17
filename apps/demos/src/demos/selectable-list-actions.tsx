@@ -10,6 +10,12 @@ const presets = [
   { id: 'hall', label: 'Concert Hall', description: 'Factory' },
   { id: 'plate', label: 'Vocal Plate', description: 'Factory' },
   { id: 'room', label: 'Drum Room', description: 'User' },
+  // Long enough to be cut short, clear of the star.
+  {
+    id: 'cathedral',
+    label: 'Cathedral_Shimmer_Long_Tail_v2',
+    description: 'User',
+  },
 ];
 
 export default function Demo() {

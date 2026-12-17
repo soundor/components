@@ -132,6 +132,8 @@ non-interactive; the list supplies the option's role, label and selected state.
 A button or toggle drawn inside an item is a Tab stop of its own, is not
 perceived by a screen reader (an option is read as a whole), and its press
 selects the item too: use `itemActions` instead.
+A name can be long. The default label wraps onto more lines; a `renderItem` that sets texts side by side should cut them instead, or a long name runs under the row's actions: give each `numberOfLines={1}`, the name `flexShrink: 1` and what follows it `flexShrink: 0`, as the row actions demo does.
+
 When `renderItem` shows more than the label, such as a preset's bank or that it was modified, give the item a `description`: assistive technology reads it after the label ("Vocal Plate, Factory, modified"), as it is not drawn itself. The label stays the option's name, so keep what tells items apart in it.
 
 Style the `root`, `item`, `label`, `section`, `heading`, `actions` and `action` slots with `theme.components.SelectableList`,
@@ -141,7 +143,7 @@ Style the `root`, `item`, `label`, `section`, `heading`, `actions` and `action` 
 
 `itemActions` gives each item secondary actions, such as a favourite star, and `itemMenu` its context menu. The list stays one Tab stop and a listbox of options: the [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) does not allow controls inside an option, so an action is offered the way native lists offer row actions, as an action of the option and an item of its menu.
 
-<Demo name="selectable-list-actions" height={170} />
+<Demo name="selectable-list-actions" height={210} />
 
 ```tsx
 import { Star } from '@soundor/icons/tabler';
