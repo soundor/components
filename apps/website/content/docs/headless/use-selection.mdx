@@ -26,7 +26,7 @@ Import `useSelection` from `@soundor/components/headless`. Pass the items, the s
 | `attach(id, node)`     | The item's node ref. Pass `null` on detach.                                                                                                |
 | `tabStop(id)`          | The item's `tabStop` prop. Keep enabled items focusable even when this returns `false`.                                                    |
 | `onFocus(id)`          | The item's focus handler. Call it whenever the item takes focus so it becomes the list's Tab stop.                                         |
-| `onKeyDown(id, event)` | The item's key handler for navigation and extended keyboard selection.                                                                     |
+| `onKeyDown(id, event)` | The item's key handler for navigation and extended keyboard selection. A key it uses has `defaultPrevented` set after.                     |
 | `select(item, event?)` | The item's activation handler. Pass the press event to support extended modifiers and Space. Disabled items are ignored.                   |
 | `focus(id, options?)`  | Focuses an enabled item and scrolls it into view, to the middle unless `options.block` says otherwise; false if it is missing or disabled. |
 
@@ -35,6 +35,8 @@ Import `useSelection` from `@soundor/components/headless`. Pass the items, the s
 Supply the focusable item nodes, accessibility roles and labels, selected states, and focus styles in your views. Wire Enter and Space to item activation if your item does not already handle them.
 
 When the focused item's node goes, because the item left `items`, focus moves to the next enabled item, or the previous one when it was the last, and with no enabled item left to the next Tab stop after the list. This needs `attach(id, null)` as the node goes, which a ref callback does.
+
+PageUp and PageDown move by a page of the view that scrolls around the items, measured from the nodes given to `attach`, or by 10 items where there is none.
 
 Until an enabled option has been focused, the Tab stop is the first enabled selected option, or the first enabled option when none is selected.
 

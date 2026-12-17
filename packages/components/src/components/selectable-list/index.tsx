@@ -153,6 +153,14 @@ export interface SelectableListProps<T extends string>
    * nothing; nothing is focused when the item is missing or disabled.
    */
   initialFocusId?: T;
+  /**
+   * A key on the focused option that the list does not use, for the app's
+   * own: F to favourite, Delete to ask to delete. It is not called for the
+   * list's keys (the arrows along the list, Home, End, PageUp, PageDown,
+   * Enter, Space, Tab, Shift+F10 and the context menu key, and Ctrl/Cmd+A in
+   * extended mode), so the app cannot take them over.
+   */
+  onItemKeyDown?: (id: T, event: KeyboardEvent) => void;
 }
 
 /** A controlled selection of named items in a row or column. */
@@ -163,6 +171,7 @@ export function SelectableList<T extends string>({
   itemMenu,
   onItemActivate,
   initialFocusId,
+  onItemKeyDown,
   style,
   styles,
   ...options
@@ -172,6 +181,8 @@ export function SelectableList<T extends string>({
     useSelection(options);
   const activate = useLatestCallback(onItemActivate);
   const activatable = onItemActivate !== undefined;
+  const keyDown = useLatestCallback(onItemKeyDown);
+  const keyed = onItemKeyDown !== undefined;
   const initialFocus = useRef(initialFocusId);
   useEffect(() => {
     if (initialFocus.current !== undefined) focus(initialFocus.current);
@@ -192,6 +203,7 @@ export function SelectableList<T extends string>({
       select={select}
       onKeyDown={onKeyDown}
       activate={activatable ? activate : undefined}
+      keyDown={keyed ? keyDown : undefined}
       renderItem={renderItem}
       itemActions={itemActions}
       itemMenu={itemMenu}
@@ -259,6 +271,8 @@ interface RowProps<T extends string>
     id: T,
     event: PointerEvent | KeyboardEvent | AccessibilityActionEvent,
   ) => void;
+  /** onItemKeyDown, the same function from render to render, if given. */
+  keyDown?: (id: T, event: KeyboardEvent) => void;
 }
 
 /**
@@ -274,6 +288,7 @@ const Row = memo(function Row<T extends string>({
   select,
   onKeyDown,
   activate,
+  keyDown,
   renderItem,
   itemActions,
   itemMenu,
@@ -347,7 +362,11 @@ const Row = memo(function Row<T extends string>({
             }
           : undefined
       }
-      onKeyDown={(event) => onKeyDown(item.id, event)}
+      onKeyDown={(event) => {
+        onKeyDown(item.id, event);
+        if (keyDown && !event.defaultPrevented && !pressKey(event))
+          keyDown(item.id, event);
+      }}
       style={({ focusVisible, hovered }) =>
         slot(
           'item',
@@ -479,6 +498,20 @@ function RowMenu<T extends string>({
       {offered.length > 0 && menu != null && menu !== false && <Menu.Divider />}
       {menu}
     </>
+  );
+}
+
+/**
+ * A key the option itself uses, as a Pressable, a Tab stop or a menu's
+ * trigger, rather than the selection: those the app is not given.
+ */
+function pressKey(event: KeyboardEvent) {
+  return (
+    event.key === 'Enter' ||
+    event.key === ' ' ||
+    event.key === 'Tab' ||
+    event.key === 'ContextMenu' ||
+    (event.key === 'F10' && event.shiftKey)
   );
 }
 

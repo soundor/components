@@ -182,3 +182,39 @@ test.describe('a preset browser', () => {
     ).toHaveAttribute('aria-selected', 'true');
   });
 });
+
+test('PageDown and PageUp move by a page of the rows the view shows', async ({
+  page,
+}) => {
+  await openDemo(page, 'selectable-list-presets');
+  await page.getByRole('button', { name: 'Browse presets' }).click();
+  const view = page.getByLabel('Browser', { exact: true });
+  const options = view.getByRole('option');
+  const focusedIndex = () =>
+    options.evaluateAll((nodes) =>
+      nodes.findIndex((node) => node === document.activeElement),
+    );
+  const box = await view.boundingBox();
+  const row = await options.first().boundingBox();
+  if (!box || !row) throw new Error('The browser is not laid out');
+  // Rows of the same height: the page that starts at the focused row ends
+  // at the last row whole in a view's height.
+  const step =
+    (await options.nth(1).boundingBox())!.y -
+    (await options.first().boundingBox())!.y;
+  const page1 = Math.floor((box.height - row.height) / step);
+  expect(page1).toBeGreaterThan(2);
+
+  await expect(options.nth(23)).toBeFocused();
+  await page.keyboard.press('PageUp');
+  expect(await focusedIndex()).toBe(23 - page1);
+  await page.keyboard.press('PageDown');
+  expect(await focusedIndex()).toBe(23);
+  // The focused row shows.
+  const focused = await options.nth(23).boundingBox();
+  expect(focused!.y).toBeGreaterThanOrEqual(box.y);
+  expect(focused!.y + focused!.height).toBeLessThanOrEqual(box.y + box.height);
+  // Not past the end.
+  for (let i = 0; i < 10; i++) await page.keyboard.press('PageDown');
+  await expect(view.getByRole('option', { name: 'User 30' })).toBeFocused();
+});
