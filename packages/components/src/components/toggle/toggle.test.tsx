@@ -311,3 +311,19 @@ test("a theme's state style and an instance's apply together", async () => {
     fontSize: 13,
   });
 });
+
+test('a property a state style leaves undefined keeps the style under it', async () => {
+  const user = userEvent.setup();
+  await render(
+    <Toggle
+      label="Power"
+      styles={{
+        root: ({ on }) => ({ borderColor: on ? '#ff9f43' : undefined }),
+      }}
+    />,
+  );
+  const toggle = screen.getByRole('togglebutton', { name: 'Power' });
+  expect(toggle.style.borderColor).toBe(defaultTheme.color.border);
+  await user.click(toggle);
+  expect(toggle.style.borderColor).toBe('#ff9f43');
+});

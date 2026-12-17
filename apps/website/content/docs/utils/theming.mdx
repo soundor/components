@@ -38,7 +38,7 @@ Precedence is component defaults → theme slots → instance `styles` → insta
 
 ## Styles for a state
 
-A slot style can be a function of the component's state, for any state a prop does not cover: on, hovered, pressed, focused. The function is called on each render with the state and returns a style, or nothing for no change.
+A slot style can be a function of the component's state, for any state a prop does not cover: on, hovered, pressed, focused. The function is called on each render with the state and returns a style, or nothing for no change. A property it leaves `undefined` keeps the style under it: the component's own, or the theme's.
 
 ```tsx
 <Toggle
