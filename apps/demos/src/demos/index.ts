@@ -30,6 +30,7 @@ import PlotEdit from './plot-edit';
 import PlotEnvelope from './plot-envelope';
 import PlotEq from './plot-eq';
 import PlotSpectrogram from './plot-spectrogram';
+import PlotSpectrogramFrequencyY from './plot-spectrogram-frequency-y';
 import PlotSpectrum from './plot-spectrum';
 import PlotWaveform from './plot-waveform';
 import Popover from './popover';
@@ -123,4 +124,5 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'level-meter-live-rms': LevelMeterLiveRms,
   'level-meter-rms': LevelMeterRms,
   'plot-spectrogram': PlotSpectrogram,
+  'plot-spectrogram-frequency-y': PlotSpectrogramFrequencyY,
 };

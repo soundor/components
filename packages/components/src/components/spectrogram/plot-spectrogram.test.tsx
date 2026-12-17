@@ -10,7 +10,10 @@ import {
 } from '../../index';
 import { stubCanvases } from '../../test-utils';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function frames(initial?: SpectrumFrame) {
   let current = initial;
@@ -90,6 +93,57 @@ test('a Plot.Spectrogram draws each frequency where the Plot maps it', async () 
   const right = Math.max(...loud.map(({ x, w }) => x + w));
   const centre = Number(frame.style.left) + (left + right) / 2;
   expect(Math.abs(centre - at)).toBeLessThan(3);
+});
+
+test('with frequencyAxis y, it draws each frequency where the y axis maps it, time across', async () => {
+  const canvas = stubCanvases();
+  const source = frames(tone(1000));
+  let at = 0;
+  /** Where the Plot maps 1 kHz, up its y axis. */
+  function At() {
+    at = usePlotCoordinates().y.map(1000);
+    return null;
+  }
+  await render(
+    <Plot width={300} height={200}>
+      <Plot.XAxis domain={[-60, 0]} />
+      <Plot.YAxis domain={[20, 20_000]} scale="log" />
+      <Plot.Spectrogram
+        source={source}
+        frequencyAxis="y"
+        bins={256}
+        historyLength={8}
+      />
+      <At />
+    </Plot>,
+  );
+  const node = screen.getByRole('image', { name: 'Spectrogram' });
+  const frame = node.parent!;
+  const width = Number(frame.style.width);
+  await act(() => canvas.resize(node, width, Number(frame.style.height)));
+  // The loud band: cells shorter than a whole column, as wide as a time slot.
+  const loud = canvas.fills.filter(({ w, h }) => w > 0 && h > 0 && h < 20);
+  expect(loud.length).toBeGreaterThan(0);
+  for (const { w } of loud) expect(w).toBeLessThanOrEqual(Math.ceil(width / 8));
+  const top = Math.min(...loud.map(({ y }) => y));
+  const bottom = Math.max(...loud.map(({ y, h }) => y + h));
+  const centre = Number(frame.style.top) + (top + bottom) / 2;
+  expect(Math.abs(centre - at)).toBeLessThan(3);
+});
+
+test('a frequencyAxis other than x or y throws, naming Plot.Spectrogram', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const axis = 'z' as unknown as 'x';
+  await expect(
+    render(
+      <Plot width={300} height={200}>
+        <Plot.XAxis domain={[20, 20_000]} scale="log" />
+        <Plot.Spectrogram source={frames()} frequencyAxis={axis} />
+      </Plot>,
+    ),
+  ).rejects.toThrow(
+    "Plot.Spectrogram takes a frequencyAxis of 'x' or 'y', not \"z\".",
+  );
 });
 
 test('the Plot has no underlay until a Plot.Spectrogram is in it', async () => {
