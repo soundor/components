@@ -33,7 +33,8 @@ export default function Demo() {
       {open && (
         <View
           accessibilityLabel="Browser"
-          style={{ height: 180, overflowY: 'scroll' }}
+          // A gutter for the scrollbar, which is drawn over the content.
+          style={{ height: 180, overflowY: 'scroll', paddingRight: 10 }}
         >
           <SelectableList
             accessibilityLabel="Presets"

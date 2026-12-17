@@ -259,3 +259,35 @@ test('a long name is cut short in its row, clear of the star', async ({
   expect(shownRight).toBeLessThanOrEqual(star.x);
   expect(star.x + star.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
 });
+
+test('a focused row in a scroll view shows its whole focus ring', async ({
+  page,
+}) => {
+  await openDemo(page, 'selectable-list-presets');
+  await page.getByRole('button', { name: 'Browse presets' }).click();
+  const view = page.getByLabel('Browser', { exact: true });
+  // To the last row, at the bottom of the view: its ring is not cut there,
+  // nor at the sides.
+  await page.keyboard.press('End');
+  const row = view.getByRole('option', { name: 'User 30' });
+  await expect(row).toBeFocused();
+  const ring = await row.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const out =
+      parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const box = node.getBoundingClientRect();
+    return {
+      width: parseFloat(style.outlineWidth),
+      top: box.top - out,
+      bottom: box.bottom + out,
+      left: box.left - out,
+      right: box.right + out,
+    };
+  });
+  const shown = await view.evaluate((node) => node.getBoundingClientRect());
+  expect(ring.width).toBeGreaterThan(0);
+  expect(ring.top).toBeGreaterThanOrEqual(shown.top);
+  expect(ring.bottom).toBeLessThanOrEqual(shown.bottom);
+  expect(ring.left).toBeGreaterThanOrEqual(shown.left);
+  expect(ring.right).toBeLessThanOrEqual(shown.right);
+});

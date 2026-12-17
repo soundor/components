@@ -407,7 +407,9 @@ const Row = memo(function Row<T extends string>({
               ? theme.color.borderStrong
               : theme.color.border,
             opacity: disabled ? theme.opacity.opacityDisabled : 1,
-            ...ring(theme, focusVisible),
+            // Inside the row: a row sits against its neighbours and, in a
+            // scroll view, against its edges, which would clip a ring outside.
+            ...ring(theme, focusVisible, -2),
           },
           { selected, disabled, focused: focusVisible, hovered },
         )

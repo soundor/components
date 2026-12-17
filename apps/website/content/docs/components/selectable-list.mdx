@@ -109,10 +109,12 @@ from the first enabled selected item, or the clicked item if none is selected.
 
 `initialFocusId` focuses an item as the list mounts and scrolls it to the middle of its scroll view, so a browser opens on the preset in use. The item becomes the list's Tab stop. It acts once: changing it later does nothing, and a missing or disabled item focuses nothing. To move focus later, mount the list again, for example with a `key`.
 
+A row draws its focus ring inside its border, so a scroll view around the list never cuts it, at its edges or at its sides. A scroll view draws its scrollbar over what it holds: give it a `paddingRight` for the scrollbar, as the demo does, so it doesn't cover the rows' ends and their actions.
+
 <Demo name="selectable-list-presets" height={260} />
 
 ```tsx
-<View style={{ height: 180, overflowY: 'scroll' }}>
+<View style={{ height: 180, overflowY: 'scroll', paddingRight: 10 }}>
   <SelectableList
     accessibilityLabel="Presets"
     items={presets}
