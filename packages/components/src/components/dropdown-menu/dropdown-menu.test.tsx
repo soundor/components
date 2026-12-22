@@ -425,7 +425,7 @@ describe('DropdownMenu', () => {
     });
     await act(() => rerender(fixture(true)));
     const menu = screen.getByRole('menu');
-    const surface = menu.parent!.parent!;
+    const surface = menu.parent!;
     // Below the trigger, at its start: not at the view's corner.
     expect(surface.style.left).toBe(50);
     expect(surface.style.top).toBe(88);

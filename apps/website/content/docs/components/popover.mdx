@@ -28,6 +28,9 @@ label and uses dialog semantics. Configure `side`, `align` and `offset` to
 choose its preferred placement; it flips and clamps at the editor's edges.
 The content and its padding scroll together when they are taller than the available space.
 Use `style`, `styles.root` or `theme.components.Popover.root` to style it.
+A `maxHeight` or `maxWidth` there, as a number of pixels, limits the surface
+where it is less than the room in the editor, and the content scrolls within
+it. Any other value, such as a percentage, doesn't limit it.
 
 ### Arrow
 

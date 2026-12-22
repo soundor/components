@@ -73,7 +73,7 @@ export interface MenuSubTriggerProps {
 }
 
 export interface MenuSubContentProps {
-  /** `Menu.Item`s, `Menu.Divider`s, `Menu.Label`s and `Menu.Sub`s, and components of yours that render them. */
+  /** `Menu.Item`s, `Menu.Divider`s, `Menu.Label`s, `Menu.Sub`s and a `Menu.Footer`, and components of yours that render them. */
   children?: ReactNode;
   /** What assistive technology calls the submenu: its trigger's label by default. */
   accessibilityLabel?: string;

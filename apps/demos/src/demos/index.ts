@@ -9,6 +9,7 @@ import ControlGroup from './control-group';
 import Dialog from './dialog';
 import Divider from './divider';
 import DropdownMenu from './dropdown-menu';
+import DropdownMenuPresets from './dropdown-menu-presets';
 import EmptyState from './empty-state';
 import EmptyStateHorizontal from './empty-state-horizontal';
 import EnvelopeEditor from './envelope-editor';
@@ -86,6 +87,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'selectable-list-presets': SelectableListPresets,
   'select-states': SelectStates,
   'dropdown-menu': DropdownMenu,
+  'dropdown-menu-presets': DropdownMenuPresets,
   'context-menu': ContextMenu,
   submenu: Submenu,
   popover: Popover,

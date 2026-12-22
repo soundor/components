@@ -110,6 +110,16 @@ A slot style can be a function of a state. The field's slots get the [Select's s
 />
 ```
 
+The list is the `popup` slot. A `maxHeight` or `maxWidth` in it, as a number of pixels, limits the list where it is less than the room in the editor, and a longer list scrolls; any other value, such as a percentage, doesn't limit it.
+
+```tsx
+<Select
+  label="Filter"
+  options={filters}
+  styles={{ popup: { maxHeight: 240 } }}
+/>
+```
+
 ## Keyboard and accessibility
 
 | Input                                    | Does                                                         |

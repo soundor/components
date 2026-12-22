@@ -35,6 +35,9 @@ export interface PlacementOptions {
   flip: boolean;
   /** Device pixels per logical pixel: positions are rounded to whole device pixels. */
   scale: number;
+  /** The most the popup may measure by its own style, however much room it has. */
+  maxWidth?: number;
+  maxHeight?: number;
 }
 
 export interface Placement extends Box {
@@ -44,8 +47,8 @@ export interface Placement extends Box {
   anchorOffset: number;
   /**
    * The most the popup may measure along the side's axis (its height above or
-   * below the anchor, its width beside it) to stay within the bounds: a long
-   * list scrolls inside it.
+   * below the anchor, its width beside it) to stay within the bounds, and
+   * within its own maximum if that is less: a long list scrolls inside it.
    */
   maxHeight: number;
   maxWidth: number;
@@ -93,10 +96,17 @@ const clampTo = (value: number, min: number, max: number) =>
 
 export function computePlacement(
   anchor: Box,
-  size: { width: number; height: number },
+  natural: { width: number; height: number },
   bounds: Box,
   options: PlacementOptions,
 ): Placement {
+  const { maxWidth = Infinity, maxHeight = Infinity } = options;
+  // What it will measure given the room: by this it takes a side, not by all
+  // its content, some of which its own maximum has it scroll.
+  const size = {
+    width: Math.min(natural.width, maxWidth),
+    height: Math.min(natural.height, maxHeight),
+  };
   const side = chooseSide(anchor, size, bounds, options);
   const vertical = side === 'top' || side === 'bottom';
   const gap = options.offset + options.padding;
@@ -170,8 +180,8 @@ export function computePlacement(
     anchorOffset: vertical
       ? anchor.x + anchor.width / 2 - x
       : anchor.y + anchor.height / 2 - y,
-    maxHeight: vertical ? along : across,
-    maxWidth: vertical ? across : along,
+    maxHeight: Math.min(vertical ? along : across, maxHeight),
+    maxWidth: Math.min(vertical ? across : along, maxWidth),
   };
 }
 

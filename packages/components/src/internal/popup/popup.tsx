@@ -64,7 +64,11 @@ export interface PopupProps {
   onDismiss: (reason: DismissReason) => void;
   accessibilityRole?: AccessibilityRole;
   accessibilityLabel?: string;
-  /** The popup's surface. Its position, and its extent, are the popup's own. */
+  /**
+   * The popup's surface. Its position is the popup's own. A `maxWidth` or
+   * `maxHeight` in pixels holds where it is less than the room there is; in
+   * any other unit it does not.
+   */
   style?: StyleProp;
   /** The surface's node, for the owner's focus handling. */
   surfaceRef?: RefObject<UiNode | null>;
@@ -72,6 +76,15 @@ export interface PopupProps {
   onKeyDown?: (event: KeyboardEvent) => void;
   debugId?: string;
   children?: ReactNode;
+}
+
+/**
+ * A style's own maximum, for the placement: undefined unless it is a number
+ * of pixels. A minimum over it wins, as it does in the layout.
+ */
+function ownMaximum(max: unknown, min: unknown) {
+  if (typeof max !== 'number' || !(max >= 0)) return undefined;
+  return typeof min === 'number' ? Math.max(max, min) : max;
 }
 
 const fill = {
@@ -117,6 +130,13 @@ export function Popup({
   children,
 }: PopupProps) {
   const view = useViewSize();
+  const surfaceStyle = StyleSheet.flatten(style);
+  const maxWidth = ownMaximum(
+    surfaceStyle.maxWidth,
+    // Given the anchor's width, the popup sets the least width itself.
+    matchAnchorWidth ? undefined : surfaceStyle.minWidth,
+  );
+  const maxHeight = ownMaximum(surfaceStyle.maxHeight, surfaceStyle.minHeight);
   const surface = useRef<UiNode | null>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
   // No layout to measure: shown where it would go unconstrained.
@@ -138,8 +158,11 @@ export function Popup({
   // its content was last known to need.
   const placed = useRef<Placement | null>(null);
   const natural = useRef<{ width: number; height: number } | null>(null);
+  // Content still rendering: how many asked to wait for it.
+  const holds = useRef(0);
   const place = useCallback(
     (target: Box | null = anchorBox(anchor)) => {
+      if (holds.current > 0) return;
       const own = boxOf(surface.current);
       if (!own) {
         setUnmeasured(true);
@@ -169,6 +192,8 @@ export function Popup({
         padding,
         flip,
         scale,
+        maxWidth,
+        maxHeight,
       });
       if (!samePlacement(placed.current, next)) {
         placed.current = next;
@@ -189,8 +214,24 @@ export function Popup({
       padding,
       flip,
       matchAnchorWidth,
+      maxWidth,
+      maxHeight,
     ],
   );
+  const latestPlace = useRef(place);
+  useLayoutEffect(() => {
+    latestPlace.current = place;
+  });
+  const hold = useCallback(() => {
+    let held = true;
+    holds.current += 1;
+    return () => {
+      if (!held) return;
+      held = false;
+      holds.current -= 1;
+      if (surface.current) latestPlace.current();
+    };
+  }, []);
 
   // Placed before it shows; and again when the view or any option changes.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronize with measured runtime layout
@@ -274,7 +315,6 @@ export function Popup({
   });
 
   const shown = placement !== null || unmeasured;
-  const surfaceStyle = StyleSheet.flatten(style);
   return (
     <Portal>
       <FocusScope
@@ -337,6 +377,7 @@ export function Popup({
               surfaceStyle,
               arrowHost,
               registerArrow,
+              hold,
             }}
           >
             {children}

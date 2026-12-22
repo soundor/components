@@ -65,8 +65,8 @@ export interface ComponentSlots {
   /**
    * DropdownMenu's and ContextMenu's menu, and its submenus: `root` is a
    * surface, `heading` a `Menu.Label`, `chevron` a `Menu.SubTrigger`'s
-   * trailing chevron, and `itemOpen` a `Menu.SubTrigger` while its submenu
-   * is open, over `item`.
+   * trailing chevron, `itemOpen` a `Menu.SubTrigger` while its submenu is
+   * open, over `item`, and `footer` the `Menu.Footer` with its divider.
    */
   Menu:
     | 'root'
@@ -76,7 +76,8 @@ export interface ComponentSlots {
     | 'icon'
     | 'chevron'
     | 'separator'
-    | 'heading';
+    | 'heading'
+    | 'footer';
   Popover: 'root';
   /**
    * A Dialog's and an AlertDialog's parts: `root` is the surface, `header`
