@@ -52,6 +52,7 @@ import Submenu from './submenu';
 import SynthVoice from './synth-voice';
 import TextField from './text-field';
 import TextFieldAffix from './text-field-affix';
+import TextFieldRename from './text-field-rename';
 import TextFieldSearch from './text-field-search';
 import TextFieldStates from './text-field-states';
 import TextFieldStatus from './text-field-status';
@@ -100,6 +101,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'text-field-search': TextFieldSearch,
   'text-field-status': TextFieldStatus,
   'text-field-affix': TextFieldAffix,
+  'text-field-rename': TextFieldRename,
   'value-field': ValueField,
   'value-field-overflow': ValueFieldOverflow,
   'value-field-plain': ValueFieldPlain,

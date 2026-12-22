@@ -23,9 +23,11 @@ The field does not judge the text. Pass `error` when it is wrong and the border 
 
 ### Search
 
-`leadingIcon` puts an icon before the text, such as a search icon: an icon component, such as one from `@soundor/icons`, drawn at the field's icon size (10, 12 or 14 px for `sm`, `md` or `lg`) in muted text. It is only a picture: it takes no focus, a press on it focuses the field as a press anywhere on the field does, and assistive technology does not perceive it, so give an icon no `label`. `renderLeadingIcon` draws the icon's place for the field's state (`focused`, `hovered`, `invalid`, `disabled`, `empty`), given the props to spread and `leadingIcon`: a spinner while a search runs, say. The field has no buttons inside it: put a clear or filter button beside it.
+`leadingIcon` puts an icon before the text, such as a search icon: an icon component, such as one from `@soundor/icons`, drawn at the field's icon size (10, 12 or 14 px for `sm`, `md` or `lg`) in muted text. It is only a picture: it takes no focus, a press on it focuses the field as a press anywhere on the field does, and assistive technology does not perceive it, so give an icon no `label`. `renderLeadingIcon` draws the icon's place for the field's state (`focused`, `hovered`, `invalid`, `disabled`, `empty`), given the props to spread and `leadingIcon`: a spinner while a search runs, say. It is not a button: put a filter button beside the field.
 
-`clearOnEscape` lets `Esc` empty the field while it has text, calling `onChange` with `''`. In an empty field `Esc` goes on to the views around it, so a second press can close the popover or panel that holds the search. `onKeyDown` receives the keys the field does not use itself, such as `ArrowDown` to move focus into the results; call `preventDefault()` on one you handle.
+`clearable` puts a small × after the text while there is some, before a trailing icon or text. A press on it empties the field, calls `onChange` with `''` but not `onSubmit`, and leaves focus in the field. The × keeps its room while it is hidden, in an empty or a disabled field, so the text's width does not change. `Esc` empties the field too; in an empty field it goes on to the views around it, so a second press can close the popover or panel that holds the search.
+
+`onKeyDown` receives the keys the field does not use itself, such as `ArrowDown` to move focus into the results; call `preventDefault()` on one you handle.
 
 <Demo name="text-field-search" height={150} />
 
@@ -36,7 +38,7 @@ import { Search } from '@soundor/icons/lucide';
   label="Search presets"
   value={query}
   onChange={setQuery}
-  clearOnEscape
+  clearable
   leadingIcon={Search}
   onKeyDown={(event) => {
     if (event.key !== 'ArrowDown') return;
@@ -48,7 +50,7 @@ import { Search } from '@soundor/icons/lucide';
 
 ### Trailing icon
 
-`trailingIcon` puts an icon after the text, drawn as `leadingIcon` is: at the field's icon size in muted text, a picture that takes no focus and is not perceived. `renderTrailingIcon` draws it for the field's state, like `renderLeadingIcon`: here a tick while the preset name is free and a cross in the danger colour while it is taken. It is not a button: put a clear, reveal or browse button beside the field. The state it shows must also be in the field itself, as `error` is here, since assistive technology does not see the icon.
+`trailingIcon` puts an icon after the text, drawn as `leadingIcon` is: at the field's icon size in muted text, a picture that takes no focus and is not perceived. `renderTrailingIcon` draws it for the field's state, like `renderLeadingIcon`: here a tick while the preset name is free and a cross in the danger colour while it is taken. It is not a button: put a reveal or browse button beside the field, and use [`clearable`](#search) for a clear button. The state it shows must also be in the field itself, as `error` is here, since assistive technology does not see the icon.
 
 <Demo name="text-field-status" height={110} />
 
@@ -88,6 +90,28 @@ import { Check, CircleX } from '@soundor/icons/lucide';
 <TextField label="Impulse URL" leadingText="https://" />;
 ```
 
+### Names to replace
+
+`selectOnFocus` is for a name that is usually replaced, as in Save as or Rename: all the text is selected when the field gets focus from the keyboard or from code, by `Tab`, `ref.focus()` or a [Dialog](/docs/components/dialog)'s `initialFocus`, so typing replaces it. A pointer press selects nothing: in the text it places the caret as usual, and on the padding or an icon it leaves a caret in the text.
+
+Press Rename, or `Tab` into the field, and type to replace the name; press in the text to edit it instead.
+
+<Demo name="text-field-rename" height={110} />
+
+```tsx
+const field = useRef<UiNode>(null);
+
+<TextField
+  ref={field}
+  label="Preset name"
+  value={name}
+  onChange={setName}
+  selectOnFocus
+/>;
+
+<Button onPress={() => field.current?.focus()}>Rename</Button>;
+```
+
 ## Usage
 
 ```tsx
@@ -113,7 +137,7 @@ A slot style can be a function of a TextField's [state](#state): for example, an
 
 ## Keyboard and accessibility
 
-The field is a text input, so the platform's own editing and selection shortcuts apply. `Enter` calls `onSubmit`, and with `clearOnEscape`, `Esc` empties the field. It is named by `label`, or by `accessibilityLabel` when you pass one. `error` is read as the field's hint, so the reason is announced with the field. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
+The field is a text input, so the platform's own editing and selection shortcuts apply. `Enter` calls `onSubmit`. With `clearable`, `Esc` empties a field that has text, and goes on from an empty one; the × is not a Tab stop, and while there is text assistive technology has a **Clear** action on the field in its place. It is named by `label`, or by `accessibilityLabel` when you pass one. `error` is read as the field's hint, so the reason is announced with the field. See [Keyboard and accessibility](/docs/guides/keyboard-and-accessibility).
 
 ## Props
 

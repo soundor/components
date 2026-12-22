@@ -140,3 +140,44 @@ test('Escape closes an open Select in the dialog, then the dialog', async ({
   await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Presets…' })).toBeFocused();
 });
+
+test('the name to replace is selected as the dialog opens, and a press places the caret', async ({
+  page,
+}) => {
+  await openDemo(page, 'dialog');
+  const open = page.getByRole('button', { name: 'Save as…' });
+  const field = page.getByRole('textbox', { name: 'Name' });
+  const selection = () =>
+    field.evaluate((input: HTMLInputElement) => [
+      input.selectionStart,
+      input.selectionEnd,
+    ]);
+  await open.click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Vocal Air 2');
+  expect(await selection()).toEqual([0, 11]);
+
+  // Focused already, or getting focus from the press: before the first letter.
+  const box = await field.boundingBox();
+  if (!box) throw new Error('The field is not laid out');
+  const start = { x: box.x + 1, y: box.y + box.height / 2 };
+  await page.mouse.click(start.x, start.y);
+  expect(await selection()).toEqual([0, 0]);
+  await page.keyboard.press('Tab');
+  await expect(field).not.toBeFocused();
+  await page.mouse.click(start.x, start.y);
+  await expect(field).toBeFocused();
+  expect(await selection()).toEqual([0, 0]);
+
+  // On the padding, after the keyboard selected it all: a caret, no selection.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(field).toBeFocused();
+  expect(await selection()).toEqual([0, 11]);
+  await page.keyboard.press('Tab');
+  await page.mouse.click(box.x - 4, start.y);
+  await expect(field).toBeFocused();
+  expect(await selection()).toEqual([11, 11]);
+  await page.keyboard.type('b');
+  await expect(field).toHaveValue('Vocal Air 2b');
+});
