@@ -117,6 +117,7 @@ export interface ComponentSlots {
   EnvelopeEditor: 'root' | 'plot' | 'handle' | 'values' | 'label' | 'value';
   Panel: 'root' | 'header' | 'title' | 'content';
   ControlGroup: 'root' | 'title' | 'content';
+  EmptyState: 'root' | 'icon' | 'title' | 'description' | 'actions';
   Divider: 'root';
   ResizeGrip: 'root' | 'icon';
 }

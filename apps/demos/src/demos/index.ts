@@ -9,6 +9,8 @@ import ControlGroup from './control-group';
 import Dialog from './dialog';
 import Divider from './divider';
 import DropdownMenu from './dropdown-menu';
+import EmptyState from './empty-state';
+import EmptyStateHorizontal from './empty-state-horizontal';
 import EnvelopeEditor from './envelope-editor';
 import EnvelopeEditorControlled from './envelope-editor-controlled';
 import EqualizerReference from './equalizer-reference';
@@ -110,6 +112,8 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'control-group': ControlGroup,
   dialog: Dialog,
   divider: Divider,
+  'empty-state': EmptyState,
+  'empty-state-horizontal': EmptyStateHorizontal,
   'plot-eq': PlotEq,
   'equalizer-reference': EqualizerReference,
   'plot-edit': PlotEdit,
