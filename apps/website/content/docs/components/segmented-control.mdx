@@ -9,6 +9,14 @@ Use `SegmentedControl` to choose one of a small set of options. Arrow keys move 
 
 A parameter can supply the options through `parameter.info.options`.
 
+## Icons
+
+Give an option an `icon` to show it in place of the text: an icon component, such as one from `@soundor/icons`, or your own drawn with `@soundor/react/svg`. The segment is 28 px wide, and the icon is 12, 14 or 16 px for `sm`, `md` or `lg`, in the segment's text colour. Keep the `label`: it is the accessible name, and shows as a tooltip.
+
+This one switches the [theme](/docs/utils/theming#light-and-dark) of the panel it is in:
+
+<Demo name="theme-switch" height={240} />
+
 ## Styling the state
 
 A slot style can be a function of a state. Each segment and its label get the segment's own [state](#segmentstate), with its option's `value`, so one option can look different from the others; `root` gets the [control's](#segmentedcontrolstate). See [Styles for a state](/docs/utils/theming#styles-for-a-state).

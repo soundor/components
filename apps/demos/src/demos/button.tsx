@@ -1,8 +1,10 @@
 import { Button } from '@soundor/components';
+import { useTheme } from '@soundor/components/theme';
 import { Text, View } from '@soundor/react';
 import { useState } from 'react';
 
 export default function Demo() {
+  const theme = useTheme();
   const [count, setCount] = useState(0);
   return (
     <>
@@ -15,7 +17,9 @@ export default function Demo() {
           Reset
         </Button>
       </View>
-      <Text style={{ fontSize: 12 }}>Pressed {count} times</Text>
+      <Text style={{ fontSize: 12, color: theme.color.text }}>
+        Pressed {count} times
+      </Text>
     </>
   );
 }

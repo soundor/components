@@ -26,7 +26,7 @@ test('theme overrides merge tokens and slots, and the instance wins over nested 
   expect(merged.typography.button.letterSpacing).toBe(
     defaultTheme.typography.button.letterSpacing,
   );
-  expect(defaultTheme.color.surface).toBe('#dce0d4');
+  expect(defaultTheme.color.surface).toBe('#1d1f25');
   await render(
     <ThemeProvider theme={base}>
       <ThemeProvider

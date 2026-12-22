@@ -55,8 +55,8 @@ export function choice<const T extends string>(
 /**
  * Canvases that draw, for a display's tests: the simulated runtime has no
  * layout and no 2D context, so a ResizeObserver reports the size `resize`
- * gives, and each canvas's context records its fills and the images it
- * draws. A canvas that is not in the tree (a picture a display draws from)
+ * gives, and each canvas's context records its fills, the colours it is set
+ * to paint with and the images it draws. A canvas that is not in the tree (a picture a display draws from)
  * keeps its pixels: flat `#rrggbb` fills, at their `globalAlpha`,
  * `putImageData`, `clearRect`, and another such canvas drawn with
  * `drawImage` (nearest pixel, unblended), read back with `pixelsOf`. Restore with
@@ -78,6 +78,8 @@ export function stubCanvases() {
   /** Each rectangle filled: its colour and place, in the canvas's units. */
   const fills: { color: string; x: number; y: number; w: number; h: number }[] =
     [];
+  /** Each colour a canvas in the tree was set to fill or stroke with. */
+  const paints: string[] = [];
   /** Each image drawn: its source, the part of it, and where it went. */
   const draws: {
     source: unknown;
@@ -133,6 +135,8 @@ export function stubCanvases() {
         return () => {};
       },
       set(target, key, value) {
+        if (key === 'fillStyle' || key === 'strokeStyle')
+          paints.push(String(value));
         target[key] = value;
         return true;
       },
@@ -179,7 +183,7 @@ export function stubCanvases() {
       }
     );
   };
-  return { fills, draws, pixelsOf, resize };
+  return { fills, paints, draws, pixelsOf, resize };
 }
 
 interface Raster {

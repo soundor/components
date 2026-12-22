@@ -19,6 +19,23 @@ import { parameters } from 'soundor:parameters';
 </ControlGroup>;
 ```
 
+## Themes
+
+There are two themes, light and dark, and **dark is the default**. Choose one
+by name, and change it at any time:
+
+```tsx
+import { ThemeProvider } from '@soundor/components/theme';
+
+<ThemeProvider theme="light">
+  <Editor />
+</ThemeProvider>;
+```
+
+The library does not store the choice. Keep it as a preference of the user's,
+not as a plug-in parameter, in a preset or in the DAW project. See
+[Theming](https://components.soundor.dev/docs/utils/theming).
+
 - [Documentation](https://components.soundor.dev/docs)
 - [Components](https://components.soundor.dev/docs/components/button)
 - [Headless hooks](https://components.soundor.dev/docs/headless/use-knob) (`@soundor/components/headless`)

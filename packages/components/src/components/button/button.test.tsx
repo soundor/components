@@ -7,7 +7,7 @@ import {
   type IconProps,
   type IconRenderer,
 } from '../../index';
-import { tokens } from '../../theme/tokens';
+import { defaultTheme } from '../../theme';
 
 test('a loading Button ignores presses, reports busy and keeps its label for assistive technology', async () => {
   const user = userEvent.setup();
@@ -48,9 +48,9 @@ test('a disabled Button ignores presses and cannot be focused', async () => {
 });
 
 test.each([
-  ['surface', 'sm', 12, tokens.color.text],
-  ['accent', 'md', 14, tokens.color.accentForeground],
-  ['ghost', 'lg', 16, tokens.color.textSecondary],
+  ['surface', 'sm', 12, defaultTheme.color.text],
+  ['accent', 'md', 14, defaultTheme.color.accentForeground],
+  ['ghost', 'lg', 16, defaultTheme.color.textSecondary],
 ] as const)(
   'a %s Button (%s) draws its icons at %i px in its label colour',
   async (variant, size, px, color) => {
@@ -73,7 +73,9 @@ test.each([
         Play
       </Button>,
     );
-    expect(Leading.mock.lastCall?.[0].color).toBe(tokens.color.textDisabled);
+    expect(Leading.mock.lastCall?.[0].color).toBe(
+      defaultTheme.color.textDisabled,
+    );
   },
 );
 
@@ -142,22 +144,22 @@ test('a danger Button fills with danger, darkens under the pointer, and keeps th
   );
   const button = screen.getByRole('button', { name: 'Delete' });
   const label = screen.getByText('Delete', { hidden: true });
-  const c = tokens.color;
+  const c = defaultTheme.color;
   expect(button.style).toMatchObject({
     backgroundColor: c.danger,
     borderColor: c.danger,
     opacity: 1,
-    height: tokens.size.controlHeightMd,
-    borderRadius: tokens.radius.radiusMd,
+    height: defaultTheme.size.controlHeightMd,
+    borderRadius: defaultTheme.radius.radiusMd,
   });
-  expect(label.style.color).toBe(c.textInverse);
+  expect(label.style.color).toBe(c.dangerForeground);
   await user.pointer({ target: button });
   expect(button.style).toMatchObject({
     backgroundColor: c.dangerStrong,
     borderColor: c.dangerStrong,
   });
   await user.pointer({ target: button, keys: '[MouseLeft>]' });
-  expect(button.style.opacity).toBe(tokens.opacity.opacityPressed);
+  expect(button.style.opacity).toBe(defaultTheme.opacity.opacityPressed);
   await user.pointer({ keys: '[/MouseLeft]' });
   // Pressed by the pointer, it shows no ring; from the keyboard it does.
   expect(button.style.outlineWidth).toBe(0);
@@ -165,7 +167,7 @@ test('a danger Button fills with danger, darkens under the pointer, and keeps th
   await user.tab({ shift: true });
   const focused = screen.getByRole('button', { name: 'Delete' });
   expect(focused.focused).toBe(true);
-  expect(focused.style.outlineWidth).toBe(tokens.size.focusRing);
+  expect(focused.style.outlineWidth).toBe(defaultTheme.size.focusRing);
   expect(focused.style.outlineColor).toBe(c.focus);
   await rerender(
     <Button variant="danger" disabled>
@@ -173,7 +175,7 @@ test('a danger Button fills with danger, darkens under the pointer, and keeps th
     </Button>,
   );
   const disabled = screen.getByRole('button', { name: 'Delete' });
-  expect(disabled.style.opacity).toBe(tokens.opacity.opacityDisabled);
+  expect(disabled.style.opacity).toBe(defaultTheme.opacity.opacityDisabled);
   expect(screen.getByText('Delete', { hidden: true }).style.color).toBe(
     c.textDisabled,
   );

@@ -1,11 +1,52 @@
 ---
 title: Theming
-description: Customize design tokens, component slots, and the bundled Geist fonts.
+description: Choose the light or dark theme, switch it at run time, and customize tokens, slots, and fonts.
 ---
 
-## Default theme
+## Light and dark
 
-Styled components work without a provider and use bundled Geist and Geist Mono. Components register the faces when needed. Call `await registerFonts()` before rendering to preload both families.
+The library has two themes, and components use **dark** without a provider. To choose, name one in a `ThemeProvider` around the editor:
+
+```tsx
+import { ThemeProvider } from '@soundor/components/theme';
+
+<ThemeProvider theme="light">
+  <Editor />
+</ThemeProvider>;
+```
+
+- **Light** has warm neutral grounds.
+- **Dark** has cool blue-charcoal grounds, chosen to match the display.
+
+Graphs, pads and meters look the same in both: the `display*` tokens and the base `lime`, `lavender` and `coral` are shared. From lightest to darkest, the grounds are `surfaceElevated`, `background`, `surface` and `surfaceInset` in both. Only colours differ between the themes; spacing, radii, sizes, type and opacity are the same.
+
+A theme colours the components, not the editor behind them. Paint your root view with `theme.color.background`, and give your own text a colour with `textStyle` or `theme.color.text`, from `useTheme`.
+
+### Switching at run time
+
+Change `theme` and everything mounted is drawn in the new one, in place: a drag in progress, focus, an open value editor, a meter's held peak and a plot's readout stay as they are. A [SegmentedControl with icons](/docs/components/segmented-control#icons) makes a compact switch:
+
+<Demo name="theme-switch" height={240} />
+
+### Storing the choice
+
+The library does not save the theme. Store it as a preference of the user's, for all their projects. Don't make it a plug-in parameter, or keep it in a preset or in the DAW project: it is not part of the sound, so switching it must not create an undo entry or mark a preset as modified.
+
+### Nested providers
+
+The nearest provider wins, so part of an editor can have the other theme. A theme by name sets every colour, and keeps the spacing, type, fonts and component slots of the providers around it. To change some of its tokens, put the overrides inside it:
+
+```tsx
+<ThemeProvider theme="light">
+  <ThemeProvider theme={{ color: { accent: '#ffd28a' } }}>
+    <Editor />
+  </ThemeProvider>
+</ThemeProvider>
+```
+
+## Fonts
+
+Components use bundled Geist and Geist Mono, and register the faces when needed. Call `await registerFonts()` before rendering to preload both families.
 
 ## Overrides
 
@@ -19,7 +60,7 @@ import { ThemeProvider } from '@soundor/components/theme';
 </ThemeProvider>;
 ```
 
-`createTheme` builds a theme to share; nested providers inherit tokens and component slots from the nearest one, and a partial override changes only what it names.
+`createTheme` builds a theme to share. It changes the dark theme, or the one given second, as in `createTheme(overrides, lightTheme)`; nested providers inherit tokens and component slots from the nearest one, and a partial override changes only what it names.
 
 ```tsx
 import { createTheme, ThemeProvider } from '@soundor/components/theme';
@@ -35,6 +76,30 @@ const theme = createTheme({
 ```
 
 Precedence is component defaults → theme slots → instance `styles` → instance root `style`. A nested provider's slot is merged property by property over the one it inherits. Use `useTheme` and `textStyle` to apply shared tokens to your own views. To use another font, register it with `soundor:ui` and set `font.sans` or `font.mono`.
+
+## Themes and names
+
+`lightTheme` and `darkTheme` are the themes as objects, `defaultTheme` is `darkTheme`, `ThemeName` is `'light' | 'dark'`, `Theme` is the type of a theme, and `ColorTokens` of its colours.
+
+### ThemeProvider
+
+<auto-type-table
+  path="packages/components/src/theme/index.tsx"
+  name="ThemeProviderProps"
+/>
+
+### ColorTokens
+
+Name a colour by its role, not by how it looks in one theme.
+
+<auto-type-table
+  path="packages/components/src/theme/tokens.ts"
+  name="ColorTokens"
+/>
+
+- `limeStrong`, `lavenderStrong` and `coralStrong` are for panels, such as a knob's value arc. They are brighter in dark than in light.
+- `limeSoft`, `lavenderSoft` and `coralSoft` are light in both themes, for the dark `*Foreground` text on them.
+- `textDisabled` has a low contrast on purpose; don't use it for text to be read.
 
 ## Styles for a state
 

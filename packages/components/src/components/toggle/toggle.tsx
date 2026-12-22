@@ -307,7 +307,8 @@ export function Toggle({
                         width: 10,
                         height: 10,
                         borderRadius: theme.radius.radiusFull,
-                        backgroundColor: c.control,
+                        // Off, `control` would sink into the track in dark.
+                        backgroundColor: on ? c.control : c.textSecondary,
                       },
                       mixed &&
                         slot('mixed', { backgroundColor: c.textMuted }, state),

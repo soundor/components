@@ -22,6 +22,8 @@ UIs, the same in a native VST3 plugin and in a browser.
   show live audio data without re-rendering React.
 - **Keyboard and screen readers.** Every control works with the keyboard and
   reports its role, name, and value to assistive technology.
+- **Light and dark.** Two themes, dark by default, that can be switched while
+  the editor is open.
 - **Theming.** Tokens and per-component slots restyle the library; the bundled
   Geist fonts are included.
 - **Headless hooks.** For a design of your own, `@soundor/components/headless`
@@ -72,13 +74,30 @@ export function Editor() {
 The knob is bound to a `drive` parameter from the project configuration; the
 slider keeps its value in React state.
 
+## Themes
+
+There are two themes, light and dark, and **dark is the default**. Choose one
+by name, and change it at any time:
+
+```tsx
+import { ThemeProvider } from '@soundor/components/theme';
+
+<ThemeProvider theme="light">
+  <Editor />
+</ThemeProvider>;
+```
+
+The library does not store the choice. Keep it as a preference of the user's,
+not as a plug-in parameter, in a preset or in the DAW project. See
+[Theming](https://components.soundor.dev/docs/utils/theming).
+
 ## Documentation
 
 The API reference and a live demo of every component are at
 [components.soundor.dev](https://components.soundor.dev/docs). Start with:
 
 - [Getting started](https://components.soundor.dev/docs): install, bind a control, and use one without a parameter.
-- [Theming](https://components.soundor.dev/docs/utils/theming): tokens, slots, and fonts.
+- [Theming](https://components.soundor.dev/docs/utils/theming): light and dark, tokens, slots, and fonts.
 - [Live plot data](https://components.soundor.dev/docs/guides/live-plot-data): feed a plot or a meter from the audio side.
 - [Keyboard and accessibility](https://components.soundor.dev/docs/guides/keyboard-and-accessibility): keys, labels, and hints for every control.
 - [Custom controls](https://components.soundor.dev/docs/guides/custom-controls): the headless hooks with your own visuals.

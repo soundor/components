@@ -95,7 +95,10 @@ export default function Demo() {
           </>
         )}
       />
-      <Text accessibilityLabel="Last action" style={{ fontSize: 11 }}>
+      <Text
+        accessibilityLabel="Last action"
+        style={{ fontSize: 11, color: theme.color.text }}
+      >
         {last}
       </Text>
     </View>

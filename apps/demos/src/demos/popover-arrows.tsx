@@ -1,4 +1,5 @@
 import { Button, Popover } from '@soundor/components';
+import { useTheme } from '@soundor/components/theme';
 import { Text, View, useViewSize } from '@soundor/react';
 import { useState } from 'react';
 
@@ -47,6 +48,7 @@ function Example({
 }
 
 export default function Demo() {
+  const theme = useTheme();
   const { width, height } = useViewSize();
   return (
     <View
@@ -67,7 +69,9 @@ export default function Demo() {
       <View style={{ position: 'absolute', left: -18, bottom: 42 }}>
         <Example label="Edge" side="top" cornerRadius={30} />
       </View>
-      <Text>Choose a side to see the arrow follow its trigger.</Text>
+      <Text style={{ color: theme.color.text }}>
+        Choose a side to see the arrow follow its trigger.
+      </Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Example label="Top" side="top" />
         <Example label="Bottom" side="bottom" />

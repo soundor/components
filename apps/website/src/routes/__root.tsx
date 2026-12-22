@@ -7,6 +7,7 @@ import {
 import { RootProvider } from 'fumadocs-ui/provider/tanstack';
 
 import { Analytics } from '../components/analytics';
+import { DemoThemeSync } from '../components/demo-theme';
 import { SearchDialog } from '../components/search-dialog';
 import { pageUrl } from '../page-url';
 
@@ -58,6 +59,7 @@ function Root() {
       </head>
       <body>
         <RootProvider search={{ SearchDialog }}>
+          <DemoThemeSync />
           <Outlet />
         </RootProvider>
         <Scripts />

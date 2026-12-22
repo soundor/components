@@ -58,6 +58,7 @@ import TextFieldSearch from './text-field-search';
 import TextFieldStates from './text-field-states';
 import TextFieldStatus from './text-field-status';
 import TextFieldValidation from './text-field-validation';
+import ThemeSwitch from './theme-switch';
 import Toggle from './toggle';
 import ToggleIcon from './toggle-icon';
 import ToggleState from './toggle-state';
@@ -80,6 +81,7 @@ export const demos: Readonly<Record<string, ComponentType>> = {
   'toggle-icon': ToggleIcon,
   'toggle-state': ToggleState,
   'segmented-control': SegmentedControl,
+  'theme-switch': ThemeSwitch,
   select: Select,
   'selectable-list': SelectableList,
   'selectable-list-sections': SelectableListSections,

@@ -98,7 +98,7 @@ export function Button({
     : variant === 'accent'
       ? c.accentForeground
       : variant === 'danger'
-        ? c.textInverse
+        ? c.dangerForeground
         : variant === 'ghost'
           ? c.textSecondary
           : c.text;
@@ -224,7 +224,7 @@ export function Button({
                     variant === 'accent'
                       ? c.accentForeground
                       : variant === 'danger'
-                        ? c.textInverse
+                        ? c.dangerForeground
                         : c.textSecondary
                   }
                 />

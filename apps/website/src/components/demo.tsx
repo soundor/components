@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { DemoThemeSwitch } from './demo-theme';
+
 const SOURCE =
   'https://github.com/soundor/components/blob/main/apps/demos/src/demos';
 
@@ -13,8 +15,6 @@ export interface DemoProps {
    * the whole demo scaled down instead of a part of it to scroll.
    */
   readonly width?: number;
-  /** The demos app's dark palette (`?theme=dark`), an application's ThemeProvider override. */
-  readonly theme?: 'dark';
   /** Its code, highlighted: added at build time (`remark-demos.ts`). */
   readonly children?: ReactNode;
 }
@@ -23,7 +23,8 @@ export interface DemoProps {
  * A component running live in the web runtime: `apps/demos`' web build, which
  * `scripts/sync-demos.ts` copies to `/demos/`. `?embed` shows the plugin view
  * alone and `demo` picks which one. Its code, from the file the preview runs,
- * is under it.
+ * is under it, with the switch between light and dark for all the demos,
+ * which follow the site's theme until it is used.
  */
 // The web runtime's page paints its host near-black under the demo. The
 // figure's rounded corners clip each layer of the frame on its own, edges
@@ -45,13 +46,7 @@ function clearHost(frame: HTMLIFrameElement) {
   }
 }
 
-export function Demo({
-  name,
-  height = 260,
-  width,
-  theme,
-  children,
-}: DemoProps) {
+export function Demo({ name, height = 260, width, children }: DemoProps) {
   const base = import.meta.env.BASE_URL;
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -74,8 +69,8 @@ export function Demo({
     observer.observe(node);
     return () => observer.disconnect();
   }, [width]);
-  const src = `${base}demos/index.html?embed&demo=${encodeURIComponent(name)}${theme ? `&theme=${theme}` : ''}`;
-  const title = `The ${name} demo${theme ? `, ${theme}` : ''}, running in the browser`;
+  const src = `${base}demos/index.html?embed&theme=site&demo=${encodeURIComponent(name)}`;
+  const title = `The ${name} demo, running in the browser`;
   return (
     <figure className="not-prose my-6 overflow-hidden rounded-xl border bg-fd-card">
       {width ? (
@@ -117,9 +112,15 @@ export function Demo({
         <span>
           <code>{name}.tsx</code>, running in the web runtime.
         </span>
-        <a href={`${SOURCE}/${name}.tsx`} className="hover:text-fd-foreground">
-          Source
-        </a>
+        <span className="flex shrink-0 items-center gap-3">
+          <DemoThemeSwitch />
+          <a
+            href={`${SOURCE}/${name}.tsx`}
+            className="hover:text-fd-foreground"
+          >
+            Source
+          </a>
+        </span>
       </figcaption>
     </figure>
   );
