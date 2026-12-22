@@ -20,10 +20,24 @@ import {
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
 import { Content } from '../shared/content';
+import { colorOf, controlIconSize, type IconType } from '../shared/icon';
+import { Tooltip } from '../tooltip';
+
+/** An icon segment's width, at every size. */
+const iconSegmentWidth = 28;
 
 export interface SegmentOption<T extends string> {
   value: T;
+  /**
+   * The segment's text, and its accessible name. With an `icon` it is the
+   * accessible name and the tooltip only.
+   */
   label: string;
+  /**
+   * An icon component, such as one from `@soundor/icons`, shown in place of
+   * the label, in its colour, in a narrower segment.
+   */
+  icon?: IconType;
   disabled?: boolean;
   hint?: string;
 }
@@ -114,7 +128,7 @@ function Segment<T extends string>({
   fill,
   extra,
 }: SegmentProps<T>) {
-  const { theme, slot } = useComponent('SegmentedControl', styles);
+  const { theme, slot, styleOf } = useComponent('SegmentedControl', styles);
   const c = theme.color;
   const node = useRef<UiNode | null>(null);
   const { pressableProps, hovered, pressed, focusVisible } = usePressable({
@@ -140,20 +154,23 @@ function Segment<T extends string>({
     focusVisible,
     disabled,
   };
-  return (
+  const Icon = option.icon;
+  const foreground = selected ? c.selectedForeground : c.textSecondary;
+  const segment = (
     <View
       {...pressableProps}
       onAccessibilityAction={extra.onAccessibilityAction}
       focusable={tabbable}
       accessibilityRole="radio"
       accessibilityLabel={option.label}
-      accessibilityHint={option.hint}
+      // Without a hint of its own, the Tooltip would repeat the name as one.
+      accessibilityHint={option.hint ?? (Icon ? '' : undefined)}
       style={slot(
         'segment',
         {
           height: controlHeight(theme, size),
-          minWidth: 48,
-          paddingHorizontal: theme.spacing.spaceLg,
+          minWidth: Icon ? iconSegmentWidth : 48,
+          paddingHorizontal: Icon ? 0 : theme.spacing.spaceLg,
           borderRadius: (theme.radius.radiusSm + theme.radius.radiusMd) / 2,
           flex: fill ? 1 : undefined,
           alignItems: 'center',
@@ -174,21 +191,23 @@ function Segment<T extends string>({
         state,
       )}
     >
-      <Content
-        style={slot(
-          'label',
-          textStyle(
-            theme,
-            'button',
-            selected ? c.selectedForeground : c.textSecondary,
-          ),
-          state,
-        )}
-      >
-        {option.label}
-      </Content>
+      {Icon ? (
+        // It follows the label: its colour, after the theme's and the
+        // instance's label styles for the state.
+        <Icon
+          size={controlIconSize(size)}
+          color={colorOf(styleOf('label', state)) ?? foreground}
+        />
+      ) : (
+        <Content
+          style={slot('label', textStyle(theme, 'button', foreground), state)}
+        >
+          {option.label}
+        </Content>
+      )}
     </View>
   );
+  return Icon ? <Tooltip content={option.label}>{segment}</Tooltip> : segment;
 }
 
 export function SegmentedControl<T extends string>({
