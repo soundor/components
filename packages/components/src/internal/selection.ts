@@ -23,16 +23,18 @@ export interface SelectionItem<T extends string> {
   disabled?: boolean;
 }
 
-export type SelectionMode = 'single' | 'toggle' | 'extended';
-
 export interface SelectionOptions<T extends string> {
   items: readonly SelectionItem<T>[];
   selectedIds: readonly T[];
   onSelectionChange: (ids: readonly T[]) => void;
-  /** Use toggle mode when `selectionMode` is omitted. */
+  /** Several items can be selected. Defaults to false. */
   multiple?: boolean;
-  /** Overrides `multiple`. Defaults to `toggle` with `multiple`, otherwise `single`. */
-  selectionMode?: SelectionMode;
+  /**
+   * The selection moves with focus: an arrow key or a click selects the
+   * item it lands on, in place of what was selected. Without it, arrows
+   * only move, and Enter, Space or a click selects. Defaults to false.
+   */
+  selectionFollowsFocus?: boolean;
   orientation?: 'horizontal' | 'vertical';
 }
 
@@ -40,11 +42,13 @@ export function useSelection<T extends string>({
   items,
   selectedIds,
   onSelectionChange,
-  multiple,
-  selectionMode = multiple ? 'toggle' : 'single',
+  multiple = false,
+  selectionFollowsFocus = false,
   orientation = 'vertical',
 }: SelectionOptions<T>) {
   const nodes = useRef(new Map<T, UiNode>());
+  // Where a range starts: the last item the user selected, switched or, with
+  // `multiple` alone, reached with Shift.
   const anchorId = useRef<T | undefined>(undefined);
   // A ref, not state: a focus change draws no row but the two whose Tab stop
   // moves, which onFocus sets on their nodes.
@@ -64,7 +68,8 @@ export function useSelection<T extends string>({
     items,
     selectedIds,
     onSelectionChange,
-    selectionMode,
+    multiple,
+    selectionFollowsFocus,
     orientation,
   });
   useLayoutEffect(() => {
@@ -72,7 +77,8 @@ export function useSelection<T extends string>({
       items,
       selectedIds,
       onSelectionChange,
-      selectionMode,
+      multiple,
+      selectionFollowsFocus,
       orientation,
     };
   });
@@ -93,7 +99,8 @@ export function useSelection<T extends string>({
   // focus with it, and the next Tab would start from the top. Focus goes to
   // the next enabled item instead, or the previous one past the end; with
   // none, to the stop after the list, as Tab would. Focus that went elsewhere
-  // in the meantime, such as to a search field, stays there.
+  // in the meantime, such as to a search field, stays there. A selection that
+  // follows focus goes with it, unless a selected item is still in the list.
   useLayoutEffect(() => {
     const before = previousItems.current;
     previousItems.current = items;
@@ -102,8 +109,17 @@ export function useSelection<T extends string>({
     if (!gone || focusedNode()?.isConnected) return;
     const target = replacement(before, items, gone.id);
     const node = target === undefined ? undefined : nodes.current.get(target);
-    if (node) node.focus();
-    else {
+    if (target !== undefined && node) {
+      node.focus();
+      if (
+        selectionFollowsFocus &&
+        target !== gone.id &&
+        !items.some((item) => selectedIds.includes(item.id))
+      ) {
+        anchorId.current = target;
+        onSelectionChange([target]);
+      }
+    } else {
       const list = gone.ancestors.find((ancestor) => ancestor.isConnected);
       if (list) nextTabStop(list)?.focus();
     }
@@ -199,43 +215,74 @@ export function useSelection<T extends string>({
         item: SelectionItem<T>,
         event?: PointerEvent | KeyboardEvent | AccessibilityActionEvent,
       ) {
-        const { items, selectedIds, selectionMode } = latest.current;
+        const { items, selectedIds, multiple, selectionFollowsFocus } =
+          latest.current;
         if (item.disabled) return;
-        if (selectionMode === 'extended' && event && 'shiftKey' in event) {
+        if (multiple && event && 'shiftKey' in event) {
           const modified = selectionModifier(event);
           const space = 'key' in event && event.key === ' ';
-          if (event.shiftKey && event.type === 'click') {
+          if (!event.shiftKey || event.type !== 'click') {
+            selectItem(item.id, !selectionFollowsFocus || space || modified);
+          } else if (!selectionFollowsFocus) {
+            selectRange(item.id, item.id, true);
+          } else {
             const firstSelected = items.find(
               (item) => !item.disabled && selectedIds.includes(item.id),
             );
             selectRange(item.id, firstSelected?.id ?? item.id, modified);
-          } else {
-            selectItem(item.id, space || modified);
           }
         } else {
-          selectItem(item.id, selectionMode === 'toggle');
+          selectItem(item.id, multiple && !selectionFollowsFocus);
         }
       },
+      /**
+       * A menu asked for on the item `id`. With `selectionFollowsFocus`, one
+       * the pointer asked for (a secondary press, a long touch) focuses the
+       * item and selects it, unless it is selected already: then the whole
+       * selection stays, for the menu to act on. The keyboard and assistive
+       * technology ask from the focused item, and change nothing.
+       */
+      onContextMenu(id: T, event: PointerEvent) {
+        const { items, selectedIds, selectionFollowsFocus } = latest.current;
+        if (!selectionFollowsFocus || event.pointerType === '') return;
+        const item = items.find((item) => item.id === id);
+        if (!item || item.disabled) return;
+        const node = nodes.current.get(id);
+        if (node && node !== focusedNode()) node.focus();
+        if (!selectedIds.includes(id)) selectItem(id, false);
+      },
       onKeyDown(id: T, event: KeyboardEvent) {
-        const { items, selectionMode, orientation } = latest.current;
+        const {
+          items,
+          selectedIds,
+          multiple,
+          selectionFollowsFocus,
+          orientation,
+        } = latest.current;
         if (event.defaultPrevented || event.altKey) return;
-        const extended = selectionMode === 'extended';
         const modified = selectionModifier(event);
         if (
-          extended &&
+          multiple &&
           modified &&
           !event.shiftKey &&
           event.key.toLowerCase() === 'a'
         ) {
           event.preventDefault();
+          const all = items
+            .filter((item) => !item.disabled)
+            .map((item) => item.id);
+          // Added, without selectionFollowsFocus: a disabled item that is
+          // selected stays so.
           updateSelection(
-            items.filter((item) => !item.disabled).map((item) => item.id),
+            selectionFollowsFocus
+              ? all
+              : [...new Set([...selectedIds, ...all])],
           );
           return;
         }
         if (
-          (!extended && event.ctrlKey) ||
-          (event.metaKey && (!extended || !modified))
+          (!selectionFollowsFocus && event.ctrlKey) ||
+          (event.metaKey && (!selectionFollowsFocus || !modified))
         )
           return;
         const next = orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight';
@@ -263,9 +310,16 @@ export function useSelection<T extends string>({
         const node = nodes.current.get(item.id);
         node?.focus();
         node?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        if (extended) {
-          if (event.shiftKey) selectRange(item.id, id);
-          else if (!event.ctrlKey && !modified) selectItem(item.id, false);
+        if (multiple && event.shiftKey) {
+          if (selectionFollowsFocus) selectRange(item.id, id);
+          else {
+            // From the item it leaves, not from the last one switched.
+            anchorId.current = id;
+            selectRange(item.id, id, true);
+            anchorId.current = item.id;
+          }
+        } else if (selectionFollowsFocus && !event.ctrlKey && !modified) {
+          selectItem(item.id, false);
         }
       },
     };

@@ -3,7 +3,7 @@ import { render, screen, userEvent } from '@soundor/testing-library/react';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 
-import { Button, SelectableList, type SelectionMode } from '../../index';
+import { Button, SelectableList } from '../../index';
 
 const presets = [
   { id: 'hall', label: 'Hall' },
@@ -14,11 +14,11 @@ const presets = [
 
 /** Presets that load on activation, recording what happened in order. */
 async function presetList({
-  selectionMode,
+  multiple,
   activatable = true,
   initialFocusId,
 }: {
-  selectionMode?: SelectionMode;
+  multiple?: boolean;
   activatable?: boolean;
   initialFocusId?: string;
 } = {}) {
@@ -31,7 +31,7 @@ async function presetList({
         <SelectableList
           accessibilityLabel="Presets"
           items={presets}
-          selectionMode={selectionMode}
+          multiple={multiple}
           selectedIds={ids}
           onSelectionChange={(next) => {
             log.push(`select ${next.join(' ')}`);
@@ -63,12 +63,12 @@ test('Enter selects, then activates; Space only selects', async () => {
 });
 
 test('a click selects, and a double-click selects once, then activates', async () => {
-  const { user, log } = await presetList({ selectionMode: 'toggle' });
+  const { user, log } = await presetList({ multiple: true });
   await user.click(option('Hall'));
   expect(log).toEqual(['select hall']);
   log.length = 0;
   await user.dblClick(option('Plate'));
-  // Toggle mode: the second click does not take the selection back.
+  // With multiple, the second click does not take the selection back.
   expect(log).toEqual(['select hall plate', 'activate plate']);
   expect(option('Plate').accessibility.state?.selected).toBe(true);
 });
@@ -87,7 +87,7 @@ test("activation is the option's default action to assistive technology", async 
 
 test('without onItemActivate, a double-click is two clicks, as before', async () => {
   const { user, log } = await presetList({
-    selectionMode: 'toggle',
+    multiple: true,
     activatable: false,
   });
   await user.dblClick(option('Plate'));

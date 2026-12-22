@@ -168,8 +168,8 @@ export interface SelectableListProps<T extends string>
    * A key on the focused option that the list does not use, for the app's
    * own: F to favourite, Delete to ask to delete. It is not called for the
    * list's keys (the arrows along the list, Home, End, PageUp, PageDown,
-   * Enter, Space, Tab, Shift+F10 and the context menu key, and Ctrl/Cmd+A in
-   * extended mode), so the app cannot take them over.
+   * Enter, Space, Tab, Shift+F10 and the context menu key, and Ctrl/Cmd+A
+   * with `multiple`), so the app cannot take them over.
    */
   onItemKeyDown?: (id: T, event: KeyboardEvent) => void;
 }
@@ -188,7 +188,7 @@ export function SelectableList<T extends string>({
   ...options
 }: SelectableListProps<T>) {
   const { items, selectedIds, orientation = 'vertical' } = options;
-  const { attach, onFocus, select, onKeyDown, tabStop, focus } =
+  const { attach, onFocus, select, onContextMenu, onKeyDown, tabStop, focus } =
     useSelection(options);
   const activate = useLatestCallback(onItemActivate);
   const activatable = onItemActivate !== undefined;
@@ -212,6 +212,7 @@ export function SelectableList<T extends string>({
       attach={attach}
       onFocus={onFocus}
       select={select}
+      onContextMenu={onContextMenu}
       onKeyDown={onKeyDown}
       activate={activatable ? activate : undefined}
       keyDown={keyed ? keyDown : undefined}
@@ -273,7 +274,10 @@ interface RowProps<T extends string>
       SelectableListProps<T>,
       'renderItem' | 'itemActions' | 'itemMenu' | 'styles'
     >,
-    Pick<Selection<T>, 'attach' | 'onFocus' | 'select' | 'onKeyDown'> {
+    Pick<
+      Selection<T>,
+      'attach' | 'onFocus' | 'select' | 'onContextMenu' | 'onKeyDown'
+    > {
   item: SelectableListItem<T>;
   selected: boolean;
   tabStop: boolean;
@@ -297,6 +301,7 @@ const Row = memo(function Row<T extends string>({
   attach,
   onFocus,
   select,
+  onContextMenu,
   onKeyDown,
   activate,
   keyDown,
@@ -385,6 +390,7 @@ const Row = memo(function Row<T extends string>({
             }
           : undefined
       }
+      onContextMenu={(event) => onContextMenu(item.id, event)}
       onKeyDown={(event) => {
         onKeyDown(item.id, event);
         if (keyDown && !event.defaultPrevented && !pressKey(event))

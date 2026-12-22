@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { KeyboardEvent } from 'soundor:ui';
 import { expect, test, vi } from 'vitest';
 
-import { Menu, SelectableList, type SelectionMode } from '../../index';
+import { Menu, SelectableList } from '../../index';
 
 const itemMenu = () => <Menu.Item onPress={() => {}}>Rename</Menu.Item>;
 
@@ -16,10 +16,12 @@ const presets = Array.from({ length: 30 }, (_, index) => ({
 }));
 
 async function presetList({
-  selectionMode,
+  multiple,
+  selectionFollowsFocus,
   onItemKeyDown,
 }: {
-  selectionMode?: SelectionMode;
+  multiple?: boolean;
+  selectionFollowsFocus?: boolean;
   onItemKeyDown?: (id: string, event: KeyboardEvent) => void;
 } = {}) {
   function Presets() {
@@ -28,7 +30,8 @@ async function presetList({
       <SelectableList
         accessibilityLabel="Presets"
         items={presets}
-        selectionMode={selectionMode}
+        multiple={multiple}
+        selectionFollowsFocus={selectionFollowsFocus}
         selectedIds={ids}
         onSelectionChange={select}
         onItemKeyDown={onItemKeyDown}
@@ -70,8 +73,11 @@ test('PageDown and PageUp move by 10 items where the list cannot measure a page,
   expect(selected()).toEqual([]);
 });
 
-test('in extended mode, PageDown selects where it goes and Shift+PageDown extends', async () => {
-  const user = await presetList({ selectionMode: 'extended' });
+test('with multiple and selectionFollowsFocus, PageDown selects where it goes and Shift+PageDown extends', async () => {
+  const user = await presetList({
+    multiple: true,
+    selectionFollowsFocus: true,
+  });
   await user.keyboard('{ArrowDown}');
   expect(selected()).toEqual(['Preset 2']);
   await user.keyboard('{Shift>}{PageDown}{/Shift}');
