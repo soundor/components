@@ -13,6 +13,7 @@ import {
   Button,
   Menu,
   SelectableList,
+  TextField,
   type IconProps,
   type IconRenderer,
   type SelectableListActionState,
@@ -295,6 +296,88 @@ test('actions show on the hovered or focused row, and hidden ones take no press'
   expect(screen.getByRole('option', { name: 'Hall' }).focused).toBe(true);
   expect(actionBox('Hall', '…').style.opacity).toBe(1);
   expect(actionBox('Plate', '…').style.opacity).toBe(0);
+});
+
+test('a press on an action does not focus its row, so it hides as the pointer leaves', async () => {
+  const user = userEvent.setup();
+  await render(<Presets />);
+  const plate = screen.getByRole('option', { name: 'Plate' });
+  await user.pointer({ target: plate });
+  await user.click(actionBox('Plate', '☆'));
+  await user.click(actionBox('Plate', '★'));
+  await user.pointer({ target: screen.getByRole('button', { name: 'After' }) });
+  expect(actionBox('Plate', '☆').style.opacity).toBe(0);
+  expect(plate.focused).toBe(false);
+});
+
+test('an action button shows that it is pressed', async () => {
+  const user = userEvent.setup();
+  await render(<Presets />);
+  // Checked, so that it shows wherever the pointer is.
+  await user.click(actionBox('Plate', '☆'));
+  await user.pointer({
+    target: actionBox('Plate', '★'),
+    keys: '[MouseLeft>]',
+  });
+  expect(actionBox('Plate', '★').style.opacity).toBe(
+    defaultTheme.opacity.opacityPressed,
+  );
+  await user.pointer({ keys: '[/MouseLeft]' });
+  expect(screen.queryByText('★', { hidden: true })).toBeNull();
+});
+
+test('a press on an action leaves focus in a search field', async () => {
+  const user = userEvent.setup();
+  await render(
+    <>
+      <TextField accessibilityLabel="Search" value="" onChange={() => {}} />
+      <Presets />
+    </>,
+  );
+  const search = screen.getByRole('textinput', { name: 'Search' });
+  await user.click(search);
+  expect(search.focused).toBe(true);
+  await user.click(actionBox('Plate', '☆'));
+  expect(actionBox('Plate', '★')).toBeDefined();
+  expect(search.focused).toBe(true);
+});
+
+test('a press on an action leaves focus on another row', async () => {
+  const user = userEvent.setup();
+  await render(<Presets />);
+  const hall = screen.getByRole('option', { name: 'Hall' });
+  await user.click(hall);
+  await user.click(actionBox('Plate', '☆'));
+  expect(actionBox('Plate', '★')).toBeDefined();
+  expect(hall.focused).toBe(true);
+  // The keyboard goes on from there.
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('option', { name: 'Plate' }).focused).toBe(true);
+});
+
+test('an action that opensMenu focuses its menu, and Escape gives focus back', async () => {
+  const user = userEvent.setup();
+  await render(<Presets />);
+  const hall = screen.getByRole('option', { name: 'Hall' });
+  const plate = screen.getByRole('option', { name: 'Plate' });
+  const openMore = async () => {
+    await user.click(actionBox('Plate', '…'));
+    expect(
+      within(screen.getByRole('menu')).getByRole('menuitem', {
+        name: 'Favourite',
+      }).focused,
+    ).toBe(true);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+  };
+  // With nothing focused before, nothing is after.
+  await openMore();
+  expect(hall.focused).toBe(false);
+  expect(plate.focused).toBe(false);
+  // To the row that had it, not the button's.
+  await user.click(hall);
+  await openMore();
+  expect(hall.focused).toBe(true);
 });
 
 test('a checked action always shows: it is the row state', async () => {

@@ -618,7 +618,12 @@ function ItemActionButton({
           setHovered(false);
           setPressed(false);
         }}
-        onPointerDown={() => setPressed(!disabled)}
+        onPointerDown={(event) => {
+          // Or the press would focus the row, the nearest focusable parent:
+          // focus stays where it is.
+          event.preventDefault();
+          setPressed(!disabled);
+        }}
         onPointerUp={() => setPressed(false)}
         onClick={(event) => {
           // The row's own press would select it.
