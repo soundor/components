@@ -31,7 +31,7 @@ export {
   type SelectableListItemAction,
   type SelectableListItemState,
 } from './components/selectable-list';
-export type { SelectionItem, SelectionMode } from './internal/selection';
+export type { SelectionItem } from './internal/selection';
 export type {
   IconProps,
   IconRenderer,

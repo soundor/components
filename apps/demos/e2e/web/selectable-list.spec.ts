@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { openDemo } from './demo';
 
-test('extended list selection follows pointer and keyboard modifiers', async ({
+test('with multiple and selectionFollowsFocus, selection follows pointer and keyboard modifiers', async ({
   page,
 }) => {
   await openDemo(page, 'selectable-list');
@@ -214,6 +214,29 @@ test.describe('a preset browser', () => {
     if (!view || !row) throw new Error('The browser is not laid out');
     expect(row.y).toBeGreaterThanOrEqual(view.y);
     expect(row.y + row.height).toBeLessThanOrEqual(view.y + view.height);
+  });
+
+  test('moving previews, and Enter loads', async ({ page }) => {
+    await page.getByRole('button', { name: 'Browse presets' }).click();
+    const previewing = page.getByLabel('Previewing');
+    const loaded = page.getByLabel('Loaded');
+    await page.keyboard.press('ArrowDown');
+    await expect(previewing).toHaveText('Factory 25');
+    await page.keyboard.press('End');
+    await expect(previewing).toHaveText('User 30');
+    await expect(page.getByRole('option', { selected: true })).toHaveCount(1);
+    await expect(loaded).toHaveText('Factory 24');
+    await page.keyboard.press('Enter');
+    await expect(loaded).toHaveText('User 30');
+  });
+
+  test('a right-click focuses and selects its row', async ({ page }) => {
+    await page.getByRole('button', { name: 'Browse presets' }).click();
+    const next = page.getByRole('option', { name: 'Factory 25' });
+    await next.click({ button: 'right' });
+    await expect(next).toBeFocused();
+    await expect(next).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByLabel('Previewing')).toHaveText('Factory 25');
   });
 
   test('a click selects, and a double-click or Enter loads', async ({

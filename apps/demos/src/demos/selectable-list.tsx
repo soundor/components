@@ -7,7 +7,8 @@ export default function Demo() {
     <SelectableList
       orientation="horizontal"
       accessibilityLabel="Modulation sources"
-      selectionMode="extended"
+      multiple
+      selectionFollowsFocus
       items={[
         { id: 'one', label: 'LFO 1' },
         { id: 'two', label: 'LFO 2' },

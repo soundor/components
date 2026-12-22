@@ -96,7 +96,8 @@ async function extendedList() {
     return (
       <SelectableList
         accessibilityLabel="Bands"
-        selectionMode="extended"
+        multiple
+        selectionFollowsFocus
         items={['A', 'B', 'C', 'D', 'E'].map((id) => ({
           id,
           label: id,
@@ -220,7 +221,8 @@ test('keyboard navigation and selection pass over the headings', async () => {
     return (
       <SelectableList
         accessibilityLabel="Effects"
-        selectionMode="extended"
+        multiple
+        selectionFollowsFocus
         items={sectioned}
         selectedIds={ids}
         onSelectionChange={select}

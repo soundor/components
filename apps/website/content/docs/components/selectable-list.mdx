@@ -11,7 +11,8 @@ Use `SelectableList` for visible choices such as bands, presets, channels or mod
 <SelectableList
   accessibilityLabel="Bands"
   orientation="horizontal"
-  selectionMode="extended"
+  multiple
+  selectionFollowsFocus
   items={bands.map((band) => ({ id: band.id, label: band.name }))}
   selectedIds={selectedIds}
   onSelectionChange={setSelectedIds}
@@ -53,44 +54,56 @@ Give items a `section` to show them under a heading: a factory and a user bank o
 
 A heading is not an option. A screen reader hears each section as a group of the listbox named by its heading, and the heading is not read again as text. Arrow keys, Home, End and ranges pass over headings, and a press on one selects nothing: selection works on the items in list order, as without sections. Style headings and their groups with the `heading` and `section` slots.
 
-## Selection modes
+## Selection
 
-- `single` (default): activation selects only that option.
-- `toggle`: activation independently selects or deselects the option. Setting
-  `multiple` without a `selectionMode` still does this. An explicit mode takes precedence.
-- `extended`: click to select only one item, or use modifiers to toggle or select a range.
+Two independent options say how the selection works. `multiple` lets several items be selected. With `selectionFollowsFocus` the selection moves with focus: an arrow key or a click selects the item it lands on, in place of what was selected. Without it, the arrows only move, and Enter, Space or a click selects.
 
-In `single` and `toggle`, the arrow keys along the list, Home, End, PageUp and
-PageDown move focus without changing selection. PageUp and PageDown move by a
-page of the rows the scroll view around the list shows, or by 10 items where
-there is no such view, and stop at the first and last items; like the arrows,
-they skip disabled items and headings. Enter, Space, a press or assistive activation applies the mode.
+| Options                          | Use it for                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Neither (default)                | One choice that takes effect, such as a modulation source: moving through the list changes nothing until Enter, Space or a click.                      |
+| `selectionFollowsFocus`          | One choice that is cheap to change, such as a preset browser where moving previews a preset. Load it with [`onItemActivate`](#activation).             |
+| `multiple`                       | A set of items switched on and off one by one, such as the channels to show. A plain click adds to the selection or takes away from it.                |
+| `multiple selectionFollowsFocus` | Items to act on together, such as an equalizer's bands or files, as in a file manager: a click selects one, and modifiers toggle items and add ranges. |
 
-With `extended`, use Command on macOS (or iOS with a keyboard) and Control elsewhere:
+| Input                              | Neither         | `selectionFollowsFocus` | `multiple`                                     | Both                                       |
+| ---------------------------------- | --------------- | ----------------------- | ---------------------------------------------- | ------------------------------------------ |
+| Click, Enter                       | Select the item | Select the item         | Toggle the item                                | Select only the item                       |
+| Space                              | Select the item | Select the item         | Toggle the item                                | Toggle the item                            |
+| Arrows, Home, End, PageUp/PageDown | Move            | Move and select         | Move                                           | Move and select only the destination       |
+| Shift with one of those keys       | Move            | Move and select         | Move, and add the items from the one it leaves | Move, and select the range from the anchor |
+| Ctrl with one of those keys        | Nothing         | Move without selecting  | Nothing                                        | Move without selecting                     |
+| Shift+click                        | Select the item | Select the item         | Add the range from the last item switched      | Select the range from the anchor           |
+| Ctrl/Cmd+click                     | Select the item | Select the item         | Toggle the item                                | Toggle the item                            |
+| Ctrl/Cmd+Shift+click               | Select the item | Select the item         | Add the range from the last item switched      | Add the range from the anchor              |
+| Ctrl/Cmd+A                         | Nothing         | Nothing                 | Select all enabled items                       | Select all enabled items                   |
 
-| Input                                                             | Effect                                                               |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Click, Enter, or assistive activation                             | Select only the item and set the range anchor.                       |
-| Ctrl/Cmd+click                                                    | Toggle the item and set the anchor.                                  |
-| Shift+click                                                       | Replace the selection with the inclusive range from the anchor.      |
-| Ctrl/Cmd+Shift+click                                              | Add that range to the selection.                                     |
-| Arrows, Home, End, PageUp, PageDown                               | Move focus, select only the destination and set the anchor.          |
-| Shift+arrows, Shift+Home, Shift+End, Shift+PageUp, Shift+PageDown | Move focus and replace the selection with the range from the anchor. |
-| Ctrl+arrows                                                       | Move focus without changing selection.                               |
-| Space                                                             | Toggle the focused item and set the anchor.                          |
-| Ctrl/Cmd+A                                                        | Select all enabled items without moving focus.                       |
+Ctrl/Cmd is Command on macOS (or iOS with a keyboard) and Control elsewhere. Assistive technology's default action does what Enter does.
 
-Ranges follow list order and skip disabled items. If the anchor is unavailable,
-a keyboard range starts from the currently focused item. A click range starts
-from the first enabled selected item, or the clicked item if none is selected.
+The arrows are those along the list, and they wrap at its ends. PageUp and PageDown move by a page of the rows the scroll view around the list shows, or by 10 items where there is no such view, and stop at the first and last items. All of them skip disabled items and headings.
+
+Ranges follow list order, and they and select all skip disabled items:
+
+- With `multiple` alone, Shift only adds: it never deselects anything. Shift+click starts from the last item clicked, toggled or reached with Shift, and adds only the clicked item when there is none. As the arrows wrap, Shift with an arrow past an end adds every item between the two ends.
+- With both, the anchor is the last item selected or toggled. If it is unavailable, a keyboard range starts from the focused item, and a click range from the first enabled selected item, or the clicked item if none is selected.
+
+### Focus and selection together
+
+With `selectionFollowsFocus`, the selection also goes with focus when the list moves it:
+
+- When the focused item leaves the list and focus moves to its replacement, the replacement is selected, unless an item still in the list is selected. Focus that is elsewhere, such as in a search field, stays there and nothing is selected.
+- A secondary press or a long touch on a row, as to open its menu, focuses and selects it. On a row that is selected already, the whole selection stays, for the menu to act on. A "More" button opens the menu without selecting the row.
+
+Focus you move does not select: Tab into the list, `initialFocusId` and, with `useSelection`, `focus(id)` change only focus. Set `selectedIds` yourself with them.
 
 ## Activation
 
-`onItemActivate(id, event)` is for what an item does beyond being selected, such as loading a preset in a browser where selecting one previews it. Enter selects the focused item as before, then activates it; a double-click selects on its first click and activates on its second, without the second click changing the selection again; Space and a single click only select. Assistive technology's default action on an option is what Enter is: it selects, then activates. A disabled item never activates. Without `onItemActivate`, nothing changes: Enter, a double-click and the default action select as they always have.
+`onItemActivate(id, event)` is for what an item does beyond being selected, such as loading a preset in a browser where selecting one previews it. Enter selects the focused item, or toggles it with `multiple` alone, then activates it; a double-click selects on its first click and activates on its second, without the second click changing the selection again; Space and a single click only select. Assistive technology's default action on an option is what Enter is: it does the same, then activates. A disabled item never activates. Without `onItemActivate`, Enter, a double-click and the default action only select.
+
+In a preset browser, use it with `selectionFollowsFocus`: moving through the list previews each preset, and Enter or a double-click loads it, as in the demo [below](#opening-on-an-item).
 
 ## The app's keys
 
-`onItemKeyDown(id, event)` has the keys pressed on a focused option that the list does not use, for the app's own shortcuts: F to favourite, Delete to ask to delete. The list's own keys never reach it, so the app can't take them over: the arrows along the list, Home, End, PageUp, PageDown, Enter, Space, Tab, Shift+F10, the context menu key, and Ctrl/Cmd+A in `extended` mode. The arrows across the list do reach it. Name such a shortcut in the row's menu too, so it can be found.
+`onItemKeyDown(id, event)` has the keys pressed on a focused option that the list does not use, for the app's own shortcuts: F to favourite, Delete to ask to delete. The list's own keys never reach it, so the app can't take them over: the arrows along the list, Home, End, PageUp, PageDown, Enter, Space, Tab, Shift+F10, the context menu key, and Ctrl/Cmd+A with `multiple`. The arrows across the list do reach it. Name such a shortcut in the row's menu too, so it can be found.
 
 ```tsx
 <SelectableList
@@ -122,6 +135,7 @@ A row draws its focus ring inside its border, so a scroll view around the list n
     items={presets}
     selectedIds={selectedIds}
     onSelectionChange={setSelectedIds}
+    selectionFollowsFocus
     onItemActivate={loadPreset}
     initialFocusId={loadedPresetId}
   />

@@ -12,8 +12,8 @@ const presets = banks.flatMap((section) =>
 );
 
 /**
- * A preset browser as Prism's: it opens on the loaded preset, a click
- * selects one to preview, and Enter or a double-click loads it.
+ * A preset browser as Prism's: it opens on the loaded preset, moving through
+ * the list or a click previews one, and Enter or a double-click loads it.
  */
 export default function Demo() {
   const [open, setOpen] = useState(false);
@@ -38,6 +38,7 @@ export default function Demo() {
         >
           <SelectableList
             accessibilityLabel="Presets"
+            selectionFollowsFocus
             items={presets}
             selectedIds={ids}
             onSelectionChange={select}
@@ -46,9 +47,24 @@ export default function Demo() {
           />
         </View>
       )}
-      <Text accessibilityLabel="Loaded" style={{ fontSize: 11 }}>
-        {label(loaded)}
-      </Text>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        <Text accessible={false} style={{ fontSize: 11 }}>
+          Loaded:
+        </Text>
+        <Text accessibilityLabel="Loaded" style={{ fontSize: 11 }}>
+          {label(loaded)}
+        </Text>
+      </View>
+      {open && (
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          <Text accessible={false} style={{ fontSize: 11 }}>
+            Previewing:
+          </Text>
+          <Text accessibilityLabel="Previewing" style={{ fontSize: 11 }}>
+            {ids.map(label).join(', ')}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
