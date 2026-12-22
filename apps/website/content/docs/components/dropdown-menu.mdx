@@ -39,6 +39,7 @@ The same items go in a DropdownMenu and a [ContextMenu](/docs/components/context
 - `Menu.Divider`: a line between groups.
 - `Menu.Label`: a heading over a group. A screen reader reads it; the keyboard passes over it.
 - `Menu.Sub`: a row that opens another menu beside it. See [Submenus](#submenus).
+- `Menu.Footer`: items that stay in view below the list while it scrolls. See [Long menus](#long-menus).
 
 `onPress` runs after the menu has closed and given focus back. An action can therefore open a `Modal`, which then returns focus to the trigger, or remove the menu's owner from the editor.
 
@@ -69,6 +70,51 @@ function PresetActions({ preset }: { preset: Preset }) {
 ```
 
 `Menu` is only the items' namespace: there is no `<Menu>` to render. A `Menu.Item` outside a menu's content throws, saying so.
+
+## Long menus
+
+A menu longer than the room it has scrolls. For one with many choices, such as a preset menu, open it at the current choice, limit its height, and keep the action that matters in view with a `Menu.Footer`:
+
+<Demo name="dropdown-menu-presets" height={420} />
+
+```tsx
+<DropdownMenu.Content
+  initialFocus="checked"
+  styles={{ root: { maxHeight: 500 } }}
+>
+  <Menu.Label>Factory</Menu.Label>
+  {factory.map((preset) => (
+    <Menu.Item
+      key={preset.id}
+      checked={preset.id === loaded}
+      onPress={() => load(preset)}
+    >
+      {preset.name}
+    </Menu.Item>
+  ))}
+  <Menu.Footer>
+    <Menu.Item onPress={openBrowser}>Open preset browser…</Menu.Item>
+  </Menu.Footer>
+</DropdownMenu.Content>
+```
+
+### Footer
+
+`Menu.Footer` takes what a menu takes, usually one or two `Menu.Item`s. It shows at the bottom of the menu wherever it is written, in a fragment, a condition or a component of yours too, under a divider when the menu has anything else. When the menu is short of room, the list shrinks and scrolls and the footer keeps its height.
+
+It is part of the same menu: the arrow keys, `Home`, `End`, `Page Up`, `Page Down` and typing go through the list and then the footer, so `End` goes to the footer's last item. A menu takes one footer, and a second throws. A `Menu.SubContent` and a [ContextMenu](/docs/components/context-menu) can have one as well. Theme it with the `Menu` slot `footer`; its divider is the `separator` slot, as every divider is.
+
+### Opening at the checked item
+
+`initialFocus="checked"` opens the menu at its first `checked` item that isn't disabled, scrolled to the middle of the list. From the keyboard, or opened with `open`, that item has focus. From the pointer the menu has focus and nothing is highlighted, as usual, and the first `↑` or `↓` highlights the checked item. When no item is checked, the menu opens as it does by default, at its first item.
+
+Use it where `checked` means the current choice, such as the loaded preset. Leave it out where `checked` marks on/off options, such as Snap: the menu would open at whichever is on.
+
+### Maximum size
+
+A menu is as tall as the editor has room for. `maxHeight` and `maxWidth` in `style`, `styles.root` or the theme's `Menu.root` limit it further: the smaller of the limit and the room holds, so the menu never leaves the editor, and the menu takes its side of the trigger by its limited size. The limit covers the whole menu, footer included, and each of its submenus, which take the same styles. A `minWidth` or `minHeight` over the limit wins, and a menu's own `minWidth` is 120.
+
+Give the limit as a number of pixels. Any other value, such as a percentage, doesn't limit the placed menu.
 
 ## Submenus
 
@@ -146,7 +192,7 @@ The menu opens on the trigger's primary press: a click, `Enter`, `Space` or a sc
 
 ## Opening it yourself
 
-Pass `open` and `onOpenChange` to `DropdownMenu` to open and close it in code, as from a shortcut. It is placed beside the trigger even before the trigger was ever pressed. Opened this way, focus goes to the first item, as from the keyboard.
+Pass `open` and `onOpenChange` to `DropdownMenu` to open and close it in code, as from a shortcut. It is placed beside the trigger even before the trigger was ever pressed. Opened this way, focus goes to the first item, or to the checked one with `initialFocus="checked"`, as from the keyboard.
 
 ```tsx
 const [open, setOpen] = useState(false);
@@ -163,7 +209,7 @@ const [open, setOpen] = useState(false);
 
 ## Styling the state
 
-The `Menu` slots of a row (`item`, `itemOpen`, `label`, `icon` and `chevron`) can be functions of the [row's state](#menuitemstate), the state `renderIcon` gets, in a theme's `components.Menu` or on `DropdownMenu.Content`. The surface, dividers and headings take styles only. The same holds for a ContextMenu. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
+The `Menu` slots of a row (`item`, `itemOpen`, `label`, `icon` and `chevron`) can be functions of the [row's state](#menuitemstate), the state `renderIcon` gets, in a theme's `components.Menu` or on `DropdownMenu.Content`. The surface, dividers, headings and footer take styles only. The same holds for a ContextMenu. See [Styles for a state](/docs/utils/theming#styles-for-a-state).
 
 ```tsx
 <DropdownMenu.Content
@@ -177,16 +223,16 @@ The `Menu` slots of a row (`item`, `itemOpen`, `label`, `icon` and `chevron`) ca
 
 ## Keyboard and accessibility
 
-| Input                                          | Does                                                    |
-| ---------------------------------------------- | ------------------------------------------------------- |
-| `Enter` or `Space` on the trigger              | Open, with focus on the first item                      |
-| Click on the trigger                           | Open, with focus on the menu and nothing highlighted    |
-| `↑` / `↓`, `Home` / `End`                      | Move between items, skipping disabled ones and dividers |
-| A letter                                       | The next item whose label starts with it                |
-| `Enter`, `Space` or a click                    | Run the item                                            |
-| `Esc`, `Tab` or a click outside                | Close, and give focus back to the trigger               |
-| `→`, `Enter` or `Space` on a `Menu.SubTrigger` | Open its submenu, with focus on its first row           |
-| `←` or `Esc` in a submenu                      | Close it, and give focus back to its trigger            |
+| Input                                          | Does                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `Enter` or `Space` on the trigger              | Open, with focus on the first item, or the checked one with `initialFocus="checked"` |
+| Click on the trigger                           | Open, with focus on the menu and nothing highlighted                                 |
+| `↑` / `↓`, `Home` / `End`                      | Move between items, the footer's last, skipping disabled ones and dividers           |
+| A letter                                       | The next item whose label starts with it                                             |
+| `Enter`, `Space` or a click                    | Run the item                                                                         |
+| `Esc`, `Tab` or a click outside                | Close, and give focus back to the trigger                                            |
+| `→`, `Enter` or `Space` on a `Menu.SubTrigger` | Open its submenu, with focus on its first row                                        |
+| `←` or `Esc` in a submenu                      | Close it, and give focus back to its trigger                                         |
 
 The menu is a `menu`, its items are `menuitem`s, and a `Menu.Label` is a `header`. In a menu opened from a `Modal`, `Esc` closes the menu and leaves the modal open. Soundor has no "has popup" state to give the trigger: assistive technology learns of the menu from `expanded`.
 
@@ -211,6 +257,13 @@ The menu is a `menu`, its items are `menuitem`s, and a `Menu.Label` is a `header
 <auto-type-table
   path="packages/components/src/components/menu/menu.tsx"
   name="MenuItemProps"
+/>
+
+### Menu.Footer
+
+<auto-type-table
+  path="packages/components/src/components/menu/menu.tsx"
+  name="MenuFooterProps"
 />
 
 ### Menu.Sub

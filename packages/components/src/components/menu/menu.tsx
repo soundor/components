@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react';
+
 import type { IconRenderer, IconType } from '../shared/icon';
 import {
   MenuDivider,
+  MenuFooter,
   MenuHeading,
   MenuRow,
   type MenuRowState,
@@ -91,6 +94,32 @@ function Label({ children }: MenuLabelProps) {
   return <MenuHeading>{children}</MenuHeading>;
 }
 
+export interface MenuFooterProps {
+  /**
+   * What a menu takes, usually one or two `Menu.Item`s, and components of
+   * yours that render them.
+   */
+  children?: ReactNode;
+}
+
+/**
+ * Items that stay in view below the list while it scrolls, under a divider:
+ * at the bottom wherever it is written, and last for the keyboard. A menu
+ * takes one.
+ *
+ *   <DropdownMenu.Content>
+ *     {presets.map((preset) => (
+ *       <Menu.Item key={preset.id}>{preset.name}</Menu.Item>
+ *     ))}
+ *     <Menu.Footer>
+ *       <Menu.Item onPress={openBrowser}>Open preset browser…</Menu.Item>
+ *     </Menu.Footer>
+ *   </DropdownMenu.Content>
+ */
+function Footer({ children }: MenuFooterProps) {
+  return <MenuFooter>{children}</MenuFooter>;
+}
+
 /**
  * What goes in a menu: the same in a `DropdownMenu.Content` and a
  * `ContextMenu.Content`, and in any component of yours rendered there.
@@ -115,6 +144,7 @@ export const Menu = {
   Item,
   Divider,
   Label,
+  Footer,
   Sub,
   SubTrigger,
   SubContent,

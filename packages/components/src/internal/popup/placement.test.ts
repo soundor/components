@@ -197,4 +197,63 @@ describe('popup placement', () => {
       height: 90,
     });
   });
+
+  test('is held to its own maximum where that is less than the room, never past the room', () => {
+    const long = { width: 900, height: 900 };
+    expect(
+      computePlacement(field, long, view, {
+        ...options,
+        maxWidth: 150,
+        maxHeight: 100,
+      }),
+    ).toMatchObject({
+      width: 150,
+      height: 100,
+      maxWidth: 150,
+      maxHeight: 100,
+      side: 'bottom',
+    });
+    expect(
+      computePlacement(field, long, view, {
+        ...options,
+        maxWidth: 5000,
+        maxHeight: 5000,
+      }),
+    ).toEqual(computePlacement(field, long, view, options));
+  });
+
+  test('takes its side by the height it is held to, and stays there', () => {
+    // 112 below, 152 above.
+    const low = { x: 40, y: 160, width: 100, height: 20 };
+    const content = { width: 100, height: 900 };
+    const held = { ...options, maxHeight: 100 };
+    // All its content would flip it; held to 100, it fits below.
+    expect(computePlacement(low, content, view, options).side).toBe('top');
+    const first = computePlacement(low, content, view, held);
+    expect(first).toMatchObject({ side: 'bottom', maxHeight: 100 });
+    // Measured again and again at its maximum, it is placed the same.
+    let placed = first;
+    let size = content;
+    for (let i = 0; i < 4; i++) {
+      size = naturalSize(placed, placed, size);
+      placed = computePlacement(low, size, view, held);
+      expect(placed).toEqual(first);
+    }
+  });
+
+  test('held to a maximum neither side has room for, it flips once', () => {
+    // 116 below, 146 above: neither has 200.
+    const middle = { x: 40, y: 154, width: 100, height: 22 };
+    const held = { ...options, maxHeight: 200 };
+    // First measured at its own maximum, by its style.
+    const first = computePlacement(
+      middle,
+      { width: 100, height: 200 },
+      view,
+      held,
+    );
+    expect(first).toMatchObject({ side: 'top', maxHeight: 146 });
+    const size = naturalSize(first, first, { width: 100, height: 200 });
+    expect(computePlacement(middle, size, view, held)).toEqual(first);
+  });
 });

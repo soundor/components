@@ -147,6 +147,10 @@ The submenu behaves as it does in a DropdownMenu:
 
 `Menu.Sub` takes `openDelay`, `restDelay` and `aimTolerance` to tune the timing, and `side="left"` to prefer the left in an editor that reads right to left.
 
+## Footer
+
+A [`Menu.Footer`](/docs/components/dropdown-menu#footer) keeps its items in view at the bottom of a long context menu, or of one of its submenus, while the rest scrolls. [`maxHeight`](/docs/components/dropdown-menu#maximum-size) in `styles.root` limits the menu's height, as in a DropdownMenu. A context menu always opens at its first item: it has no `initialFocus`.
+
 ## Styling the state
 
 A row's `Menu` slots can be functions of the row's state, as in a [DropdownMenu](/docs/components/dropdown-menu#styling-the-state).
@@ -192,6 +196,13 @@ ContextMenu opens on Soundor's semantic `contextmenu` event, which the engine re
 <auto-type-table
   path="packages/components/src/components/context-menu/context-menu.tsx"
   name="ContextMenuContentProps"
+/>
+
+### Menu.Footer
+
+<auto-type-table
+  path="packages/components/src/components/menu/menu.tsx"
+  name="MenuFooterProps"
 />
 
 ### Menu.Sub

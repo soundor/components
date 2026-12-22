@@ -8,4 +8,10 @@ export const PopupPlacementContext = createContext<{
   surfaceStyle: Style;
   arrowHost: ReturnType<typeof createPortalHost>;
   registerArrow: (height: number) => () => void;
+  /**
+   * Content still to render (in a portal's host, which takes another commit):
+   * the popup is not measured, placed or shown until the function returned
+   * is called.
+   */
+  hold: () => () => void;
 } | null>(null);

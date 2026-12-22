@@ -34,7 +34,7 @@ type TestNode = ReturnType<typeof screen.getByRole>;
 function backdropOf(menu: TestNode) {
   // The list, in its scroll frame, in the popup's surface: the backdrop is
   // the surface's sibling.
-  return menu.parent!.parent!.previousSibling!;
+  return menu.parent!.previousSibling!;
 }
 
 /** A press outside the popup, released. */

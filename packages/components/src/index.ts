@@ -54,6 +54,7 @@ export {
 } from './components/context-menu';
 export {
   Menu,
+  type MenuFooterProps,
   type MenuItemProps,
   type MenuItemState,
   type MenuLabelProps,

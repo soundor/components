@@ -13,6 +13,7 @@ export interface MenuPopupProps extends StyleProps<'Menu'> {
   align: PopupAlign;
   offset: number;
   initialFocus: MenuListProps['initialFocus'];
+  startAtChecked?: boolean;
   size: ControlSize;
   label?: string;
   close: () => void;
@@ -31,6 +32,7 @@ export function MenuPopup({
   align,
   offset,
   initialFocus,
+  startAtChecked,
   size,
   label,
   close,
@@ -54,6 +56,7 @@ export function MenuPopup({
         label={label}
         size={size}
         initialFocus={initialFocus}
+        startAtChecked={startAtChecked}
         close={close}
         part={slot}
         row={slot}

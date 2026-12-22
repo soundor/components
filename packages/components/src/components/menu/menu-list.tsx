@@ -1,9 +1,12 @@
 import {
+  Portal,
   Text,
   View,
+  createPortalHost,
   flushSync,
   usePressable,
   useScrollbar,
+  type PortalHost,
   type StyleProp,
 } from '@soundor/react';
 import {
@@ -37,6 +40,7 @@ import {
   useSubmenuAim,
   type OpenSubmenu,
 } from '../../internal/menu/use-submenu-aim';
+import { PopupPlacementContext } from '../../internal/popup/placement-context';
 import {
   controlHeight,
   textStyle,
@@ -64,13 +68,18 @@ export interface MenuRowState {
 /** A row's parts: styled for the row's state. */
 export type MenuRowPart = 'item' | 'itemOpen' | 'label' | 'icon' | 'chevron';
 
-export type MenuPart = MenuRowPart | 'root' | 'separator' | 'heading';
+export type MenuPart =
+  | MenuRowPart
+  | 'root'
+  | 'separator'
+  | 'heading'
+  | 'footer';
 
 export interface MenuListProps {
   /**
    * The rows: `MenuRow`s, dividers and headings, at any depth (fragments,
-   * conditions, components of your own). Their order on screen is their
-   * order for the keyboard.
+   * conditions, components of your own), and a `MenuFooter`. Their order on
+   * screen is their order for the keyboard.
    */
   children?: ReactNode;
   /**
@@ -81,6 +90,13 @@ export interface MenuListProps {
    * takes none: focus stays on its trigger.
    */
   initialFocus: 'first' | 'last' | 'checked' | 'list' | 'none';
+  /**
+   * The list starts at its checked row, if it has one: it opens with the row
+   * in its middle, focused or not, and with nothing highlighted the keyboard
+   * moves from there. Without it a checked row that takes focus is only
+   * brought into view, as in a Select.
+   */
+  startAtChecked?: boolean;
   /** What assistive technology calls the menu. */
   label?: string;
   /**
@@ -133,6 +149,14 @@ interface MenuListContext {
   register: (node: UiNode, info: { current: RowInfo }) => () => void;
   /** A row with `checked` set: every row leaves room for the tick. */
   reportCheckable: () => () => void;
+  /** A row or heading in the list, not its footer: a footer's divider is under one. */
+  reportContent: () => () => void;
+  /** Where the footer renders. */
+  footerHost: PortalHost;
+  /** The menu's one footer is here: a second throws. */
+  claimFooter: () => () => void;
+  /** The footer's rows have rendered into its host. */
+  footerReady: () => void;
   choose: (select: (() => void) | undefined) => void;
   /** Closes the whole menu. */
   closeAll: () => void;
@@ -215,6 +239,7 @@ function rowsIn(root: UiNode | null, rows: ReadonlyMap<UiNode, unknown>) {
 export function MenuList({
   children,
   initialFocus,
+  startAtChecked = false,
   label,
   checkable: checkableProp = false,
   size,
@@ -226,7 +251,14 @@ export function MenuList({
   handle,
 }: MenuListProps) {
   const theme = useTheme();
+  // The menu, its list and its footer; and the list, the part that scrolls.
+  const menu = useRef<UiNode | null>(null);
   const list = useRef<UiNode | null>(null);
+  const [footerHost] = useState(createPortalHost);
+  const [hasFooter, setHasFooter] = useState(false);
+  // Its rows register a commit or two after the list's, once it has a host.
+  const footer = useRef<'pending' | 'ready' | null>(null);
+  const [contents, setContents] = useState(0);
   const rows = useRef(new Map<UiNode, { current: RowInfo }>());
   const typed = useRef({ text: '', at: 0 });
   // A bar of the theme's, shown only when the list is longer than its room.
@@ -243,7 +275,7 @@ export function MenuList({
   const aim = useSubmenuAim(surfaceOf);
 
   const ordered = () => {
-    const nodes = rowsIn(list.current, rows.current);
+    const nodes = rowsIn(menu.current, rows.current);
     const infos = nodes.map((node) => rows.current.get(node)!.current);
     return {
       nodes,
@@ -259,36 +291,62 @@ export function MenuList({
     if (reveal) node.scrollIntoView?.({ block: 'nearest' });
   };
 
-  // Focused inside the FocusScope before it looks for something to focus.
-  // The rows' own layout effects ran first: they have all registered.
-  useLayoutEffect(() => {
+  // The row it opened at the middle of the list for, kept there until the
+  // keyboard moves.
+  const centred = useRef<UiNode | null>(null);
+  const settled = useRef(false);
+  const settle = () => {
+    if (settled.current) return;
+    const pending = footer.current === 'pending';
     const { nodes, enabled, checked } = ordered();
-    if (nodes.length === 0) {
+    if (nodes.length === 0 && !pending) {
       // Nothing to choose: closed as it opened.
+      settled.current = true;
       closeRef.current();
       return;
     }
     const chosen = checked.findIndex((on, i) => on && enabled[i]);
+    // The footer's rows come last: until they are here, one is only missed
+    // when the list has none to focus.
     const index =
       initialFocus === 'first'
         ? firstEnabled(enabled)
         : initialFocus === 'last'
-          ? lastEnabled(enabled)
+          ? pending
+            ? -1
+            : lastEnabled(enabled)
           : initialFocus === 'checked'
-            ? chosen >= 0
+            ? chosen >= 0 || pending
               ? chosen
               : firstEnabled(enabled)
             : -1;
-    if (index >= 0) focusRow(nodes[index]);
-    else if (initialFocus === 'list') list.current?.focus();
-    // Once, on open: later renders keep focus where the user put it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    settled.current = index >= 0 || !pending;
+    if (startAtChecked && chosen >= 0) {
+      centred.current = nodes[chosen]!;
+      centred.current.scrollIntoView?.({ block: 'center' });
+    }
+    if (index >= 0) focusRow(nodes[index], nodes[index] !== centred.current);
+    // Also while the footer is on its way, so that focus is in the menu.
+    else if (initialFocus !== 'none') menu.current?.focus();
+  };
+  const settleRef = useRef(settle);
+  useLayoutEffect(() => {
+    settleRef.current = settle;
+  });
+
+  // Focused inside the FocusScope before it looks for something to focus.
+  // The rows' own layout effects ran first: they have all registered, but
+  // for a footer's. Once, on open: later renders keep focus where the user
+  // put it.
+  useLayoutEffect(() => {
+    settled.current = false;
+    settleRef.current();
   }, []);
 
   // The list has no height to scroll in until the popup is placed and held
   // to the room it has: then, and when its height changes again, the focused
-  // row is brought into view. Not once the user has scrolled it: a resize
-  // then would take the list from where they put it.
+  // row, or the one it opened at, is brought into view. Not once the user has
+  // scrolled it: a resize then would take the list from where they put it.
   const follow = useRef(true);
   const stopFollowing = () => {
     follow.current = false;
@@ -301,9 +359,14 @@ export function MenuList({
       const next = node.clientHeight;
       if (next === height) return;
       height = next;
+      if (!follow.current) return;
       const focused = focusedNode();
-      if (follow.current && focused && rows.current.has(focused))
-        focused.scrollIntoView?.({ block: 'nearest' });
+      const row = focused && rows.current.has(focused) ? focused : null;
+      const start = centred.current;
+      if (start && (!row || row === start)) {
+        if (rows.current.has(start))
+          start.scrollIntoView?.({ block: 'center' });
+      } else row?.scrollIntoView?.({ block: 'nearest' });
     });
     observer.observe(node);
     return () => observer.disconnect();
@@ -319,6 +382,23 @@ export function MenuList({
     setCheckables((count) => count + 1);
     return () => setCheckables((count) => count - 1);
   }, []);
+  const reportContent = useCallback(() => {
+    setContents((count) => count + 1);
+    return () => setContents((count) => count - 1);
+  }, []);
+  const claimFooter = useCallback(() => {
+    if (footer.current) throw new Error('A menu takes one Menu.Footer.');
+    footer.current = 'pending';
+    setHasFooter(true);
+    return () => {
+      footer.current = null;
+      setHasFooter(false);
+    };
+  }, []);
+  const footerReady = useCallback(() => {
+    footer.current = 'ready';
+    settleRef.current();
+  }, []);
   const choose = useCallback((select: (() => void) | undefined) => {
     // Closed, and focus given back, before the action: it may open a modal
     // that should return focus to the trigger, or unmount the menu's owner.
@@ -330,6 +410,7 @@ export function MenuList({
   useImperativeHandle(handle, () => ({
     focusFirst: () => {
       const { nodes, enabled } = ordered();
+      centred.current = null;
       focusRow(nodes[firstEnabled(enabled)]);
     },
   }));
@@ -341,6 +422,10 @@ export function MenuList({
       row,
       register,
       reportCheckable,
+      reportContent,
+      footerHost,
+      claimFooter,
+      footerReady,
       choose,
       closeAll: closeEverything,
       surface: surfaceOf,
@@ -355,6 +440,10 @@ export function MenuList({
       row,
       register,
       reportCheckable,
+      reportContent,
+      footerHost,
+      claimFooter,
+      footerReady,
       choose,
       closeEverything,
       surfaceOf,
@@ -364,16 +453,22 @@ export function MenuList({
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const { nodes, enabled, labels } = ordered();
+    const { nodes, enabled, labels, checked } = ordered();
     const focused = focusedNode();
     const from = focused ? nodes.indexOf(focused) : -1;
+    // Nothing highlighted yet in a list that starts at its checked row: an
+    // arrow highlights that row, and a page moves from it.
+    const start =
+      startAtChecked && from < 0
+        ? checked.findIndex((on, i) => on && enabled[i])
+        : -1;
     let next = -1;
     switch (event.key) {
       case 'ArrowDown':
-        next = stepEnabled(enabled, from, 1);
+        next = start >= 0 ? start : stepEnabled(enabled, from, 1);
         break;
       case 'ArrowUp':
-        next = stepEnabled(enabled, from, -1);
+        next = start >= 0 ? start : stepEnabled(enabled, from, -1);
         break;
       case 'Home':
         next = firstEnabled(enabled);
@@ -382,13 +477,13 @@ export function MenuList({
         next = lastEnabled(enabled);
         break;
       case 'PageDown':
-        next = jumpEnabled(enabled, from, 1, pageLength);
+        next = jumpEnabled(enabled, Math.max(from, start), 1, pageLength);
         break;
       case 'PageUp':
         next =
-          from < 0
+          from < 0 && start < 0
             ? firstEnabled(enabled)
-            : jumpEnabled(enabled, from, -1, pageLength);
+            : jumpEnabled(enabled, Math.max(from, start), -1, pageLength);
         break;
       default: {
         if (event.key.length !== 1 || event.key === ' ') return;
@@ -408,62 +503,90 @@ export function MenuList({
       }
     }
     event.preventDefault();
-    if (next >= 0) focusRow(nodes[next]);
+    if (next < 0) return;
+    centred.current = null;
+    focusRow(nodes[next]);
   };
 
   return (
-    // A press on the scrollbar, as a wheel on the list, is the user's scroll.
-    <View style={{ flexShrink: 1 }} onPointerDown={stopFollowing}>
-      <View
-        ref={list}
-        onWheel={stopFollowing}
-        focusable
-        accessibilityRole="menu"
-        accessibilityLabel={label}
-        accessibilityActions={[{ name: 'escape' }]}
-        onKeyDown={onKeyDown}
-        scrollIndicators={false}
-        style={{ flexShrink: 1, overflowY: 'scroll' }}
-      >
-        {/* Padded inside the scroll view: padding on it would count as
-            content past its box, and show a scrollbar for nothing. */}
+    <View
+      ref={menu}
+      focusable
+      accessibilityRole="menu"
+      accessibilityLabel={label}
+      accessibilityActions={[{ name: 'escape' }]}
+      onKeyDown={onKeyDown}
+      style={{ flexShrink: 1, minHeight: 0 }}
+    >
+      <ListContext.Provider value={context}>
+        {/* A press on the scrollbar, as a wheel on the list, is the user's
+            scroll. */}
         <View
           accessible={false}
-          style={{
-            padding: theme.spacing.spaceXs,
-            // Clear of the scrollbar, when there is one.
-            paddingRight: vertical.visible
-              ? theme.spacing.spaceMd + theme.size.trackSm
-              : theme.spacing.spaceXs,
-          }}
-        >
-          <ListContext.Provider value={context}>
-            {children}
-          </ListContext.Provider>
-        </View>
-      </View>
-      {vertical.visible && (
-        <View
-          {...vertical.trackProps}
-          accessible={false}
-          style={{
-            position: 'absolute',
-            top: theme.spacing.spaceXs,
-            bottom: theme.spacing.spaceXs,
-            right: theme.spacing.spaceXxs,
-            width: theme.size.trackSm,
-          }}
+          style={{ flexShrink: 1, minHeight: 0 }}
+          onPointerDown={stopFollowing}
         >
           <View
-            {...vertical.thumbProps}
-            style={{
-              width: theme.size.trackSm,
-              borderRadius: theme.radius.radiusFull,
-              backgroundColor: theme.color.borderStrong,
-            }}
-          />
+            ref={list}
+            accessible={false}
+            onWheel={stopFollowing}
+            scrollIndicators={false}
+            style={{ flexShrink: 1, overflowY: 'scroll' }}
+          >
+            {/* Padded inside the scroll view: padding on it would count as
+                content past its box, and show a scrollbar for nothing. */}
+            <View
+              accessible={false}
+              style={{
+                padding: theme.spacing.spaceXs,
+                // Clear of the scrollbar, when there is one.
+                paddingRight: vertical.visible
+                  ? theme.spacing.spaceMd + theme.size.trackSm
+                  : theme.spacing.spaceXs,
+                // The footer's divider has room of its own above it.
+                ...(hasFooter && { paddingBottom: 0 }),
+              }}
+            >
+              {children}
+            </View>
+          </View>
+          {vertical.visible && (
+            <View
+              {...vertical.trackProps}
+              accessible={false}
+              style={{
+                position: 'absolute',
+                top: theme.spacing.spaceXs,
+                bottom: theme.spacing.spaceXs,
+                right: theme.spacing.spaceXxs,
+                width: theme.size.trackSm,
+              }}
+            >
+              <View
+                {...vertical.thumbProps}
+                style={{
+                  width: theme.size.trackSm,
+                  borderRadius: theme.radius.radiusFull,
+                  backgroundColor: theme.color.borderStrong,
+                }}
+              />
+            </View>
+          )}
         </View>
-      )}
+        {hasFooter && (
+          <View
+            accessible={false}
+            style={part('footer', {
+              flexShrink: 0,
+              paddingHorizontal: theme.spacing.spaceXs,
+              paddingBottom: theme.spacing.spaceXs,
+            })}
+          >
+            {contents > 0 && <MenuDivider />}
+            <Portal.Host host={footerHost} />
+          </View>
+        )}
+      </ListContext.Provider>
     </View>
   );
 }
@@ -532,8 +655,8 @@ export function MenuRow({
   nodeRef,
 }: MenuRowProps) {
   const list = useMenuList(component);
-  const { size, checkable, row, register, reportCheckable, choose } = list;
-  const { hoverIn, hoverOut } = list;
+  const { size, checkable, row, register, choose } = list;
+  const { hoverIn, hoverOut, reportCheckable, reportContent } = list;
   const theme = useTheme();
   const c = theme.color;
   const node = useRef<UiNode | null>(null);
@@ -573,6 +696,7 @@ export function MenuRow({
     () => (hasCheck ? reportCheckable() : undefined),
     [hasCheck, reportCheckable],
   );
+  useLayoutEffect(() => reportContent(), [reportContent]);
   const press = usePressable({
     disabled,
     onPress: (event) => {
@@ -738,8 +862,9 @@ export function MenuDivider() {
 
 /** A heading over a group of rows: read, never focused or chosen. */
 export function MenuHeading({ children }: { children: string }) {
-  const { part, size } = useMenuList('Menu.Label');
+  const { part, size, reportContent } = useMenuList('Menu.Label');
   const theme = useTheme();
+  useLayoutEffect(() => reportContent(), [reportContent]);
   return (
     <Text
       accessibilityRole="header"
@@ -757,4 +882,48 @@ export function MenuHeading({ children }: { children: string }) {
       {children.toUpperCase()}
     </Text>
   );
+}
+
+const notContent = () => () => {};
+
+/**
+ * Rows below the list, in view while it scrolls: rendered into the menu's
+ * footer from wherever they are written, and part of the same menu.
+ */
+export function MenuFooter({ children }: { children?: ReactNode }) {
+  const list = useMenuList('Menu.Footer');
+  const { claimFooter, footerReady, footerHost } = list;
+  const hold = useContext(PopupPlacementContext)?.hold;
+  const release = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    const leave = claimFooter();
+    // Measured with the footer, or the popup could take a side too short
+    // for both.
+    const held = hold?.();
+    release.current = held ?? null;
+    return () => {
+      leave();
+      held?.();
+    };
+  }, [claimFooter, hold]);
+  const ready = useCallback(() => {
+    footerReady();
+    release.current?.();
+  }, [footerReady]);
+  const context = useMemo(
+    () => ({ ...list, reportContent: notContent }),
+    [list],
+  );
+  return (
+    <Portal host={footerHost}>
+      <ListContext.Provider value={context}>{children}</ListContext.Provider>
+      <FooterReady onReady={ready} />
+    </Portal>
+  );
+}
+
+/** After the footer's rows: says, once, that they have rendered. */
+function FooterReady({ onReady }: { onReady: () => void }) {
+  useLayoutEffect(() => onReady(), [onReady]);
+  return null;
 }

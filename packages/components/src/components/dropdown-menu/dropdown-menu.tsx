@@ -66,7 +66,7 @@ export interface DropdownMenuTriggerProps {
 }
 
 export interface DropdownMenuContentProps extends StyleProps<'Menu'> {
-  /** `Menu.Item`s, `Menu.Divider`s and `Menu.Label`s, and components of yours that render them. */
+  /** `Menu.Item`s, `Menu.Divider`s, `Menu.Label`s, `Menu.Sub`s and a `Menu.Footer`, and components of yours that render them. */
   children?: ReactNode;
   /**
    * What the menu is placed beside, in place of the trigger: a node of
@@ -81,6 +81,17 @@ export interface DropdownMenuContentProps extends StyleProps<'Menu'> {
   /** Room between the trigger and the menu. */
   offset?: number;
   size?: ControlSize;
+  /**
+   * Where the menu opens: at its first item (`'first'`, the default), or at
+   * the first `checked` one that isn't disabled (`'checked'`), scrolled to
+   * the middle of the list. From the keyboard that item has focus; from the
+   * pointer nothing is highlighted, and the first arrow key goes to it. With
+   * none checked, it opens as `'first'` does.
+   *
+   * `'checked'` is for a menu where `checked` means the current choice, such
+   * as the loaded preset, not for on/off options such as Snap.
+   */
+  initialFocus?: 'first' | 'checked';
   /** What assistive technology calls the menu: the trigger's label by default. */
   accessibilityLabel?: string;
   debugId?: string;
@@ -188,6 +199,7 @@ function Content({
   align = 'start',
   offset = 4,
   size = 'md',
+  initialFocus = 'first',
   accessibilityLabel,
   debugId,
   ...styles
@@ -206,7 +218,8 @@ function Content({
       offset={offset}
       size={size}
       label={accessibilityLabel ?? menu.label}
-      initialFocus={menu.focus}
+      initialFocus={menu.focus === 'first' ? initialFocus : menu.focus}
+      startAtChecked={initialFocus === 'checked'}
       close={close}
       debugId={debugId}
     >
