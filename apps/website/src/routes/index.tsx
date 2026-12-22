@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import {
   CodeBlock,
@@ -22,7 +23,7 @@ import {
   Palette,
   SlidersHorizontal,
 } from 'lucide-react';
-import { createHighlighterCore, type HighlighterCore } from 'shiki/core';
+import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 
 import { Demo } from '../components/demo';
@@ -33,16 +34,18 @@ export const Route = createFileRoute('/')({ component: Home });
 
 // TSX and the site's two themes only: the full highlighter would ship every
 // language shiki knows.
-let highlighter: Promise<HighlighterCore> | undefined;
-const tsxHighlighter = () =>
-  (highlighter ??= createHighlighterCore({
-    langs: [import('shiki/langs/tsx.mjs')],
-    themes: [
-      import('shiki/themes/github-light.mjs'),
-      import('shiki/themes/github-dark.mjs'),
-    ],
-    engine: createJavaScriptRegexEngine(),
-  }));
+const tsxHighlighter = createShikiHighlighter(
+  () =>
+    createHighlighterCore({
+      langs: [import('shiki/langs/tsx.mjs')],
+      themes: [
+        import('shiki/themes/github-light.mjs'),
+        import('shiki/themes/github-dark.mjs'),
+      ],
+      engine: createJavaScriptRegexEngine(),
+    }),
+  { themes: { light: 'github-light', dark: 'github-dark' } },
+);
 
 const managers = [
   ['pnpm', 'pnpm add @soundor/components'],
@@ -267,9 +270,6 @@ function Home() {
             </div>
             <DynamicCodeBlock
               highlighter={tsxHighlighter}
-              options={{
-                themes: { light: 'github-light', dark: 'github-dark' },
-              }}
               lang="tsx"
               code={usage}
               codeblock={{ title: 'editor.tsx', className: 'my-0' }}
