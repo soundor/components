@@ -1,5 +1,6 @@
 import { View } from '@soundor/react';
 import {
+  act,
   render,
   screen,
   testView,
@@ -13,7 +14,7 @@ import {
   type Ref,
 } from 'react';
 import { focusedNode, overlayRoot, root, type UiNode } from 'soundor:ui';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import {
   AlertDialog,
@@ -1056,6 +1057,52 @@ test.each([undefined, 'scroll'] as const)(
     });
   },
 );
+
+test.each([
+  ['a screen pixel of rounding', 0.75, false],
+  ['a content that is really too tall', 40, true],
+])('%s: a body %f px over its area scrolls: %s', async (_, over, scrolls) => {
+  const observers = new Map<unknown, () => void>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly measure: () => void) {}
+      observe(node: unknown) {
+        observers.set(node, this.measure);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  await render(
+    <Dialog open>
+      <Dialog.Content>
+        <Dialog.Title>Presets</Dialog.Title>
+        <Button>Hall</Button>
+      </Dialog.Content>
+    </Dialog>,
+  );
+  const { area } = bodyOf(button('Hall'));
+  // The simulated runtime has no layout: what the dialog reads of it.
+  Object.defineProperties(area, {
+    clientHeight: { value: 92.75 },
+    scrollHeight: { value: 92.75 + over },
+  });
+  await act(() => observers.get(area)!());
+  const { color, spacing, size } = defaultTheme;
+  expect(area.style).toMatchObject(
+    scrolls
+      ? { borderColor: color.divider, marginTop: spacing.spaceLg }
+      : {
+          borderColor: 'transparent',
+          marginTop: spacing.spaceSm - spacing.spaceXs - size.borderHairline,
+        },
+  );
+  expect(area.scrollIndicators).toBe(scrolls);
+});
 
 /** Everything that gets focus while `run` does, by name. */
 async function focusedDuring(run: () => Promise<unknown>) {

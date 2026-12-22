@@ -331,14 +331,18 @@ function DialogSurface({
   }, [ready]);
 
   // Hairlines above and below the body while it scrolls; one that fills
-  // always has them.
+  // always has them. Layout rounds to screen pixels, which can leave a dialog
+  // as tall as its content a fraction of a pixel short of it: that is not
+  // scrolling. The body's own padding is more than rounding takes, and all
+  // that an overflow within it hides.
+  const slack = theme.spacing.spaceXs;
   useLayoutEffect(() => {
     if (fills) return undefined;
     const measure = () => {
       const node = scroller.current;
       if (!node?.isConnected) return;
       try {
-        setScrolls(node.scrollHeight > node.clientHeight + 0.5);
+        setScrolls(node.scrollHeight > node.clientHeight + slack);
       } catch {
         // The simulated runtime does not supply layout.
       }
@@ -349,7 +353,7 @@ function DialogSurface({
     if (scroller.current) observer.observe(scroller.current);
     if (body.current) observer.observe(body.current);
     return () => observer.disconnect();
-  }, [ready, fills]);
+  }, [ready, fills, slack]);
 
   const context: ContentContext = {
     kind,
@@ -473,6 +477,8 @@ function DialogSurface({
             <View
               ref={scroller}
               accessible={false}
+              // The runtime would show them for the rounding too.
+              scrollIndicators={scrolls}
               style={{
                 flexShrink: 1,
                 flexGrow: clamped.height === undefined ? 0 : 1,
@@ -482,10 +488,11 @@ function DialogSurface({
                 // over the actions) less the room kept inside for focus
                 // rings and the hairlines, which take their place whether
                 // drawn or not. Scrolling: the hairlines show, and are kept
-                // spaceLg from the header and the actions. A body that
-                // scrolls still does with these, as they only take room
-                // from it, so the two cannot flip back and forth. A body
-                // that fills is spaced as one that scrolls.
+                // spaceLg from the header and the actions. Only a dialog
+                // as tall as it can be scrolls, where these take room from
+                // the body, which then still scrolls: the two cannot flip
+                // back and forth. A body that fills is spaced as one that
+                // scrolls.
                 marginTop: lined ? s.spaceLg : s.spaceSm - s.spaceXs - hairline,
                 marginBottom: lined
                   ? s.spaceLg

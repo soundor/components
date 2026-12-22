@@ -48,6 +48,49 @@ test('a secondary press on the backdrop closes the dialog', async ({
   await expect(dialog).toHaveCount(0);
 });
 
+test('a dialog as tall as its content never scrolls, whatever its scale rounds to', async ({
+  page,
+}) => {
+  await openDemo(page, 'dialog');
+  // Every change, as a scrollbar can come and go between two frames.
+  await page.evaluate(() => {
+    const shown = () =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '[role=dialog] .sd-scroll-indicator-y',
+        ),
+      ].some((bar) => bar.style.display === 'block');
+    new MutationObserver(() => {
+      if (shown()) document.body.dataset['scrolled'] = 'true';
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['style'],
+    });
+  });
+  const scrolled: string[] = [];
+  // Editors, scaled to about 0.6 to 1, at which it flickered before.
+  for (const [width, height] of [
+    [517, 773],
+    [591, 879],
+    [648, 612],
+    [750, 1050],
+    [924, 456],
+    [975, 675],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole('button', { name: 'Save as…' }).click();
+    await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
+    await page.waitForTimeout(100);
+    if (await page.evaluate(() => document.body.dataset['scrolled']))
+      scrolled.push(`${width} × ${height}`);
+    await page.evaluate(() => delete document.body.dataset['scrolled']);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  expect(scrolled).toEqual([]);
+});
+
 test('a dialog its body fills fits a smaller editor, and only the list in it scrolls', async ({
   page,
 }) => {
