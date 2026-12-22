@@ -3,22 +3,20 @@ import { render } from '@soundor/react';
 
 import { demos } from './demos';
 import { Frame } from './frame';
+import { query, usePageTheme } from './page-theme';
 
 // The page picks the demo with `?demo=<name>`, the gallery by default, and
-// the dark theme with `?theme=dark`. The demos are designed for light, so they
-// ask for it: the library's own default is dark. This project only has the web
-// runtime, so the page's location is there.
-const search =
-  (globalThis as { location?: { search: string } }).location?.search ?? '';
-const query = new URLSearchParams(search);
-const name = query.get('demo') ?? 'gallery';
-const Demo = demos[name] ?? demos.gallery!;
-const theme = query.get('theme') === 'dark' ? 'dark' : 'light';
+// its theme: dark unless it asks for light (`page-theme.ts`).
+const Demo = demos[query.get('demo') ?? 'gallery'] ?? demos.gallery!;
 
-render(
-  <ThemeProvider theme={theme}>
-    <Frame>
-      <Demo />
-    </Frame>
-  </ThemeProvider>,
-);
+function App() {
+  return (
+    <ThemeProvider theme={usePageTheme()}>
+      <Frame>
+        <Demo />
+      </Frame>
+    </ThemeProvider>
+  );
+}
+
+render(<App />);

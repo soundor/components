@@ -1,4 +1,5 @@
 import { Button, SelectableList } from '@soundor/components';
+import { useTheme } from '@soundor/components/theme';
 import { Text, View } from '@soundor/react';
 import { useState } from 'react';
 
@@ -16,6 +17,7 @@ const presets = banks.flatMap((section) =>
  * the list or a click previews one, and Enter or a double-click loads it.
  */
 export default function Demo() {
+  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState('factory-24');
   const [ids, select] = useState<readonly string[]>([loaded]);
@@ -48,19 +50,31 @@ export default function Demo() {
         </View>
       )}
       <View style={{ flexDirection: 'row', gap: 4 }}>
-        <Text accessible={false} style={{ fontSize: 11 }}>
+        <Text
+          accessible={false}
+          style={{ fontSize: 11, color: theme.color.text }}
+        >
           Loaded:
         </Text>
-        <Text accessibilityLabel="Loaded" style={{ fontSize: 11 }}>
+        <Text
+          accessibilityLabel="Loaded"
+          style={{ fontSize: 11, color: theme.color.text }}
+        >
           {label(loaded)}
         </Text>
       </View>
       {open && (
         <View style={{ flexDirection: 'row', gap: 4 }}>
-          <Text accessible={false} style={{ fontSize: 11 }}>
+          <Text
+            accessible={false}
+            style={{ fontSize: 11, color: theme.color.text }}
+          >
             Previewing:
           </Text>
-          <Text accessibilityLabel="Previewing" style={{ fontSize: 11 }}>
+          <Text
+            accessibilityLabel="Previewing"
+            style={{ fontSize: 11, color: theme.color.text }}
+          >
             {ids.map(label).join(', ')}
           </Text>
         </View>

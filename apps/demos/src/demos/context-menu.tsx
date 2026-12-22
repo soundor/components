@@ -9,12 +9,14 @@ import {
   type HostProps,
   type RangeParameter,
 } from '@soundor/components';
+import { useTheme } from '@soundor/components/theme';
 import { Modal, View } from '@soundor/react';
 import { useState, type ReactElement } from 'react';
 import { parameters } from 'soundor:parameters';
 
 // Right-click a control (or focus it and press Shift+F10) for its menu.
 export default function Demo() {
+  const theme = useTheme();
   const [editing, setEditing] = useState<RangeParameter | null>(null);
   const [error, setError] = useState<string | undefined>();
   // One component for each control's menu: the trigger and its items.
@@ -49,7 +51,7 @@ export default function Demo() {
         visible={editing !== null}
         onRequestClose={() => setEditing(null)}
         accessibilityLabel="Enter a value"
-        backdropStyle={{ backgroundColor: 'rgba(0, 0, 0, 0.25)' }}
+        backdropStyle={{ backgroundColor: theme.color.backdrop }}
       >
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
@@ -59,7 +61,7 @@ export default function Demo() {
               style={{
                 padding: 16,
                 borderRadius: 8,
-                backgroundColor: '#f3f4ee',
+                backgroundColor: theme.color.surfaceElevated,
               }}
             >
               <TextField
