@@ -164,6 +164,7 @@ export {
   ControlGroup,
   type ControlGroupProps,
 } from './components/control-group';
+export { EmptyState, type EmptyStateProps } from './components/empty-state';
 export { Divider, type DividerProps } from './components/divider';
 export { ResizeGrip, type ResizeGripProps } from './components/resize-grip';
 export { formatters, parsers } from './internal/format';

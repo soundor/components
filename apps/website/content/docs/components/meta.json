@@ -33,6 +33,7 @@
     "---Layout---",
     "panel",
     "control-group",
+    "empty-state",
     "divider",
     "---Editor---",
     "resize-grip"

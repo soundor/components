@@ -1,0 +1,108 @@
+---
+title: EmptyState
+description: Fills an area that has nothing to show yet, says why, and offers what to do next.
+---
+
+Use `EmptyState` where a list, a pane or a strip would otherwise be blank: no user presets, no search results, nothing selected.
+
+<Demo name="empty-state" height={280} />
+
+```tsx
+import { Button, EmptyState } from '@soundor/components';
+import { User } from '@soundor/icons/lucide';
+
+<EmptyState
+  icon={User}
+  title="No user presets yet"
+  description="Save the current settings to start your own library, or import preset files."
+>
+  <Button size="sm">Save current settings…</Button>
+  <Button size="sm" variant="ghost">
+    Import…
+  </Button>
+</EmptyState>;
+```
+
+Only `title` is required, and a part you leave out takes no room: a side pane with nothing selected needs an icon and one line. `icon` is an icon component, such as one from `@soundor/icons`. The children are the actions, usually one or two small [Buttons](/docs/components/button).
+
+## In place of a list
+
+A [SelectableList](/docs/components/selectable-list) with no items draws nothing. Show an `EmptyState` in its place. "Nothing here yet" and "no search results" are different situations: the first asks the user to add something, the second to change the search. They need different text and actions, so the app chooses which to show.
+
+```tsx
+{
+  shown.length > 0 ? (
+    <SelectableList
+      accessibilityLabel="Presets"
+      items={shown}
+      selectedIds={selectedIds}
+      onSelectionChange={setSelectedIds}
+    />
+  ) : query ? (
+    <EmptyState
+      icon={Search}
+      title="No presets found"
+      description={`Nothing matches “${query}”.`}
+    >
+      <Button size="sm" onPress={() => setQuery('')}>
+        Clear search
+      </Button>
+    </EmptyState>
+  ) : (
+    <EmptyState
+      icon={User}
+      title="No user presets yet"
+      description="Save the current settings to start your own library."
+    >
+      <Button size="sm" onPress={savePreset}>
+        Save current settings…
+      </Button>
+    </EmptyState>
+  );
+}
+```
+
+## In a low, wide area
+
+With `orientation="horizontal"` the parts stand in one row, with a smaller icon and description, for a strip such as an equalizer's inspector. Where the row is too narrow, the description wraps first, then the title.
+
+<Demo name="empty-state-horizontal" height={200} width={620} />
+
+```tsx
+<EmptyState
+  orientation="horizontal"
+  icon={SlidersHorizontal}
+  title="Select a band to edit it"
+  description="Or double-click the graph to add one."
+/>
+```
+
+## Layout
+
+An `EmptyState` fills the room its parent gives it, in a column or a row, and centers its content there. Give the parent the size, and any padding. Text wraps rather than being cut short, but a word longer than the width, such as a search term, does not break and is clipped, as is content taller than the area. In a scroll view that may be shorter than the content, set `style={{ flexShrink: 0 }}`, so that it scrolls instead.
+
+## Accessibility
+
+The title is a `header`, as a [Panel](/docs/components/panel)'s is, and the description is text. The icon is a picture only, hidden from assistive technology, so say in the title what it shows. The component takes no focus; its buttons are Tab stops, in order.
+
+Nothing is announced as an `EmptyState` appears, which would be noisy when switching between libraries. When a search finds nothing, focus is still in the search field, so the app can say so with `announce()` from `soundor:ui`:
+
+```tsx
+import { announce } from 'soundor:ui';
+
+function search(query: string) {
+  setQuery(query);
+  if (query && find(query).length === 0) announce('No presets found');
+}
+```
+
+## Styling
+
+Style the `root`, `icon`, `title`, `description` and `actions` slots with `theme.components.EmptyState`, `style`, or `styles`. The icon is drawn in the `icon` slot's `color` when it sets one. See [Theming](/docs/utils/theming).
+
+## Props
+
+<auto-type-table
+  path="packages/components/src/components/empty-state/empty-state.tsx"
+  name="EmptyStateProps"
+/>
