@@ -8,7 +8,12 @@ import {
   type IconRenderer,
   type ToggleState,
 } from '../../index';
-import { defaultTheme, ThemeProvider } from '../../theme';
+import {
+  darkTheme,
+  defaultTheme,
+  lightTheme,
+  ThemeProvider,
+} from '../../theme';
 
 /** An icon that draws a star as text, for tests to find. */
 const Star = () => <Text>★</Text>;
@@ -327,3 +332,26 @@ test('a property a state style leaves undefined keeps the style under it', async
   await user.click(toggle);
   expect(toggle.style.borderColor).toBe('#ff9f43');
 });
+
+test.each([
+  ['light', lightTheme.color],
+  ['dark', darkTheme.color],
+] as const)(
+  "in %s, a switch's thumb is textSecondary off and control on",
+  async (theme, c) => {
+    const user = userEvent.setup();
+    await render(
+      <ThemeProvider theme={theme}>
+        <Toggle label="Sync" variant="switch" />
+      </ThemeProvider>,
+    );
+    const toggle = screen.getByRole('switch', { name: 'Sync' });
+    const track = toggle.children[0]!;
+    const thumb = track.children[0]!;
+    expect(track.style.backgroundColor).toBe(c.surfaceInset);
+    expect(thumb.style.backgroundColor).toBe(c.textSecondary);
+    await user.click(toggle);
+    expect(track.style.backgroundColor).toBe(c.accent);
+    expect(thumb.style.backgroundColor).toBe(c.control);
+  },
+);
