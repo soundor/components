@@ -1,5 +1,11 @@
 # @soundor/components
 
+## 0.10.1
+
+### Patch Changes
+
+- 850bdf9: Fix `Dialog` and `AlertDialog` flickering at some editor scales, where rounding to screen pixels made a dialog as tall as its content scroll, grow and stop scrolling again.
+
 ## 0.10.0
 
 ### Minor Changes
