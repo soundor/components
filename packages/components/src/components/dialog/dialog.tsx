@@ -460,11 +460,19 @@ function DialogSurface({
                 flexGrow: clamped.height === undefined ? 0 : 1,
                 minHeight: 0,
                 overflowY: 'scroll',
-                // The gaps (spaceSm under the header, spaceMd over the
-                // actions) less the room kept inside for focus rings and
-                // the hairlines, which take their place whether drawn or not.
-                marginTop: s.spaceSm - s.spaceXs - hairline,
-                marginBottom: s.spaceMd - s.spaceXs - hairline,
+                // Not scrolling: the gaps (spaceSm under the header, spaceMd
+                // over the actions) less the room kept inside for focus
+                // rings and the hairlines, which take their place whether
+                // drawn or not. Scrolling: the hairlines show, and are kept
+                // spaceLg from the header and the actions. A body that
+                // scrolls still does with these, as they only take room
+                // from it, so the two cannot flip back and forth.
+                marginTop: scrolls
+                  ? s.spaceLg
+                  : s.spaceSm - s.spaceXs - hairline,
+                marginBottom: scrolls
+                  ? s.spaceLg
+                  : s.spaceMd - s.spaceXs - hairline,
                 borderTopWidth: hairline,
                 borderBottomWidth: hairline,
                 borderColor: scrolls ? theme.color.divider : 'transparent',
