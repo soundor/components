@@ -13,7 +13,7 @@ export interface DemoProps {
    * the whole demo scaled down instead of a part of it to scroll.
    */
   readonly width?: number;
-  /** The demos app's dark palette (`?theme=dark`), an application's ThemeProvider override. */
+  /** Shows the demo in the library's dark theme (`?theme=dark`); light otherwise. */
   readonly theme?: 'dark';
   /** Its code, highlighted: added at build time (`remark-demos.ts`). */
   readonly children?: ReactNode;
