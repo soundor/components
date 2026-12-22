@@ -216,6 +216,37 @@ test.describe('a preset browser', () => {
     expect(row.y + row.height).toBeLessThanOrEqual(view.y + view.height);
   });
 
+  test('ArrowDown in the search field moves into the results, without selecting', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Browse presets' }).click();
+    const search = page.getByRole('textbox', { name: 'Search presets' });
+    const loaded = page.getByRole('option', { name: 'Factory 24' });
+    await search.click();
+    await page.keyboard.press('ArrowDown');
+    // The Tab stop: the item that last had focus.
+    await expect(loaded).toBeFocused();
+
+    await search.click();
+    await page.keyboard.type('user 2');
+    await expect(page.getByRole('option')).toHaveCount(11);
+    await expect(search).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(
+      page.getByRole('option', { name: 'User 2', exact: true }),
+    ).toBeFocused();
+    await expect(page.getByLabel('Previewing')).toHaveText('Factory 24');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByLabel('Previewing')).toHaveText('User 20');
+
+    // Nothing to focus: focus stays in the field.
+    await search.click();
+    await page.keyboard.type('x');
+    await expect(page.getByRole('option')).toHaveCount(0);
+    await page.keyboard.press('ArrowDown');
+    await expect(search).toBeFocused();
+  });
+
   test('moving previews, and Enter loads', async ({ page }) => {
     await page.getByRole('button', { name: 'Browse presets' }).click();
     const previewing = page.getByLabel('Previewing');

@@ -21,15 +21,15 @@ Import `useSelection` from `@soundor/components/headless`. Pass the items, the s
 
 ## Return value
 
-| Method                     | Wire it to                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `attach(id, node)`         | The item's node ref. Pass `null` on detach.                                                                                                                   |
-| `tabStop(id)`              | The item's `tabStop` prop. Keep enabled items focusable even when this returns `false`.                                                                       |
-| `onFocus(id)`              | The item's focus handler. Call it whenever the item takes focus so it becomes the list's Tab stop.                                                            |
-| `onKeyDown(id, event)`     | The item's key handler for navigation, ranges and select all. A key it uses has `defaultPrevented` set after.                                                 |
-| `select(item, event?)`     | The item's activation handler. Pass the press event to support Shift, Ctrl/Cmd and Space. Disabled items are ignored.                                         |
-| `onContextMenu(id, event)` | The item's context menu handler. With `selectionFollowsFocus`, a menu asked for with the pointer focuses and selects the item, unless it is selected already. |
-| `focus(id, options?)`      | Focuses an enabled item and scrolls it into view, to the middle unless `options.block` says otherwise; false if it is missing or disabled.                    |
+| Method                     | Wire it to                                                                                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attach(id, node)`         | The item's node ref. Pass `null` on detach.                                                                                                                                                    |
+| `tabStop(id)`              | The item's `tabStop` prop. Keep enabled items focusable even when this returns `false`.                                                                                                        |
+| `onFocus(id)`              | The item's focus handler. Call it whenever the item takes focus so it becomes the list's Tab stop.                                                                                             |
+| `onKeyDown(id, event)`     | The item's key handler for navigation, ranges and select all. A key it uses has `defaultPrevented` set after.                                                                                  |
+| `select(item, event?)`     | The item's activation handler. Pass the press event to support Shift, Ctrl/Cmd and Space. Disabled items are ignored.                                                                          |
+| `onContextMenu(id, event)` | The item's context menu handler. With `selectionFollowsFocus`, a menu asked for with the pointer focuses and selects the item, unless it is selected already.                                  |
+| `focus(id?, options?)`     | Focuses an enabled item and scrolls it into view, to the middle unless `options.block` says otherwise; without an `id`, the list's Tab stop. False if there is no such item or it is disabled. |
 
 `attach`, `onFocus`, `onKeyDown`, `select`, `onContextMenu` and `focus` are the same functions from render to render, so they can be given to memoised rows. Focusing an item does not render the list: `onFocus` moves the Tab stop by setting `tabStop` on the nodes it was given by `attach`, and the hook keeps it there after each render. `tabStop(id)` is where the stop is before an item has been focused, so the nodes start right.
 

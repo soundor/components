@@ -93,7 +93,7 @@ With `selectionFollowsFocus`, the selection also goes with focus when the list m
 - When the focused item leaves the list and focus moves to its replacement, the replacement is selected, unless an item still in the list is selected. Focus that is elsewhere, such as in a search field, stays there and nothing is selected.
 - A secondary press or a long touch on a row, as to open its menu, focuses and selects it. On a row that is selected already, the whole selection stays, for the menu to act on. A "More" button opens the menu without selecting the row.
 
-Focus you move does not select: Tab into the list, `initialFocusId` and, with `useSelection`, `focus(id)` change only focus. Set `selectedIds` yourself with them.
+Focus you move does not select: Tab into the list, `initialFocusId`, the ref's [`focus`](#moving-focus-from-code) and, with `useSelection`, `focus(id)` change only focus. Set `selectedIds` yourself with them.
 
 ## Activation
 
@@ -122,11 +122,11 @@ In a preset browser, use it with `selectionFollowsFocus`: moving through the lis
 
 ## Opening on an item
 
-`initialFocusId` focuses an item as the list mounts and scrolls it to the middle of its scroll view, so a browser opens on the preset in use. The item becomes the list's Tab stop. It acts once: changing it later does nothing, and a missing or disabled item focuses nothing. To move focus later, mount the list again, for example with a `key`.
+`initialFocusId` focuses an item as the list mounts and scrolls it to the middle of its scroll view, so a browser opens on the preset in use. The item becomes the list's Tab stop. It acts once: changing it later does nothing, and a missing or disabled item focuses nothing. To move focus later, use the list's [`ref`](#moving-focus-from-code).
 
 A row draws its focus ring inside its border, so a scroll view around the list never cuts it, at its edges or at its sides. A scroll view draws its scrollbar over what it holds: give it a `paddingRight` for the scrollbar, as the demo does, so it doesn't cover the rows' ends and their actions.
 
-<Demo name="selectable-list-presets" height={260} />
+<Demo name="selectable-list-presets" height={310} />
 
 ```tsx
 <View style={{ height: 180, overflowY: 'scroll', paddingRight: 10 }}>
@@ -140,6 +140,68 @@ A row draws its focus ring inside its border, so a scroll view around the list n
     initialFocusId={loadedPresetId}
   />
 </View>
+```
+
+## Moving focus from code
+
+The list's `ref` gives a [SelectableListHandle](#selectablelisthandle), whose `focus(id?)` moves focus into the list. `focus(id)` focuses that item and scrolls it into view. `focus()` focuses the list's Tab stop: the last-focused item, otherwise the selected one, or the first enabled one. It returns `false`, and focus stays where it is, when there is nothing to focus: the item is missing, disabled or not rendered yet, or the list has no enabled item.
+
+It moves focus only: `onSelectionChange` is not called, even with `selectionFollowsFocus`. To select the item too, set `selectedIds` yourself.
+
+With a search field above the list, move into the results with ArrowDown, as in the demo [above](#opening-on-an-item):
+
+```tsx
+const list = useRef<SelectableListHandle<string>>(null);
+
+<TextField
+  label="Search presets"
+  value={query}
+  onChange={setQuery}
+  onKeyDown={(event) => {
+    if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    list.current?.focus();
+  }}
+/>;
+
+<SelectableList
+  ref={list}
+  accessibilityLabel="Presets"
+  items={shown}
+  selectedIds={selectedIds}
+  onSelectionChange={setSelectedIds}
+/>;
+```
+
+To focus an item just added, wait until it has rendered: right after `setPresets`, the list does not have it yet and `focus(id)` returns `false`. Call it after `flushSync`, which renders the new item at once:
+
+```tsx
+import { flushSync } from '@soundor/react';
+
+const list = useRef<SelectableListHandle<string>>(null);
+
+function addPreset(preset: Preset) {
+  flushSync(() => {
+    setPresets((presets) => [...presets, preset]);
+    setSelectedIds([preset.id]);
+  });
+  list.current?.focus(preset.id);
+}
+```
+
+Or call it in an effect, which runs once the item is there:
+
+```tsx
+const [addedId, setAddedId] = useState<string>();
+
+useEffect(() => {
+  if (addedId !== undefined) list.current?.focus(addedId);
+}, [addedId]);
+
+function addPreset(preset: Preset) {
+  setPresets((presets) => [...presets, preset]);
+  setAddedId(preset.id);
+}
 ```
 
 ## Items
@@ -264,6 +326,15 @@ Use [useSelection](/docs/headless/use-selection) directly when you need a custom
 <auto-type-table
   path="packages/components/src/components/selectable-list/index.tsx"
   name="SelectableListProps"
+/>
+
+### SelectableListHandle
+
+What the list's `ref` gives:
+
+<auto-type-table
+  path="packages/components/src/components/selectable-list/index.tsx"
+  name="SelectableListHandle"
 />
 
 ### SelectableListItem
