@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const key = 'soundor-components-demo-theme';
-
 /** The colour of the demo's ground, near its corner: `r,g,b`. */
 async function ground(page: Page): Promise<string> {
   const shot = await page.screenshot();
@@ -20,26 +18,39 @@ async function ground(page: Page): Promise<string> {
 const dark = '37,39,46';
 const light = '234,236,228';
 
-test('a demo is dark, and follows the choice of the page around it in place', async ({
+test('a demo is dark by default, whatever the system', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/?embed&demo=divider');
+  await expect.poll(() => ground(page)).toBe(dark);
+});
+
+test('with ?theme=site it follows the site, or the choice for the demos, in place', async ({
   page,
   context,
 }) => {
-  await page.goto('/?embed&demo=segmented-control');
-  await expect.poll(() => ground(page)).toBe(dark);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/?embed&theme=site&demo=segmented-control');
+  await expect.poll(() => ground(page)).toBe(light);
   // State of the demo's own, which a reload would lose.
   await page.getByRole('radio', { name: 'Free' }).click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(() => ground(page)).toBe(dark);
   // As the documentation does it: another document of the same origin.
   const docs = await context.newPage();
   await docs.goto('/?embed&demo=divider');
-  const choose = (theme: string) =>
-    docs.evaluate(([k, t]) => localStorage.setItem(k!, t!), [key, theme]);
-  await choose('light');
+  const store = (key: string, value: string | null) =>
+    docs.evaluate(
+      ([k, v]) =>
+        v === null ? localStorage.removeItem(k!) : localStorage.setItem(k!, v!),
+      [key, value],
+    );
+  await store('theme', 'light');
+  await expect.poll(() => ground(page)).toBe(light);
+  await store('soundor-components-demo-theme', 'dark');
+  await expect.poll(() => ground(page)).toBe(dark);
+  await store('soundor-components-demo-theme', null);
   await expect.poll(() => ground(page)).toBe(light);
   await expect(page.getByRole('radio', { name: 'Free' })).toBeChecked();
-  await page.reload();
-  await expect.poll(() => ground(page)).toBe(light);
-  await choose('dark');
-  await expect.poll(() => ground(page)).toBe(dark);
 });
 
 test('?theme= fixes the theme', async ({ page }) => {

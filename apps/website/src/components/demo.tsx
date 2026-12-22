@@ -23,7 +23,8 @@ export interface DemoProps {
  * A component running live in the web runtime: `apps/demos`' web build, which
  * `scripts/sync-demos.ts` copies to `/demos/`. `?embed` shows the plugin view
  * alone and `demo` picks which one. Its code, from the file the preview runs,
- * is under it, with the switch between light and dark for all the demos.
+ * is under it, with the switch between light and dark for all the demos,
+ * which follow the site's theme until it is used.
  */
 // The web runtime's page paints its host near-black under the demo. The
 // figure's rounded corners clip each layer of the frame on its own, edges
@@ -68,7 +69,7 @@ export function Demo({ name, height = 260, width, children }: DemoProps) {
     observer.observe(node);
     return () => observer.disconnect();
   }, [width]);
-  const src = `${base}demos/index.html?embed&demo=${encodeURIComponent(name)}`;
+  const src = `${base}demos/index.html?embed&theme=site&demo=${encodeURIComponent(name)}`;
   const title = `The ${name} demo, running in the browser`;
   return (
     <figure className="not-prose my-6 overflow-hidden rounded-xl border bg-fd-card">
