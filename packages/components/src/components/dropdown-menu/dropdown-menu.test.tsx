@@ -24,7 +24,7 @@ import {
   type IconProps,
   type MenuItemState,
 } from '../../index';
-import { tokens } from '../../theme/tokens';
+import { defaultTheme } from '../../theme';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -256,7 +256,7 @@ describe('DropdownMenu', () => {
     const notch = screen.getByRole('menuitem', { name: 'Notch' });
     const peak = screen.getByRole('menuitem', { name: 'Peak' });
     expect(notch).toBeChecked();
-    expect(notch.style.backgroundColor).toBe(tokens.color.accent);
+    expect(notch.style.backgroundColor).toBe(defaultTheme.color.accent);
     expect(peak.style.backgroundColor).toBe('transparent');
     // No tick column: the label is the row's first child in both rows.
     for (const row of [notch, peak]) {
@@ -288,9 +288,9 @@ describe('DropdownMenu', () => {
         active: false,
         checked: true,
         disabled: false,
-        color: tokens.color.accentForeground,
+        color: defaultTheme.color.accentForeground,
       },
-      { size: 14, color: tokens.color.accentForeground },
+      { size: 14, color: defaultTheme.color.accentForeground },
       undefined,
     );
     await user.keyboard('{End}');
@@ -299,9 +299,9 @@ describe('DropdownMenu', () => {
         active: true,
         checked: true,
         disabled: false,
-        color: tokens.color.selectedForeground,
+        color: defaultTheme.color.selectedForeground,
       },
-      { size: 14, color: tokens.color.selectedForeground },
+      { size: 14, color: defaultTheme.color.selectedForeground },
       undefined,
     );
   });
@@ -326,11 +326,11 @@ describe('DropdownMenu', () => {
     await user.click(screen.getByRole('button', { name: 'Options' }));
     expect(Glyph.mock.lastCall?.[0]).toEqual({
       size: 14,
-      color: tokens.color.text,
+      color: defaultTheme.color.text,
     });
     expect(Arrow.mock.lastCall?.[0]).toEqual({
       size: 14,
-      color: tokens.color.text,
+      color: defaultTheme.color.text,
     });
   });
 

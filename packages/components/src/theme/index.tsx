@@ -29,9 +29,10 @@ import type { TextFieldState } from '../components/text-field/text-field';
 import type { ToggleState } from '../components/toggle/toggle';
 import type { ValueFieldState } from '../components/value-field/value-field';
 import { registerFonts } from './fonts';
-import { tokens } from './tokens';
+import { darkColors, lightColors, tokens, type ColorTokens } from './tokens';
 
 export { registerFonts } from './fonts';
+export type { ColorTokens } from './tokens';
 
 export type ControlSize = 'sm' | 'md' | 'lg';
 export type AccentColor = 'lime' | 'lavender' | 'coral';
@@ -223,13 +224,49 @@ function compose(under: AnySlotStyle, over: AnySlotStyle): AnySlotStyle {
 }
 
 export type Theme = Variable<typeof tokens> & {
+  color: ColorTokens;
   components: { [K in ComponentName]?: SlotStyles<K> };
 };
 export type ThemeOverrides = Override<Omit<Theme, 'components'>> & {
   components?: Theme['components'];
 };
 
-export const defaultTheme: Theme = { ...tokens, components: {} };
+/** The themes the library has, by name. */
+export type ThemeName = 'light' | 'dark';
+
+/** Warm neutral grounds, with dark displays. */
+export const lightTheme: Theme = {
+  ...tokens,
+  color: lightColors,
+  components: {},
+};
+
+/** Cool blue-charcoal grounds that match the displays: the default. */
+export const darkTheme: Theme = {
+  ...tokens,
+  color: darkColors,
+  components: {},
+};
+
+const themes: Readonly<Record<ThemeName, Theme>> = {
+  light: lightTheme,
+  dark: darkTheme,
+};
+
+/** What components use without a ThemeProvider: dark. */
+export const defaultTheme: Theme = darkTheme;
+
+/**
+ * A theme's colours, by name, over what a parent sets otherwise: its
+ * spacing, type and component slots stay.
+ */
+function named(name: ThemeName): ThemeOverrides {
+  if (!Object.hasOwn(themes, name))
+    throw new Error(
+      `ThemeProvider: there is no theme ${JSON.stringify(name)}; use 'light', 'dark' or a theme object.`,
+    );
+  return { color: themes[name].color };
+}
 
 export function createTheme(
   overrides: ThemeOverrides = {},
@@ -273,15 +310,23 @@ export function createTheme(
 
 const ThemeContext = createContext(defaultTheme);
 
-export function ThemeProvider({
-  theme,
-  children,
-}: {
-  theme: ThemeOverrides;
+export interface ThemeProviderProps {
+  /**
+   * A theme by name, which sets every colour and keeps the rest of the
+   * theme around it; or overrides of that theme, such as `createTheme`'s.
+   * It can change at any time: what is mounted stays, in the new theme.
+   */
+  theme: ThemeName | ThemeOverrides;
   children: ReactNode;
-}) {
+}
+
+/** The theme of the components inside it. The nearest provider wins. */
+export function ThemeProvider({ theme, children }: ThemeProviderProps) {
   const parent = useContext(ThemeContext);
-  const resolved = useMemo(() => createTheme(theme, parent), [theme, parent]);
+  const resolved = useMemo(
+    () => createTheme(typeof theme === 'string' ? named(theme) : theme, parent),
+    [theme, parent],
+  );
   return (
     <ThemeContext.Provider value={resolved}>{children}</ThemeContext.Provider>
   );

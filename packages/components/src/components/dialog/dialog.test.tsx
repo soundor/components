@@ -22,7 +22,7 @@ import {
   TextField,
   Tooltip,
 } from '../../index';
-import { tokens } from '../../theme/tokens';
+import { defaultTheme } from '../../theme';
 
 type TestNode = ReturnType<typeof screen.getByRole>;
 
@@ -432,13 +432,13 @@ test.each([
     ).toBe(true);
     // Dimmed again, more lightly.
     expect(backdropOf(top).style.backgroundColor).toBe(
-      tokens.color.backdropStacked,
+      defaultTheme.color.backdropStacked,
     );
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: title })).toBeNull();
     const presets = dialog('Presets');
     expect(backdropOf(presets).style.backgroundColor).toBe(
-      tokens.color.backdrop,
+      defaultTheme.color.backdrop,
     );
     expect(button('Save over…').focused).toBe(true);
     await user.keyboard('{Escape}');
@@ -698,7 +698,7 @@ test('the theme and styles reach the surface, backdrop and parts', async () => {
   const title = screen.getByText('Styled');
   expect(title.style.color).toBe('#00ff00');
   let surface: TestNode | null = title;
-  while (surface && surface.style.borderRadius !== tokens.radius.radiusXl)
+  while (surface && surface.style.borderRadius !== defaultTheme.radius.radiusXl)
     surface = surface.parent;
   expect(surface?.style.borderColor).toBe('#ff0000');
   const close = button('Close');
@@ -781,7 +781,7 @@ test('a title of several pieces of text names the dialog with all of them', asyn
 /** The surface: the title's nearest ancestor with the dialog's corner. */
 function surfaceOf(title: string) {
   let node: TestNode | null = screen.getByText(title);
-  while (node && node.style.borderRadius !== tokens.radius.radiusXl)
+  while (node && node.style.borderRadius !== defaultTheme.radius.radiusXl)
     node = node.parent;
   if (!node) throw new Error(`No surface around ${title}`);
   return node;
@@ -815,7 +815,9 @@ test.each([
     const surface = surfaceOf('Sized');
     expect(surface.style.width).toBe(width);
     expect(surface.style.height).toBe(height);
-    expect(surface.style.maxHeight).toBe(900 - 2 * tokens.spacing.spaceXxl);
+    expect(surface.style.maxHeight).toBe(
+      900 - 2 * defaultTheme.spacing.spaceXxl,
+    );
   },
 );
 

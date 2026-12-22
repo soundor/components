@@ -11,7 +11,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { Select, type IconProps, type SelectOptionState } from '../../index';
 import { choice } from '../../test-utils';
-import { tokens } from '../../theme/tokens';
+import { defaultTheme } from '../../theme';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -59,7 +59,7 @@ describe('Select', () => {
     const control = screen.getByRole('combobox', { name: 'Filter' });
     expect(control).toHaveValueText('Varies');
     expect(screen.getByText('Varies', { hidden: true }).style.color).toBe(
-      tokens.color.textMuted,
+      defaultTheme.color.textMuted,
     );
     await user.click(control);
     const items = screen.getAllByRole('menuitem');
@@ -92,9 +92,9 @@ describe('Select', () => {
         active: false,
         checked: true,
         disabled: false,
-        color: tokens.color.text,
+        color: defaultTheme.color.text,
       },
-      { size: 14, color: tokens.color.text },
+      { size: 14, color: defaultTheme.color.text },
       undefined,
     );
     await user.click(control);
@@ -107,9 +107,9 @@ describe('Select', () => {
         active: true,
         checked: true,
         disabled: false,
-        color: tokens.color.selectedForeground,
+        color: defaultTheme.color.selectedForeground,
       },
-      { size: 14, color: tokens.color.selectedForeground },
+      { size: 14, color: defaultTheme.color.selectedForeground },
       undefined,
     );
     expect(icon).toHaveBeenCalledWith(
@@ -117,9 +117,9 @@ describe('Select', () => {
         active: false,
         checked: false,
         disabled: true,
-        color: tokens.color.textDisabled,
+        color: defaultTheme.color.textDisabled,
       },
-      { size: 14, color: tokens.color.textDisabled },
+      { size: 14, color: defaultTheme.color.textDisabled },
       undefined,
     );
     await user.keyboard('{ArrowDown}');
@@ -128,9 +128,9 @@ describe('Select', () => {
         active: false,
         checked: true,
         disabled: false,
-        color: tokens.color.accentForeground,
+        color: defaultTheme.color.accentForeground,
       },
-      { size: 14, color: tokens.color.accentForeground },
+      { size: 14, color: defaultTheme.color.accentForeground },
       undefined,
     );
     await user.click(screen.getByRole('menuitem', { name: 'High Pass' }));
@@ -148,12 +148,12 @@ describe('Select', () => {
     );
     expect(Glyph.mock.lastCall?.[0]).toEqual({
       size: 16,
-      color: tokens.color.text,
+      color: defaultTheme.color.text,
     });
     const user = userEvent.setup();
     await user.click(screen.getByRole('combobox', { name: 'Filter' }));
     expect(Glyph.mock.calls.map(([props]) => props.color)).toContain(
-      tokens.color.textDisabled,
+      defaultTheme.color.textDisabled,
     );
   });
   test('opens with a click, chooses with the keyboard skipping disabled options, and gives focus back', async () => {
@@ -186,7 +186,7 @@ describe('Select', () => {
     // the start: the first focus comes before its pressable is attached.
     expect(items[1]!.focused).toBe(true);
     expect(items[1]).toBeChecked();
-    expect(items[1]!.style.backgroundColor).toBe(tokens.color.selected);
+    expect(items[1]!.style.backgroundColor).toBe(defaultTheme.color.selected);
     expect(items[0]!.style.backgroundColor).toBe('transparent');
     expect(items[2]!.accessibility.state?.disabled).toBe(true);
 
