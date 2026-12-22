@@ -101,6 +101,57 @@ test.describe('row actions', () => {
     await expect.poll(() => star('Drum Room')).toBe(await star('Vocal Plate'));
   });
 
+  test('a press on the star moves no focus, so it hides as the pointer leaves', async ({
+    page,
+  }) => {
+    const room = page.getByRole('option', { name: 'Drum Room' });
+    // As drawn: the opacity of the star and what holds it, in the row.
+    const starOpacity = () =>
+      room
+        .locator('svg')
+        .first()
+        .evaluate((node) => {
+          let opacity = 1;
+          for (
+            let at: Element | null = node;
+            at && at.getAttribute('role') !== 'option';
+            at = at.parentElement
+          )
+            opacity *= Number(getComputedStyle(at).opacity);
+          return opacity;
+        });
+    const toggleTwice = async () => {
+      const box = await room.boundingBox();
+      if (!box) throw new Error('The row is not laid out');
+      await page.mouse.move(box.x + 40, box.y + box.height / 2);
+      await expect.poll(starOpacity).toBe(1);
+      const star = [box.x + box.width - 18, box.y + box.height / 2] as const;
+      await page.mouse.click(...star);
+      await expect(room).toHaveAccessibleDescription('User, favourite');
+      await page.mouse.click(...star);
+      await expect(room).toHaveAccessibleDescription('User');
+      // Off the list, below it.
+      await page.getByLabel('Last action').hover({ force: true });
+    };
+
+    await toggleTwice();
+    await expect(room).not.toBeFocused();
+    await expect.poll(starOpacity).toBe(0);
+
+    // Focus on another row stays there.
+    const hall = page.getByRole('option', { name: 'Concert Hall' });
+    await hall.click();
+    await toggleTwice();
+    await expect(hall).toBeFocused();
+    await expect.poll(starOpacity).toBe(0);
+
+    // A row that was clicked keeps its star.
+    await room.click();
+    await page.getByLabel('Last action').hover({ force: true });
+    await expect(room).toBeFocused();
+    expect(await starOpacity()).toBe(1);
+  });
+
   test('the star tells what it does on hover, and a click hides it', async ({
     page,
   }) => {
