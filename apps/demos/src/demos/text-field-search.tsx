@@ -20,7 +20,7 @@ export default function Demo() {
         width={200}
         value={query}
         onChange={setQuery}
-        clearOnEscape
+        clearable
         leadingIcon={Search}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown') return;

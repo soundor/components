@@ -29,6 +29,7 @@ const [saving, setSaving] = useState(false);
       onChange={setName}
       onSubmit={save}
       error={error}
+      selectOnFocus
     />
     <Dialog.Actions>
       <Dialog.Cancel />
@@ -114,7 +115,9 @@ As a Dialog opens, focus goes to `initialFocus`, a ref to one of its controls,
 or else to the first control in the body, then the first of the actions;
 never to `Dialog.Close`. The dialog is shown only once its parts are in
 place, so focus moves once, straight to that control: Modal's own first
-focus finds nothing to focus before it.
+focus finds nothing to focus before it. A TextField with
+[`selectOnFocus`](/docs/components/text-field#names-to-replace) then has its
+text selected, for a name to replace.
 
 As it closes, the Modal gives focus back to what had it when the dialog
 opened: its trigger, the control in another dialog that opened this one, or,

@@ -1,10 +1,12 @@
 import { Text, TextInput, View } from '@soundor/react';
 import { useRef, useState } from 'react';
+import { isFocused } from 'soundor:ui';
 import type { KeyboardEvent, UiNode } from 'soundor:ui';
 
 import {
   extraActions,
   useMergedRef,
+  withActions,
   type HostProps,
 } from '../../internal/host';
 import { useControlValue } from '../../internal/range';
@@ -13,11 +15,13 @@ import {
   ring,
   textStyle,
   useComponent,
+  useTheme,
   type ControlSize,
   type StyleProps,
 } from '../../theme';
 import type { ActionProps } from '../shared/action';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
+import { CloseIcon } from '../shared/icons';
 
 /**
  * A TextField's state: what its slot style functions, `renderLeadingIcon`
@@ -75,8 +79,8 @@ export type TextFieldTrailing =
       /**
        * An icon after the text, such as a status or lock icon: drawn as
        * `leadingIcon` is, at the field's icon size in muted text, and like
-       * it a picture only. It is not a button: put a clear or reveal button
-       * beside the field.
+       * it a picture only. It is not a button: put a reveal or browse button
+       * beside the field, and use `clearable` for a clear button.
        */
       trailingIcon?: IconType;
       /**
@@ -125,11 +129,22 @@ export interface TextFieldOptions
   /** Width in pixels; the text scrolls inside it. */
   width?: number;
   /**
-   * Esc empties the field while it has text, calling `onChange` with ''.
-   * In an empty field, Esc goes on to the views around it, to close a
-   * popover, for example. Off by default: Esc is never the field's.
+   * For a search field: a small × after the text, before a trailing icon or
+   * text, that empties the field while it has text, calling `onChange` with
+   * '' and keeping focus in the field. Esc does the same; in an empty field
+   * it goes on to the views around it, to close a popover, for example. The
+   * × is not a Tab stop: assistive technology has a "Clear" action on the
+   * field instead. Off by default: no ×, and Esc is never the field's.
    */
-  clearOnEscape?: boolean;
+  clearable?: boolean;
+  /**
+   * For a name that is usually replaced, as in Save as or Rename: all the
+   * text is selected when the field gets focus from the keyboard or from
+   * code (Tab, `ref.focus()`, a Dialog's `initialFocus`), so typing replaces
+   * it. A pointer press keeps placing the caret, and selects nothing. Off by
+   * default.
+   */
+  selectOnFocus?: boolean;
   /**
    * Keys pressed in the field that it does not use itself, such as
    * ArrowDown to move into a list of results. Call `preventDefault()` on
@@ -155,7 +170,8 @@ export function TextField({
   renderTrailingIcon,
   leadingText,
   trailingText,
-  clearOnEscape = false,
+  clearable = false,
+  selectOnFocus = false,
   onKeyDown,
   disabled = false,
   ...props
@@ -183,6 +199,10 @@ export function TextField({
   const [focused, setFocused] = useState(false);
   const input = useRef<UiNode>(null);
   const inputRef = useMergedRef(input, props.ref);
+  // While the pointer presses the field: focus it gets then is the press's.
+  const pressing = useRef(false);
+  // It lost focus with the whole window, which gives it back on return.
+  const windowLeft = useRef(false);
   const invalid = error !== undefined && error !== '';
   const lineHeight = Math.ceil(theme.typography.body.fontSize * 1.3);
   const text = { ...textStyle(theme, 'body', c.text), lineHeight };
@@ -229,6 +249,13 @@ export function TextField({
   const iconProps = {
     size: size === 'sm' ? 10 : size === 'lg' ? 14 : 12,
     color: c.textMuted,
+  };
+  // How far the ×'s press area reaches past the icon on every side.
+  const clearReach = theme.spacing.spaceXs;
+  const canClear = clearable && !disabled && own.value !== '';
+  const clear = () => {
+    own.setOwn('');
+    onChange?.('');
   };
   // A text beside the field's own, in its type and muted: like an icon, not
   // an element of its own, and a press on it focuses the input.
@@ -297,13 +324,27 @@ export function TextField({
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={() => setHovered(false)}
         onPointerDown={(event) => {
+          if (disabled) return;
+          pressing.current = true;
+          const node = input.current;
           // A press in the text is the input's own: the caret, a selection.
-          if (disabled || event.target === input.current) return;
-          // Around it, on the padding or an icon, it focuses the
+          if (!node || event.target === node) return;
+          // Around it, on the padding, an icon or the ×, it focuses the
           // input, and not the press's own focus change, which would take
           // focus back.
           event.preventDefault();
-          input.current?.focus();
+          if (node.focused) return;
+          node.focus();
+          // An input keeps its selection while it has no focus: all of it,
+          // from an earlier Tab, would show again. A press leaves a caret.
+          if (selectOnFocus)
+            node.setSelectionRange(node.selectionEnd, node.selectionEnd);
+        }}
+        onPointerUp={() => {
+          pressing.current = false;
+        }}
+        onPointerCancel={() => {
+          pressing.current = false;
         }}
       >
         {textBox(leadingText, 'marginRight')}
@@ -329,7 +370,19 @@ export function TextField({
           </Text>
         ) : (
           <TextInput
-            {...extraActions(props, ['setValue', 'activate', 'focus', 'blur'])}
+            {...withActions(
+              canClear
+                ? {
+                    accessibilityActions: [{ name: 'clear', label: 'Clear' }],
+                    onAccessibilityAction: (event) => {
+                      if (event.actionName !== 'clear') return;
+                      event.preventDefault();
+                      clear();
+                    },
+                  }
+                : {},
+              extraActions(props, ['setValue', 'activate', 'focus', 'blur']),
+            )}
             ref={inputRef}
             value={own.value}
             placeholder={placeholder}
@@ -355,9 +408,8 @@ export function TextField({
             onSubmitEditing={(next) => onSubmit?.(next)}
             onKeyDown={(event) => {
               if (
-                clearOnEscape &&
+                canClear &&
                 event.key === 'Escape' &&
-                own.value !== '' &&
                 !event.shiftKey &&
                 !event.ctrlKey &&
                 !event.altKey &&
@@ -366,15 +418,44 @@ export function TextField({
                 // Used here: not passed on, to close what holds the field.
                 event.preventDefault();
                 event.stopPropagation();
-                own.setOwn('');
-                onChange?.('');
+                clear();
                 return;
               }
               onKeyDown?.(event);
             }}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            onFocus={(event) => {
+              setFocused(true);
+              // Back from another window, the text is as it was left: selected
+              // now, the next key would replace what was being typed.
+              const returning = windowLeft.current;
+              windowLeft.current = false;
+              if (selectOnFocus && !pressing.current && !returning)
+                event.currentTarget?.select();
+            }}
+            onBlur={(event) => {
+              setFocused(false);
+              windowLeft.current = event.relatedTarget === null && !isFocused();
+            }}
           />
+        )}
+        {clearable && (
+          // The ×'s room is kept while it is hidden, so the text's never
+          // changes. Its press area reaches past the icon into the field's
+          // padding and gaps, so the icon sits where a trailing icon does.
+          <View
+            accessible={false}
+            style={{
+              width: iconProps.size + 2 * clearReach,
+              height: iconProps.size + 2 * clearReach,
+              flexShrink: 0,
+              marginLeft: theme.spacing.spaceSm - clearReach,
+              marginRight: -clearReach,
+            }}
+          >
+            {canClear && (
+              <ClearButton iconSize={iconProps.size} onPress={clear} />
+            )}
+          </View>
         )}
         {iconBox(trailingIcon, renderTrailingIcon, 'marginLeft')}
         {textBox(trailingText, 'marginLeft')}
@@ -391,6 +472,50 @@ export function TextField({
           {message}
         </Text>
       )}
+    </View>
+  );
+}
+
+/**
+ * The × of a `clearable` field, filling its room: for the pointer only, so
+ * not a Pressable, which would take focus from the input and be a Tab stop.
+ * The input offers its action to assistive technology. A press on it is also
+ * one on the field around it, which keeps focus in the input.
+ */
+function ClearButton({
+  iconSize,
+  onPress,
+}: {
+  iconSize: number;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  return (
+    <View
+      accessible={false}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => {
+        setHovered(false);
+        setPressed(false);
+      }}
+      onPointerDown={() => setPressed(true)}
+      onPointerUp={() => setPressed(false)}
+      onPointerCancel={() => setPressed(false)}
+      onClick={onPress}
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? theme.opacity.opacityPressed : 1,
+        cursor: 'pointer',
+      }}
+    >
+      <CloseIcon
+        size={iconSize}
+        color={hovered ? theme.color.text : theme.color.textMuted}
+      />
     </View>
   );
 }

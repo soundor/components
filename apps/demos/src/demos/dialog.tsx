@@ -84,6 +84,7 @@ function SaveAs({
           value={name}
           onChange={setName}
           onSubmit={save}
+          selectOnFocus
           error={error}
           width={fieldWidth(theme)}
         />
@@ -187,6 +188,7 @@ function Browser({
               value={newName}
               onChange={setNewName}
               onSubmit={rename}
+              selectOnFocus
               width={fieldWidth(theme)}
             />
             <Dialog.Actions>
