@@ -2,13 +2,16 @@ import {
   AlertDialog,
   Button,
   Dialog,
+  EmptyState,
   Menu,
   SelectableList,
   TextField,
 } from '@soundor/components';
 import { textStyle, useTheme } from '@soundor/components/theme';
+import { Search } from '@soundor/icons/lucide';
 import { Text, View } from '@soundor/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { UiNode } from 'soundor:ui';
 
 const factory = [
   'Init',
@@ -99,7 +102,10 @@ function SaveAs({
   );
 }
 
-/** A browser in a large Dialog, whose rows rename and delete, and save over. */
+/**
+ * A browser in a large Dialog that its body fills: the search stays, and the
+ * list scrolls in a view of its own. Its rows rename and delete.
+ */
 function Browser({
   presets,
   setPresets,
@@ -109,6 +115,8 @@ function Browser({
 }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const search = useRef<UiNode>(null);
   const [selected, setSelected] = useState<readonly string[]>([
     'user-Drum Bus Glue',
   ]);
@@ -116,7 +124,11 @@ function Browser({
   const [newName, setNewName] = useState('');
   const [deleting, setDeleting] = useState<Preset | null>(null);
   const [overwriting, setOverwriting] = useState(false);
-  const current = presets.find((preset) => preset.id === selected[0]);
+  const shown = presets.filter((preset) =>
+    preset.label.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  // Only a preset in view is loaded or saved over.
+  const current = shown.find((preset) => preset.id === selected[0]);
   const rename = () => {
     if (!renaming || newName.trim() === '') return;
     const label = newName.trim();
@@ -128,43 +140,81 @@ function Browser({
     setRenaming(null);
   };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setQuery('');
+        setOpen(next);
+      }}
+    >
       <Dialog.Trigger>
         <Button>Presets…</Button>
       </Dialog.Trigger>
-      <Dialog.Content size="lg">
+      <Dialog.Content size="lg" body="fill" initialFocus={search}>
         <Dialog.Title>Presets</Dialog.Title>
         <Dialog.Description>
           Choose a preset to load. Factory presets can’t be changed.
         </Dialog.Description>
         <Dialog.Close />
-        <SelectableList
-          accessibilityLabel="Presets"
-          items={presets}
-          selectedIds={selected}
-          onSelectionChange={setSelected}
-          initialFocusId={selected[0]}
-          onItemActivate={() => setOpen(false)}
-          itemMenu={(item) =>
-            item.section === 'User' ? (
-              <>
-                <Menu.Item
-                  onPress={() => {
-                    setNewName(item.label);
-                    setRenaming(item);
-                  }}
-                >
-                  Rename…
-                </Menu.Item>
-                <Menu.Item onPress={() => setDeleting(item)}>Delete…</Menu.Item>
-              </>
-            ) : null
-          }
-        />
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.spaceXl,
+            paddingVertical: theme.spacing.spaceMd,
+          }}
+        >
+          <TextField
+            ref={search}
+            accessibilityLabel="Search presets"
+            placeholder="Search"
+            value={query}
+            onChange={setQuery}
+            clearable
+            leadingIcon={Search}
+            styles={{ root: { width: 'auto', alignSelf: 'stretch' } }}
+          />
+        </View>
+        <View
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: 'scroll',
+            paddingHorizontal: theme.spacing.spaceXl,
+            paddingBottom: shown.length > 0 ? theme.spacing.spaceMd : 0,
+          }}
+        >
+          {shown.length > 0 ? (
+            <SelectableList
+              accessibilityLabel="Presets"
+              items={shown}
+              selectedIds={selected}
+              onSelectionChange={setSelected}
+              onItemActivate={() => setOpen(false)}
+              itemMenu={(item) =>
+                item.section === 'User' ? (
+                  <>
+                    <Menu.Item
+                      onPress={() => {
+                        setNewName(item.label);
+                        setRenaming(item);
+                      }}
+                    >
+                      Rename…
+                    </Menu.Item>
+                    <Menu.Item onPress={() => setDeleting(item)}>
+                      Delete…
+                    </Menu.Item>
+                  </>
+                ) : null
+              }
+            />
+          ) : (
+            <EmptyState title="No presets found" />
+          )}
+        </View>
         <Dialog.Actions>
           <Text
             style={[textStyle(theme, 'caption'), { flex: 1 }]}
-          >{`${presets.length} presets`}</Text>
+          >{`${shown.length} presets`}</Text>
           <Button
             disabled={current?.section !== 'User'}
             onPress={() => setOverwriting(true)}
@@ -172,7 +222,11 @@ function Browser({
             Save over…
           </Button>
           <Dialog.Cancel />
-          <Button variant="accent" onPress={() => setOpen(false)}>
+          <Button
+            variant="accent"
+            disabled={!current}
+            onPress={() => setOpen(false)}
+          >
             Load
           </Button>
         </Dialog.Actions>

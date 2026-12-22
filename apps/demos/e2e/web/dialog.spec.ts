@@ -48,7 +48,7 @@ test('a secondary press on the backdrop closes the dialog', async ({
   await expect(dialog).toHaveCount(0);
 });
 
-test('an lg dialog in a smaller editor fits it, and only its body scrolls', async ({
+test('a dialog its body fills fits a smaller editor, and only the list in it scrolls', async ({
   page,
 }) => {
   await openDemo(page, 'dialog');
@@ -84,17 +84,20 @@ test('an lg dialog in a smaller editor fits it, and only its body scrolls', asyn
     }
   };
   await inside();
-  // The body has more than it shows: the last preset is past the actions,
-  // clipped, until the body scrolls to it.
+  // The search field has focus, across the dialog, and stays where it is.
+  const search = page.getByRole('textbox', { name: 'Search presets' });
+  await expect(search).toBeFocused();
+  const searchBefore = await search.boundingBox();
+  // The list has more than it shows: the last preset is past the actions,
+  // clipped, until the list scrolls to it.
   const last = page.getByRole('option', { name: 'Piano Soft' });
   const actionsTop = (await load.boundingBox())!.y;
   expect((await last.boundingBox())!.y).toBeGreaterThan(actionsTop);
-  // Scrolled to its end, the header and the actions stay where they were.
+  // Scrolled to its end, everything around the list stays where it was.
   const before = await title.boundingBox();
   const loadBefore = await load.boundingBox();
-  await page.getByRole('option', { name: 'Init' }).click();
-  await page.keyboard.press('End');
-  await expect(last).toBeFocused();
+  await page.getByRole('option', { name: 'Init' }).hover();
+  await page.mouse.wheel(0, 2000);
   await expect
     .poll(async () => {
       const box = await last.boundingBox();
@@ -103,6 +106,7 @@ test('an lg dialog in a smaller editor fits it, and only its body scrolls', asyn
     .toBeLessThanOrEqual(actionsTop);
   expect(await title.boundingBox()).toEqual(before);
   expect(await load.boundingBox()).toEqual(loadBefore);
+  expect(await search.boundingBox()).toEqual(searchBefore);
   await inside();
 });
 
