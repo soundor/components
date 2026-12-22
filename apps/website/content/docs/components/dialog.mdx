@@ -91,10 +91,54 @@ written; everything else is the body.
   primary action last. A View with `flex: 1` before them takes the rest of the
   row, as a count does in the demo.
 
-When the content is taller than the dialog, only the body scrolls: the header
-and the actions stay where they are, and hairlines in `color.divider` show
-above and below the body while it scrolls. Give a field the body's width with
-its own `width`: a TextField is 160 wide by default.
+By default the body is padded, and when the content is taller than the dialog,
+only the body scrolls: the header and the actions stay where they are, and
+hairlines in `color.divider` show above and below the body while it scrolls.
+Give a field the body's width with its own `width`: a TextField is 160 wide by
+default.
+
+### A body with its own panes
+
+With `body="fill"`, the content has the whole area between the header and the
+actions, edge to edge: no padding, no gap and no scrolling, and what is too
+large is clipped. The hairlines always show. Use it for a layout with its own
+panes, such as a search field that stays above a list that scrolls. The
+padding, and what scrolls, are then yours:
+
+```tsx
+const search = useRef<UiNode>(null);
+
+<Dialog.Content size="lg" body="fill" initialFocus={search}>
+  <Dialog.Title>Presets</Dialog.Title>
+  <Dialog.Close />
+  <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+    <TextField
+      ref={search}
+      accessibilityLabel="Search presets"
+      value={query}
+      onChange={setQuery}
+    />
+  </View>
+  <View
+    style={{
+      flex: 1,
+      minHeight: 0,
+      overflowY: 'scroll',
+      paddingHorizontal: 16,
+    }}
+  >
+    <SelectableList accessibilityLabel="Presets" items={found} … />
+  </View>
+</Dialog.Content>;
+```
+
+The body is a column: give the pane that takes the rest of the height
+`flex: 1` and `minHeight: 0`. That needs a dialog with a height, from
+`size="lg"` or `height`. Without one the dialog is as tall as its content, and
+a pane with `flex: 1` has no height: give it `flexShrink: 1` instead, so that
+it is as tall as its own content until the editor is too small. When the editor is too small
+for the dialog, the body shrinks, and the header and the actions stay whole.
+AlertDialog has no `body`.
 
 ## Size
 
@@ -118,6 +162,22 @@ place, so focus moves once, straight to that control: Modal's own first
 focus finds nothing to focus before it. A TextField with
 [`selectOnFocus`](/docs/components/text-field#names-to-replace) then has its
 text selected, for a name to replace.
+
+`initialFocus` also takes a ref to any object with `focus(): boolean`, so a
+component of yours can choose which of its parts gets focus, with
+`useImperativeHandle`. It returns true when it focused something; when it
+returns false, focus goes where it would without `initialFocus`. It is called
+once, as the dialog opens.
+
+```tsx
+useImperativeHandle(ref, () => ({
+  focus() {
+    const node = selectedRow.current ?? search.current;
+    node?.focus();
+    return node !== null;
+  },
+}));
+```
 
 As it closes, the Modal gives focus back to what had it when the dialog
 opened: its trigger, the control in another dialog that opened this one, or,
@@ -148,7 +208,7 @@ description `typography.body` in `color.textSecondary`.
 
 Use `style` (the surface), `styles`, or `theme.components.Dialog` with the
 slots `backdrop`, `root` (the surface), `header`, `title`, `description`,
-`body` (the content inside the scroll view and its hairlines), `actions` and
+`body` (the content inside the hairlines, scrolling or filling), `actions` and
 `close`. The `close` slot can be a function of the close button's
 [ButtonState](/docs/components/button#state). AlertDialog uses the same slots.
 

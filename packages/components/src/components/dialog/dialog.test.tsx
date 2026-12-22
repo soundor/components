@@ -5,7 +5,13 @@ import {
   testView,
   userEvent,
 } from '@soundor/testing-library/react';
-import { useRef, useState, type ReactNode } from 'react';
+import {
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { focusedNode, overlayRoot, root, type UiNode } from 'soundor:ui';
 import { afterEach, expect, test, vi } from 'vitest';
 
@@ -21,6 +27,7 @@ import {
   SelectableList,
   TextField,
   Tooltip,
+  type SelectableListHandle,
 } from '../../index';
 import { defaultTheme } from '../../theme';
 
@@ -961,4 +968,236 @@ test('a ContextMenu in a dialog opens above it, and Escape closes the menu only'
   expect(onCopy).toHaveBeenCalledTimes(1);
   expect(button('Colour').focused).toBe(true);
   expect(dialog('Save as new preset')).toBeDefined();
+});
+
+/** The body of the dialog around `content`, and the area it is laid out in. */
+function bodyOf(content: TestNode) {
+  const body = content.parent;
+  const area = body?.parent;
+  if (!body || !area) throw new Error('The content is not in a dialog body');
+  return { body, area };
+}
+
+test('a body that fills has no padding, gap or scrolling, and its hairlines show for short content', async () => {
+  await render(
+    <Dialog open>
+      <Dialog.Content size="lg" body="fill">
+        <Dialog.Title>Presets</Dialog.Title>
+        <Button>Hall</Button>
+      </Dialog.Content>
+    </Dialog>,
+  );
+  const { body, area } = bodyOf(button('Hall'));
+  expect(area.style.overflow).toBe('hidden');
+  expect(area.style.overflowY).toBeUndefined();
+  expect(area.style).toMatchObject({
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 0,
+    borderTopWidth: defaultTheme.size.borderHairline,
+    borderBottomWidth: defaultTheme.size.borderHairline,
+    borderColor: defaultTheme.color.divider,
+    marginTop: defaultTheme.spacing.spaceLg,
+    marginBottom: defaultTheme.spacing.spaceLg,
+  });
+  // Nothing but what lets the content stretch to the area's height.
+  expect(body.style).toEqual({ flexGrow: 1, flexShrink: 1, minHeight: 0 });
+  // The first focus still looks in the body first.
+  expect(button('Hall').focused).toBe(true);
+});
+
+test('styles.body applies to a body that fills', async () => {
+  await render(
+    <Dialog open>
+      <Dialog.Content
+        body="fill"
+        styles={{ body: { flexDirection: 'row', gap: 3 } }}
+      >
+        <Dialog.Title>Presets</Dialog.Title>
+        <Button>Hall</Button>
+      </Dialog.Content>
+    </Dialog>,
+  );
+  expect(bodyOf(button('Hall')).body.style).toMatchObject({
+    flexDirection: 'row',
+    gap: 3,
+    flexGrow: 1,
+  });
+});
+
+test.each([undefined, 'scroll'] as const)(
+  'a body of %s is padded and scrolls, with no hairlines for short content',
+  async (layout) => {
+    await render(
+      <Dialog open>
+        <Dialog.Content body={layout}>
+          <Dialog.Title>Presets</Dialog.Title>
+          <Button>Hall</Button>
+        </Dialog.Content>
+      </Dialog>,
+    );
+    const { spacing, size } = defaultTheme;
+    const { body, area } = bodyOf(button('Hall'));
+    expect(area.style).toEqual({
+      flexShrink: 1,
+      flexGrow: 0,
+      minHeight: 0,
+      overflowY: 'scroll',
+      marginTop: spacing.spaceSm - spacing.spaceXs - size.borderHairline,
+      marginBottom: spacing.spaceMd - spacing.spaceXs - size.borderHairline,
+      borderTopWidth: size.borderHairline,
+      borderBottomWidth: size.borderHairline,
+      borderColor: 'transparent',
+    });
+    expect(body.style).toEqual({
+      paddingHorizontal: spacing.spaceXl,
+      paddingVertical: spacing.spaceXs,
+      gap: spacing.spaceSm,
+    });
+  },
+);
+
+/** Everything that gets focus while `run` does, by name. */
+async function focusedDuring(run: () => Promise<unknown>) {
+  const focused: string[] = [];
+  const record = (event: Event) =>
+    focused.push(String((event.target as UiNode).accessibility.label));
+  for (const tree of [root, overlayRoot])
+    tree.addEventListener('focus', record, true);
+  try {
+    await run();
+  } finally {
+    for (const tree of [root, overlayRoot])
+      tree.removeEventListener('focus', record, true);
+  }
+  return focused;
+}
+
+test('initialFocus with an object whose focus() returns true focuses nothing else, and is called once', async () => {
+  const focus = vi.fn<() => boolean>(() => true);
+  const target = { current: { focus } };
+  const content = (label: string) => (
+    <Dialog open>
+      <Dialog.Content initialFocus={target}>
+        <Dialog.Title>Presets</Dialog.Title>
+        <Button>{label}</Button>
+        <Dialog.Actions>
+          <Dialog.Cancel />
+        </Dialog.Actions>
+      </Dialog.Content>
+    </Dialog>
+  );
+  const focused = await focusedDuring(async () => {
+    const { rerender } = await render(content('Hall'));
+    await rerender(content('Plate'));
+  });
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(focused).toEqual([]);
+});
+
+test('initialFocus lets a component choose which of its parts gets focus, once', async () => {
+  function Panes({ ref }: { ref: Ref<{ focus(): boolean }> }) {
+    const second = useRef<UiNode | null>(null);
+    useImperativeHandle(ref, () => ({
+      focus() {
+        second.current?.focus();
+        return second.current !== null;
+      },
+    }));
+    return (
+      <>
+        <Button>Folders</Button>
+        <Button ref={second}>Presets</Button>
+      </>
+    );
+  }
+  function Probe() {
+    const panes = useRef<{ focus(): boolean }>(null);
+    return (
+      <Dialog open>
+        <Dialog.Content initialFocus={panes}>
+          <Dialog.Title>Browser</Dialog.Title>
+          <Panes ref={panes} />
+        </Dialog.Content>
+      </Dialog>
+    );
+  }
+  expect(await focusedDuring(() => render(<Probe />))).toEqual(['Presets']);
+});
+
+test('initialFocus with an object whose focus() returns false falls back to the default order', async () => {
+  const focus = vi.fn<() => boolean>(() => false);
+  const target = { current: { focus } };
+  const focused = await focusedDuring(() =>
+    render(
+      <Dialog open>
+        <Dialog.Content initialFocus={target}>
+          <Dialog.Title>Presets</Dialog.Title>
+          <Dialog.Close />
+          <Button>Hall</Button>
+        </Dialog.Content>
+      </Dialog>,
+    ),
+  );
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(focused).toEqual(['Hall']);
+});
+
+test('an AlertDialog whose initialFocus object returns false focuses Cancel', async () => {
+  const target = { current: { focus: () => false } };
+  await render(
+    <AlertDialog open>
+      <AlertDialog.Content initialFocus={target}>
+        <AlertDialog.Title>Delete?</AlertDialog.Title>
+        <AlertDialog.Actions>
+          <AlertDialog.Action>Delete</AlertDialog.Action>
+          <AlertDialog.Cancel />
+        </AlertDialog.Actions>
+      </AlertDialog.Content>
+    </AlertDialog>,
+  );
+  expect(button('Cancel').focused).toBe(true);
+});
+
+test('initialFocus with a node that takes no focus falls back to the default order', async () => {
+  function Probe() {
+    const plain = useRef<UiNode | null>(null);
+    return (
+      <Dialog open>
+        <Dialog.Content initialFocus={plain}>
+          <Dialog.Title>Presets</Dialog.Title>
+          <View ref={plain} />
+          <Button>Hall</Button>
+        </Dialog.Content>
+      </Dialog>
+    );
+  }
+  await render(<Probe />);
+  expect(button('Hall').focused).toBe(true);
+});
+
+test('initialFocus takes a SelectableList’s ref, and focuses its selected item', async () => {
+  function Probe() {
+    const list = useRef<SelectableListHandle<string>>(null);
+    return (
+      <Dialog open>
+        <Dialog.Content body="fill" initialFocus={list}>
+          <Dialog.Title>Presets</Dialog.Title>
+          <TextField label="Search" />
+          <SelectableList
+            ref={list}
+            accessibilityLabel="Presets"
+            items={[
+              { id: 'hall', label: 'Hall' },
+              { id: 'plate', label: 'Plate' },
+            ]}
+            selectedIds={['plate']}
+            onSelectionChange={() => {}}
+          />
+        </Dialog.Content>
+      </Dialog>
+    );
+  }
+  await render(<Probe />);
+  expect(option('Plate').focused).toBe(true);
 });

@@ -25,7 +25,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import type { UiNode } from 'soundor:ui';
+import { UiNode } from 'soundor:ui';
 
 import { useBackdrop } from '../../internal/dialog/backdrop';
 import { firstTabStop } from '../../internal/focus';
@@ -55,7 +55,7 @@ export interface DialogContentProps extends StyleProps<'Dialog'> {
   /**
    * A `Dialog.Title`, and optionally a `Dialog.Description`, a
    * `Dialog.Close` and a `Dialog.Actions`, at any depth; everything else is
-   * the body, the only part that scrolls.
+   * the body, laid out as `body` says.
    */
   children?: ReactNode;
   /**
@@ -75,16 +75,25 @@ export interface DialogContentProps extends StyleProps<'Dialog'> {
    */
   dismissOnOutside?: boolean;
   /**
-   * The control focused as the dialog opens. By default, the first control
-   * in the body, then the first of the actions; never `Dialog.Close`.
+   * How the body is laid out. `scroll` pads the content and scrolls it when
+   * it is too tall. `fill` gives the content the whole area, edge to edge,
+   * with no padding and no scrolling: for a layout with its own panes.
+   * `scroll` by default.
    */
-  initialFocus?: RefObject<UiNode | null>;
+  body?: 'scroll' | 'fill';
+  /**
+   * What is focused as the dialog opens: a control, or any object whose
+   * `focus()` focuses one of its parts and says whether it did. By default,
+   * and when it can't take focus, the first control in the body, then the
+   * first of the actions; never `Dialog.Close`.
+   */
+  initialFocus?: RefObject<UiNode | { focus(): boolean } | null>;
   debugId?: string;
 }
 
 export interface AlertDialogContentProps extends Omit<
   DialogContentProps,
-  'dismissOnOutside' | 'size'
+  'body' | 'dismissOnOutside' | 'size'
 > {
   /** `sm` (352) by default. */
   size?: DialogSize;
@@ -223,6 +232,7 @@ function DialogSurface({
   width,
   height,
   dismissOnOutside,
+  body: bodyLayout = 'scroll',
   initialFocus,
   debugId,
   ...styles
@@ -260,6 +270,7 @@ function DialogSurface({
     flushSync(() => setOpen(false));
   }, [setOpen]);
   const outside = kind === 'dialog' && dismissOnOutside !== false;
+  const fills = kind === 'dialog' && bodyLayout === 'fill';
   const backdrop = useBackdrop(
     layer,
     outside ? () => setOpen(false) : undefined,
@@ -301,7 +312,11 @@ function DialogSurface({
       node?.isConnected && node.focusable ? node : null;
     // The actions' host follows the body's scroll view.
     const actions = scroller.current?.nextSibling;
-    const own = focusable(initialFocus?.current);
+    const wantedFocus = initialFocus?.current;
+    // An object that focuses one of its parts itself, and says if it did.
+    if (wantedFocus && !(wantedFocus instanceof UiNode) && wantedFocus.focus())
+      return;
+    const own = wantedFocus instanceof UiNode ? focusable(wantedFocus) : null;
     const target =
       own ??
       (kind === 'alert'
@@ -315,8 +330,10 @@ function DialogSurface({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  // Hairlines above and below the body while it scrolls.
+  // Hairlines above and below the body while it scrolls; one that fills
+  // always has them.
   useLayoutEffect(() => {
+    if (fills) return undefined;
     const measure = () => {
       const node = scroller.current;
       if (!node?.isConnected) return;
@@ -332,7 +349,7 @@ function DialogSurface({
     if (scroller.current) observer.observe(scroller.current);
     if (body.current) observer.observe(body.current);
     return () => observer.disconnect();
-  }, [ready]);
+  }, [ready, fills]);
 
   const context: ContentContext = {
     kind,
@@ -377,6 +394,7 @@ function DialogSurface({
   };
   const s = theme.spacing;
   const hairline = theme.size.borderHairline;
+  const lined = fills || scrolls;
 
   return (
     <Modal
@@ -459,33 +477,40 @@ function DialogSurface({
                 flexShrink: 1,
                 flexGrow: clamped.height === undefined ? 0 : 1,
                 minHeight: 0,
-                overflowY: 'scroll',
+                ...(fills ? { overflow: 'hidden' } : { overflowY: 'scroll' }),
                 // Not scrolling: the gaps (spaceSm under the header, spaceMd
                 // over the actions) less the room kept inside for focus
                 // rings and the hairlines, which take their place whether
                 // drawn or not. Scrolling: the hairlines show, and are kept
                 // spaceLg from the header and the actions. A body that
                 // scrolls still does with these, as they only take room
-                // from it, so the two cannot flip back and forth.
-                marginTop: scrolls
-                  ? s.spaceLg
-                  : s.spaceSm - s.spaceXs - hairline,
-                marginBottom: scrolls
+                // from it, so the two cannot flip back and forth. A body
+                // that fills is spaced as one that scrolls.
+                marginTop: lined ? s.spaceLg : s.spaceSm - s.spaceXs - hairline,
+                marginBottom: lined
                   ? s.spaceLg
                   : s.spaceMd - s.spaceXs - hairline,
                 borderTopWidth: hairline,
                 borderBottomWidth: hairline,
-                borderColor: scrolls ? theme.color.divider : 'transparent',
+                borderColor: lined ? theme.color.divider : 'transparent',
               }}
             >
               <View
                 ref={body}
                 accessible={false}
-                style={slot('body', {
-                  paddingHorizontal: s.spaceXl,
-                  paddingVertical: s.spaceXs,
-                  gap: s.spaceSm,
-                })}
+                style={slot(
+                  'body',
+                  fills
+                    ? // The area's height, so that content with `flex: 1`
+                      // has a real one; from the content's own, not from
+                      // zero, for a dialog as tall as its content.
+                      { flexGrow: 1, flexShrink: 1, minHeight: 0 }
+                    : {
+                        paddingHorizontal: s.spaceXl,
+                        paddingVertical: s.spaceXs,
+                        gap: s.spaceSm,
+                      },
+                )}
               >
                 {children}
               </View>
