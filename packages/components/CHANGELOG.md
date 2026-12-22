@@ -1,5 +1,83 @@
 # @soundor/components
 
+## 0.10.0
+
+### Minor Changes
+
+- 867a2a7: Breaking: components are dark by default. Add a dark theme, and make it what components use without a `ThemeProvider`, so an editor that did not choose a theme looks different after this update. To keep light, wrap the editor in one line:
+
+  ```tsx
+  <ThemeProvider theme="light">…</ThemeProvider>
+  ```
+
+  `ThemeProvider` takes a theme by name, `'light'` or `'dark'`, as well as overrides, and can change at any time without remounting what is in it. `@soundor/components/theme` exports `lightTheme`, `darkTheme`, `ThemeName`, `ThemeProviderProps` and `ColorTokens`. `defaultTheme` is now `darkTheme`, and `createTheme(overrides)` changes the dark theme; use `createTheme(overrides, lightTheme)` for light.
+
+  Add the `dangerForeground` colour token, a danger Button's label, in place of `textInverse`. It is the same colour in light; a theme that changed `textInverse` for that label sets `dangerForeground` instead.
+
+- abaae38: Dialog: add `body="fill"` to `Dialog.Content`, which gives the content the whole area between the header and the actions, edge to edge, with no padding and no scrolling, for a layout with its own panes. `initialFocus`, in AlertDialog too, also takes a ref to any object with `focus(): boolean`, so a component can choose which of its parts gets focus; when it returns false, focus goes where it does by default.
+- d213720: Add `Dialog` and `AlertDialog`, a themed surface on the runtime's `Modal`: a title that names the dialog, an optional description and close button, a body that alone scrolls, and end-aligned actions, centred in the editor in an `sm`, `md` or `lg` size held 24 px inside it. Focus starts on `initialFocus`, the first control in the body, or, in an AlertDialog, on Cancel. A press on the backdrop, primary or secondary, closes a Dialog unless `dismissOnOutside` is false, and never an AlertDialog, whose Escape is its Cancel. Add the `danger` Button variant, and the `dangerStrong`, `backdrop`, `backdropStacked` and `shadowStrong` colour tokens.
+- c6fe934: Add `EmptyState`, which fills an area that has nothing to show yet: a title, with an optional icon, description and actions, centred in a column, or in a row with `orientation="horizontal"` for a low, wide strip.
+- 0cf10ee: Let `Knob`'s and `Toggle`'s `color` be any colour string as well as a theme accent, as Plot series do; a Toggle shows it while on. Add `highlightColor` to `FrequencyKeyboard` and `Plot.FrequencyKeyboard`, which sets the highlighted keys' colour, `lime` by default.
+- 873e8b2: Breaking: icons are icon components. `Menu.Item`, `Menu.SubTrigger` and `Select` options take an `icon` component, drawn at the control's icon size in the label's colour, and `renderIcon(state, props, Icon)` in place of an icon function or node. `Button`'s `leading` and `trailing` are replaced by `leadingIcon` and `trailingIcon`, with `renderLeadingIcon` and `renderTrailingIcon`.
+- 43d308c: A LevelMeter's live `source` can give a peak and an RMS level together, `{ peak, rms }`, for an RMS bar under a peak tick drawn with no React render.
+- d72aa7a: `SelectableList` row action buttons show their `label` in a tooltip when the pointer rests on them, the same words as their menu item and accessibility action. A hidden button shows none, and a press hides it.
+- 0be3c6a: `SelectableList` draws a row's action buttons only on the row under the pointer or with focus, so a list at rest shows its items and their state. A `checked` action, such as a favourite, always shows. A hidden button keeps its room and takes no press. The row actions demo and docs drop the "More" button: a row's menu opens on a secondary press, Shift+F10 or the context menu key, and a favourite is drawn as a filled gold star.
+- eac0dd5: Add `onItemActivate` to `SelectableList`: Enter selects and then activates an option, a double-click selects on its first click and activates on its second, and assistive technology's default action does what Enter does; Space and a click still only select. Add `initialFocusId`, which focuses an item as the list mounts and scrolls it into view, and `focus(id)` to `useSelection`.
+- 7522457: Add `description` to `SelectableList` items, read to assistive technology after the label, for rows whose `renderItem` shows more than it. A `checked` item action is read as part of the option too, by its `label` or its new `checkedDescription`, as "favourite".
+- ff29cba: Add a `ref` to `SelectableList`, a `SelectableListHandle` whose `focus(id?)` focuses an item and scrolls it into view, or without an `id` the list's Tab stop, such as from a search field above the list. It never changes the selection, and returns false when there is nothing to focus. `focus` of `useSelection` can be called without an `id` too.
+- 5b46997: `SelectableList` and `useSelection` move focus by a page with PageUp and PageDown, a page of the rows the scroll view shows or 10 items, and extend the selection with Shift when `multiple` and `selectionFollowsFocus` are set. Add `onItemKeyDown` to `SelectableList` for the keys the list does not use, such as F to favourite or Delete.
+- 49712c4: Add `itemActions` and `itemMenu` to `SelectableList`: secondary actions drawn at the end of each row, such as a favourite star or a "More" button, with an icon component or `renderIcon`, and a context menu per row. The list keeps one Tab stop; each action is also an accessibility action of its option and an item of the row's menu, which opens with Shift+F10 or the context menu key on the focused option.
+- 9e46eeb: Add sections to `SelectableList`: an item's `section` shows it under that heading. Each section is announced as a group named by its heading, and headings are neither selectable nor stops for the keyboard.
+- cbd2c89: Breaking: `SelectableList` and `useSelection` take two independent options, `multiple` and `selectionFollowsFocus`, in place of `selectionMode`. The `SelectionMode` type is removed.
+
+  | Before                                 | After                            |
+  | -------------------------------------- | -------------------------------- |
+  | `selectionMode="single"`               | nothing                          |
+  | `multiple` or `selectionMode="toggle"` | `multiple`                       |
+  | `selectionMode="extended"`             | `multiple selectionFollowsFocus` |
+
+  `selectionFollowsFocus` alone is new: one item is selected, and the arrows, Home, End, PageUp and PageDown select as they move, as for previewing presets. `multiple` alone gains ranges with Shift+click and Shift with a navigation key, which only add, and Ctrl/Cmd+A, which no longer reaches `onItemKeyDown` there.
+
+  With `selectionFollowsFocus`, the item that takes focus from a removed one is selected when no selected item is left, and a secondary press or a long touch on a row selects it unless it is selected already. For this, `useSelection` has a new `onContextMenu(id, event)` to wire to a custom list's items.
+
+- 7291633: Add `Menu.Footer`: items that stay in view below a menu's list while it scrolls, under a divider, in a `DropdownMenu`, a `ContextMenu` or a `Menu.SubContent`. It is part of the same menu for the keyboard, last wherever it is written. Style it with the `Menu` slot `footer`.
+- 7291633: Add `initialFocus` to `DropdownMenu.Content`: `'checked'` opens the menu at its first checked item, in the middle of the list, for a menu where `checked` is the current choice, such as the loaded preset. The default, `'first'`, is as before.
+- dc242a5: Add `rms` to `LevelMeter`, drawn as the bar with `value` as the peak tick. Add `clipped` and `onClipReset` for a clip state the app keeps; without `clipped`, the meter latches its clip indicators as before.
+- b7ec426: Add `source` to `LevelMeter`, an alternative to `value` that reads live levels as a Plot series' source does: each notification draws the meter on the next frame with no React render. `value` is unchanged.
+- bf60708: Add `fillOpacity` to `Plot.Area` and `Plot.Band`, the fill's fraction of the series' opacity, 0.1 and 0.25 by default as before. A `Plot.Area` with a `strokeWidth` of 0 draws its fill with no line.
+- e5e8b60: Breaking: `Plot`'s `safeZone` makes room for handles past the frame, and the data always maps to the frame. `true` makes room for a `Plot.Marker` of the default size, a number for handles that reach that many pixels, and `{ top, right, bottom, left }` gives it per side: the axes' labels move out past the handle, and a side with no axis gets a margin as wide. The room is what you give, so the plot no longer moves when the first draggable marker appears. `false` by default: a plot with draggable markers no longer insets its data, so give it `safeZone`. `autoSafeZone` and `axisLabelGap` are removed; replace `autoSafeZone={false} axisLabelGap={n}` with `safeZone={n + 1}`. EnvelopeEditor's curve now reaches its frame.
+- 4e0348c: Add `Plot.Spectrogram`, a spectrogram drawn in a `Plot`'s frame under its grid, series and markers, with frequency on the plot's x axis and its scale, or on its y axis with `frequencyAxis="y"`, time then running across. The standalone `Spectrogram` is unchanged.
+- 6165f24: Add `icon` to `SegmentedControl`'s options: an icon component shown in place of the text, in a 28 px segment, with the `label` as its accessible name and tooltip.
+- 2c74a7d: `Spectrogram` and `Plot.Spectrogram` take `mode`: `'sweep'`, as before and by default, or `'scroll'`, which keeps the newest frame at the top (time down) or the right (time across) and moves the history away from it.
+- d99173c: A `SpectrumFrame` can say its bins are log-spaced, with `scale: 'log'`. A frame with the display's range, scale and number of bins, as a processor reduces it for the display, is copied into the spectrogram as it is.
+- dabddc9: SegmentedControl, Select, DropdownMenu and ContextMenu, and SelectableList take slot styles as functions of their state. A segment, a menu row, a Select's option and a list item or action are each styled for their own state, with a segment's `value`: `SegmentState` and `SegmentedControlState`, `SelectState` and `SelectOptionState`, `MenuItemState`, `SelectableListItemState` and `SelectableListActionState`. A SelectableList's `styles.action` now reaches its action buttons; only the theme's did.
+- dd573b7: Knob, Slider, Fader, ValueField and TextField take slot styles as functions of their state: `KnobState`, `SliderState` and `FaderState` (`hovered`, `pressed`, `focusVisible`, `disabled`, `mixed`), `ValueFieldState` (with `editing` and `invalid`) and `TextFieldState`.
+
+  Breaking: `TextFieldIconState` is now `TextFieldState`.
+
+- 93ac010: A slot style in `styles` or a theme's `components` can be a function of the component's state, for Toggle (`ToggleState`: `on`, `mixed`, `hovered`, `pressed`, `focusVisible`, `disabled`) and Button (`ButtonState`). Where a nested theme or an instance sets a slot a parent theme also sets, both apply, functions or not. An icon drawn in a label's colour follows the label's style for the state.
+
+  Breaking: `ToggleIconState` is now `ToggleState` and `ButtonIconState` is now `ButtonState`, with `focusVisible` added; `renderIcon` and the icon renderers receive it.
+
+- d4e8ebf: Draw the thumb of an off `Toggle` switch in `textSecondary`, so that it shows on its track in dark. In light it is slightly lighter than before.
+- 822e597: Add `leadingText` and `trailingText` to `TextField`: a short text such as a unit or a prefix, drawn before or after the field's text in muted text, outside the value and read in the field's hint. A side takes a text or an icon, not both, which the types and a run-time error enforce.
+- e62115d: Add `clearable` to `TextField`, for search fields: a small × after the text, and Esc, empty a field that has text and keep focus in it, and assistive technology has a "Clear" action. In an empty field Esc goes on, to close what holds the field. Add `selectOnFocus`, for names that are usually replaced: focus from the keyboard or from code selects all the text, while a pointer press keeps placing the caret.
+- 821df93: Add `leadingIcon` to `TextField`, an icon component such as a search icon, drawn before the text at the field's icon size in muted text, that takes no focus or presses and is hidden from assistive technology, and `renderLeadingIcon`, which draws it for the field's state. Add `onKeyDown` for keys the field does not use. A press on the field's padding now focuses its text on the web too.
+- a1bd054: Add `trailingIcon` to `TextField`, an icon component drawn after the text at the field's icon size in muted text, which like `leadingIcon` takes no focus or presses and is hidden from assistive technology, and `renderTrailingIcon`, which draws it for the field's state.
+- e8bb9fc: Add `icon` to `Toggle`: an icon component, drawn at the toggle's size in its label's colour. Add `renderIcon`, which draws the icon for the toggle's state or another glyph of its size, and `iconOnly`, which shows the icon alone in a square with the label as its accessible name. Export `IconProps`, `IconType` and `IconRenderer`.
+
+### Patch Changes
+
+- eeea6ba: Dialog: when the body scrolls, keep the hairlines `spaceLg` from the header and the actions instead of 1px and 3px.
+- 009b7b9: `SelectableList`: a press on a row's action no longer focuses the row, so the row's actions hide again when the pointer leaves, and focus stays where it was, such as in a search field or on another row.
+- fe2dc89: `SelectableList` and `useSelection` keep focus in the list when the focused item is removed, by its menu's Delete or a filter: it moves to the next enabled item, or the previous one past the end, and with none left to the next control, as Tab would.
+- cc365f1: `SelectableList` draws a row's focus ring inside the row, as `SegmentedControl` does, so a scroll view around the list no longer cuts it at its sides or at its top and bottom edges.
+- 227e678: `SelectableList` draws only the rows whose state changed on a click, a selection or a focus change, rather than every row. It keeps each item's `itemActions` while the item and the function stay the same, and calls `itemMenu` only as an item's menu opens; keep `items` and those functions stable for long lists.
+- 7291633: Fix `maxHeight` and `maxWidth` being ignored in the root styles of `DropdownMenu`, `ContextMenu`, `Popover` and `Tooltip`, and in `Select`'s `popup`. In pixels, the smaller of them and the room in the editor now holds, and the popup takes its side by that size.
+- 4daa97c: A scrolling Spectrogram or Plot.Spectrogram moves smoothly, at the rate frames arrive, in place of a step for each frame. Each frame slides in over about as long as the next takes to come, so it shows up to one frame later. It no longer shimmers as it moves: each slot keeps the same width in device pixels as it moves, where columns or rows used to change width from one frame to the next. Switching `mode` now starts the history again.
+- 9a318e8: The spectrogram draws its history as one picture, a pixel per bin and time slot, instead of a rectangle per bin: a frame costs the same few canvas calls whatever `bins` is, and a change of `amplitudeRange`, `colorMap` or the theme colours the history again at once.
+- 712763f: Fix `Tooltip` stretching a short label to 120 px: it took the menu surface's least width. A tooltip is now as wide as its text.
+
 ## 0.9.0
 
 ### Minor Changes
