@@ -27,6 +27,7 @@ export {
   SelectableList,
   type SelectableListProps,
   type SelectableListActionState,
+  type SelectableListHandle,
   type SelectableListItem,
   type SelectableListItemAction,
   type SelectableListItemState,

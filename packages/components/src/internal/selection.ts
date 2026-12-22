@@ -186,14 +186,18 @@ export function useSelection<T extends string>({
       },
       /**
        * Focuses the enabled item `id` and scrolls it into view, as when a
-       * list opens on the item in use; false when there is no such item.
+       * list opens on the item in use; without `id`, the list's Tab stop.
+       * False when there is no such item.
        */
       focus(
-        id: T,
+        id?: T,
         { block = 'center' }: { block?: ScrollLogicalPosition } = {},
       ): boolean {
-        const item = latest.current.items.find((item) => item.id === id);
-        const node = nodes.current.get(id);
+        const { items, selectedIds } = latest.current;
+        const target =
+          id ?? findTabStop(items, selectedIds, lastFocusedId.current);
+        const item = items.find((item) => item.id === target);
+        const node = item && nodes.current.get(item.id);
         if (!item || item.disabled || !node) return false;
         node.focus();
         node.scrollIntoView({ block, inline: 'nearest' });

@@ -3,11 +3,13 @@ import {
   memo,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
+  type Ref,
 } from 'react';
 import type {
   AccessibilityActionEvent,
@@ -117,8 +119,23 @@ export type SelectableListItemAction = {
     }
 );
 
+/** What a SelectableList's `ref` gives: moving focus into the list. */
+export interface SelectableListHandle<T extends string> {
+  /**
+   * Focuses the enabled item `id` and scrolls it into view. Without `id`:
+   * the list's Tab stop (the last-focused item, else the selected one, else
+   * the first enabled). Returns false when there is nothing to focus.
+   */
+  focus(id?: T): boolean;
+}
+
 export interface SelectableListProps<T extends string>
   extends SelectionOptions<T>, StyleProps<'SelectableList'> {
+  /**
+   * A handle whose `focus(id?)` moves focus into the list, such as from a
+   * search field above it. It moves focus only, and never selects.
+   */
+  ref?: Ref<SelectableListHandle<T>>;
   /**
    * The choices, in order; with `section`, under headings. Keep the array
    * and its items the same objects while they do not change: a row is drawn
@@ -176,6 +193,7 @@ export interface SelectableListProps<T extends string>
 
 /** A controlled selection of named items in a row or column. */
 export function SelectableList<T extends string>({
+  ref,
   accessibilityLabel,
   renderItem,
   itemActions,
@@ -198,6 +216,13 @@ export function SelectableList<T extends string>({
   useEffect(() => {
     if (initialFocus.current !== undefined) focus(initialFocus.current);
   }, [focus]);
+  // Memoised apart from the ref: a new callback ref each render is given the
+  // same handle again. Scrolls as the arrow keys do, only as far as needed.
+  const handle = useMemo<SelectableListHandle<T>>(
+    () => ({ focus: (id) => focus(id, { block: 'nearest' }) }),
+    [focus],
+  );
+  useImperativeHandle(ref, () => handle, [handle]);
   const { theme, slot } = useComponent('SelectableList', { style, styles });
   const selected = new Set(selectedIds);
   // Each row is drawn again only when what it is given changes: its item,
