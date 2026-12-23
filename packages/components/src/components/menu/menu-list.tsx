@@ -720,8 +720,8 @@ export function MenuRow({
     },
     accessibilityState: submenu
       ? { expanded: submenu.open, disabled }
-      : checkable
-        ? { checked: !!checked, disabled }
+      : hasCheck
+        ? { checked, disabled }
         : { disabled },
     ref: attach,
   });

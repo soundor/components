@@ -215,7 +215,7 @@ describe('DropdownMenu', () => {
     expect(spy).toHaveBeenLastCalledWith('paste');
   });
 
-  test('a checked item leaves room for a tick in every row, and reports its state', async () => {
+  test('a checked item leaves room for a tick in every row, and only it reports a state', async () => {
     await render(
       <Options>
         <Menu.Item checked onPress={() => {}}>
@@ -230,10 +230,11 @@ describe('DropdownMenu', () => {
       screen.getByRole('menuitem', { name: 'Snap to grid' }).accessibility.state
         ?.checked,
     ).toBe(true);
+    // An action beside it is not a choice that is off.
     expect(
       screen.getByRole('menuitem', { name: 'Zoom to fit' }).accessibility.state
         ?.checked,
-    ).toBe(false);
+    ).toBeUndefined();
   });
 
   test('checkedStyle highlight fills the checked row with the accent instead of a tick', async () => {
