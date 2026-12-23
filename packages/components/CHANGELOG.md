@@ -1,5 +1,15 @@
 # @soundor/components
 
+## 0.12.0
+
+### Minor Changes
+
+- 746fc5c: Fill the rectangle a drag draws over a `Plot` with `selection.rectangle`, faintly and in its outline's colour, so the area it selects stands out from the grid and the series.
+
+### Patch Changes
+
+- e864658: Keep the labels of `FrequencyKeyboard` and `Plot.FrequencyKeyboard` in their keys: centred on the key, and all shrunk alike, to 7.5 px at the least, where keys are narrow. A label still too wide starts at its key and runs over the next ones uncut, with no line through it.
+
 ## 0.11.0
 
 ### Minor Changes
