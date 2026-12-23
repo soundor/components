@@ -53,11 +53,13 @@ test('a custom trigger opens its menu, with a checked item', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'View options' }).click();
-  const snap = page.getByRole('menuitem', { name: 'Snap to grid' });
-  await expect(snap).toBeVisible();
+  const snap = page.getByRole('menuitemcheckbox', { name: 'Snap to grid' });
+  const before = await snap.getAttribute('aria-checked');
+  expect(['true', 'false']).toContain(before);
   await snap.click();
   await page.getByRole('button', { name: 'View options' }).click();
-  await expect(
-    page.getByRole('menuitem', { name: 'Snap to grid' }),
-  ).toBeVisible();
+  await expect(snap).toHaveAttribute(
+    'aria-checked',
+    before === 'true' ? 'false' : 'true',
+  );
 });

@@ -35,6 +35,6 @@ test('selecting a value in a nested overlay keeps the editor open', async ({
   await openDemo(page, 'popover');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('combobox', { name: 'Quality' }).click();
-  await page.getByRole('menuitem', { name: 'Studio' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Studio' }).click();
   await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 });

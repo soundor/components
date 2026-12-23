@@ -336,7 +336,7 @@ test('an option is described after its name: its bank, then a favourite', async 
   await expect(room).toHaveAccessibleDescription('User');
   await room.click();
   await page.keyboard.press('Shift+F10');
-  await page.getByRole('menuitem', { name: 'Favourite' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Favourite' }).click();
   await expect(room).toHaveAccessibleDescription('User, favourite');
 });
 

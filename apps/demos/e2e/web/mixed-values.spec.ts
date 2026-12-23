@@ -55,8 +55,8 @@ test('mixed choice controls expose their indeterminate state in the browser', as
   const select = page.getByRole('combobox', { name: 'Filter type' }).nth(1);
   await expect(select).toHaveAttribute('aria-valuetext', 'Mixed');
   await select.click();
-  const option = page.getByRole('menuitem', { name: 'Bell' });
-  await expect(option).not.toHaveAttribute('aria-checked', 'true');
+  const option = page.getByRole('menuitemcheckbox', { name: 'Bell' });
+  await expect(option).toHaveAttribute('aria-checked', 'false');
   await option.click();
   await expect(select).toHaveAttribute('aria-valuetext', 'Bell');
 });

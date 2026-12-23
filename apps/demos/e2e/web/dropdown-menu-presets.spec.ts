@@ -7,7 +7,7 @@ import { openDemo } from './demo';
 const maxHeight = 320;
 // Every bank has one of the name: Artist's is the second, and the loaded one.
 const checkedRow = (page: Page) =>
-  page.getByRole('menuitem', { name: 'Keys Presence' }).nth(1);
+  page.getByRole('menuitemcheckbox', { name: 'Keys Presence' }).nth(1);
 const footerRow = (page: Page) =>
   page.getByRole('menuitem', { name: 'Open preset browser…' });
 
