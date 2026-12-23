@@ -13,6 +13,21 @@ import {
 } from '../shared/display';
 import { keyboardNotes } from './notes';
 
+/** The smallest size a label shrinks to, to fit its key. */
+const SMALLEST_LABEL = 7.5;
+/** Between a label and its key's edges. */
+const LABEL_INSET = 0.25;
+
+/** A white key as drawn, and its label. */
+interface Key {
+  left: number;
+  right: number;
+  /** The line at its right, inside `right`. */
+  gap: number;
+  color: string;
+  name: string;
+}
+
 interface KeyboardProps extends StyleProps<'FrequencyKeyboard'> {
   height?: number;
   tuning?: number;
@@ -107,72 +122,98 @@ function Keyboard({
     const scale = map ?? createScale([low, high], [0, box.width], 'log').map;
     ctx.fillStyle = theme.color.display;
     ctx.fillRect(0, 0, box.width, box.height);
-    ctx.font = numericFont(
-      theme,
-      fontsReady,
-      theme.typography.caption.fontSize,
-    );
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    let lastLabelEnd = -Infinity;
+    const line = 1 / box.canvas.scaleX;
+    const blackHeight = box.height * 0.58;
+    const whites: Key[] = [];
     for (const black of [false, true]) {
       for (const note of notes) {
         if (note.black !== black) continue;
         // A white key extends below a neighbouring black key's lower edge.
-        const left = Math.max(
-          0,
-          scale(
-            black
-              ? note.low
-              : note.low /
-                  (note.name === 'C' || note.name === 'F'
-                    ? 1
-                    : 2 ** (0.43 / 12)),
-          ),
+        const start = scale(
+          black
+            ? note.low
+            : note.low /
+                (note.name === 'C' || note.name === 'F' ? 1 : 2 ** (0.43 / 12)),
         );
-        const right = Math.min(
-          box.width,
-          scale(
-            black
-              ? note.high
-              : note.high *
-                  (note.name === 'E' || note.name === 'B'
-                    ? 1
-                    : 2 ** (0.43 / 12)),
-          ),
+        const end = scale(
+          black
+            ? note.high
+            : note.high *
+                (note.name === 'E' || note.name === 'B' ? 1 : 2 ** (0.43 / 12)),
         );
+        const left = Math.max(0, start);
+        const right = Math.min(box.width, end);
         if (!(right > left)) continue;
-        const keyHeight = black ? box.height * 0.58 : box.height;
         const highlighted =
           highlightedNotes?.includes(note.note) ||
           (highlightedRange &&
             note.hz >= highlightedRange[0] &&
             note.hz <= highlightedRange[1]);
-        ctx.fillStyle = highlighted
+        const color = highlighted
           ? colorFor(theme, highlightColor)
           : black
             ? theme.color.displayAxis
             : theme.color.displayText;
-        const gap = Math.min(1 / box.canvas.scaleX, (right - left) / 3);
-        ctx.fillRect(left, 0, right - left - gap, keyHeight);
+        const gap = Math.min(line, (right - left) / 3);
+        ctx.fillStyle = color;
+        ctx.fillRect(
+          left,
+          0,
+          right - left - gap,
+          black ? blackHeight : box.height,
+        );
+        if (black) continue;
         const name =
           note.name === 'C' && showOctaves
             ? `${note.name}${note.octave}`
             : showNotes
               ? note.name
               : '';
-        if (!name || black) continue;
-        const at = scale(note.hz);
-        const half = ctx.measureText(name).width / 2;
-        if (
-          at - half < Math.max(0, lastLabelEnd + theme.spacing.spaceXs) ||
-          at + half > box.width
-        )
-          continue;
-        ctx.fillStyle = theme.color.display;
-        ctx.fillText(name, at, box.height * 0.8);
-        lastLabelEnd = at + half;
+        // A key cut by the keyboard's end has no whole place for a label.
+        const whole = start >= 0 && end <= box.width;
+        whites.push({ left, right, gap, color, name: whole ? name : '' });
       }
+    }
+
+    const font = (size: number) => numericFont(theme, fontsReady, size);
+    const largest = theme.typography.caption.fontSize;
+    ctx.font = font(largest);
+    ctx.textBaseline = 'middle';
+    const labels = whites.flatMap((key, index) => {
+      if (!key.name) return [];
+      const width = ctx.measureText(key.name).width / largest;
+      const room = key.right - key.left - key.gap - 2 * LABEL_INSET;
+      return [{ key, index, width, fits: Math.min(largest, room / width) }];
+    });
+    // One size for all: the largest at which each that can fits its key.
+    const smallest = Math.min(SMALLEST_LABEL, largest);
+    const size = labels.reduce(
+      (least, { fits }) => (fits >= smallest ? Math.min(least, fits) : least),
+      labels.some(({ fits }) => fits >= smallest) ? largest : smallest,
+    );
+    ctx.font = font(size);
+    let lastEnd = -Infinity;
+    for (const { key, index, width, fits } of labels) {
+      const inside = fits >= smallest;
+      const left = inside
+        ? (key.left + key.right - key.gap - width * size) / 2
+        : key.left + LABEL_INSET;
+      const right = left + width * size;
+      if (left < lastEnd + theme.spacing.spaceXs || right > box.width) continue;
+      lastEnd = right;
+      // Wider than its key, it starts there and runs over the next ones, with
+      // no line between them to cut it.
+      if (!inside) {
+        for (const under of whites.slice(index)) {
+          const edge = under.right - under.gap;
+          if (edge > right) break;
+          ctx.fillStyle = under.color;
+          ctx.fillRect(edge, blackHeight, under.gap, box.height - blackHeight);
+        }
+      }
+      ctx.fillStyle = theme.color.display;
+      ctx.textAlign = 'left';
+      ctx.fillText(key.name, left, (blackHeight + box.height) / 2);
     }
   });
   return (

@@ -12,8 +12,10 @@ scale. It displays pitch without taking input or generating audio. Set
 A4 at 69; `highlightedRange` highlights note centers inside a range in Hz.
 `highlightColor` draws highlighted keys in one of the theme's accents by name
 or any colour; they are `lime` by default.
-Use `showOctaves` and `showNotes` to control labels. Labels are omitted when
-they would overlap; accidentals are shown as black keys.
+Use `showOctaves` and `showNotes` to control labels. Labels shrink together
+to fit their keys, down to 7.5 px. One still too wide starts at its key and
+runs over the next ones. Labels are omitted when they would overlap or their
+key is cut by the keyboard's end; accidentals are shown as black keys.
 
 Use `Plot.FrequencyKeyboard` inside a plot to align the strip with the plot's
 actual frequency mapping, including its margins and any inset. It occupies
