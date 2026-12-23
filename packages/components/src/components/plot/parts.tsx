@@ -40,6 +40,7 @@ import {
   useTheme,
   type StyleProps,
 } from '../../theme';
+import { givesWay, oneLine } from '../shared/one-line';
 import {
   usePlotController,
   usePlotSpace,
@@ -971,9 +972,11 @@ function Legend() {
     <View
       style={{
         position: 'absolute',
+        left: 18,
         right: 18,
         top: captioned ? 32 : 12,
         flexDirection: 'row',
+        justifyContent: 'flex-end',
         gap: theme.spacing.spaceLg,
         pointerEvents: 'none',
       }}
@@ -985,6 +988,7 @@ function Legend() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: theme.spacing.spaceSm,
+            ...givesWay,
           }}
         >
           <View
@@ -996,9 +1000,11 @@ function Legend() {
             }}
           />
           <Text
+            {...oneLine}
             style={[
               textStyle(theme, 'section', theme.color.displayText),
               { letterSpacing: 0.8 },
+              givesWay,
             ]}
           >
             {config.label!.toUpperCase()}

@@ -12,6 +12,7 @@ import {
   type ControlSize,
   type StyleProps,
 } from '../../theme';
+import { givesWay, oneLine } from '../shared/one-line';
 
 /** A Slider's state: what its slot style functions are given. */
 export type SliderState = RangeControlState;
@@ -77,9 +78,10 @@ export function Slider({
       >
         <Text
           accessible={false}
+          {...oneLine}
           style={slot(
             'label',
-            [textStyle(theme, 'controlLabel'), { fontSize: 11 }],
+            [textStyle(theme, 'controlLabel'), { fontSize: 11 }, givesWay],
             state,
           )}
         >
@@ -89,7 +91,10 @@ export function Slider({
           accessible={false}
           style={slot(
             'value',
-            textStyle(theme, 'value', r.mixed ? c.textMuted : undefined),
+            [
+              textStyle(theme, 'value', r.mixed ? c.textMuted : undefined),
+              { flexShrink: 0 },
+            ],
             state,
           )}
         >

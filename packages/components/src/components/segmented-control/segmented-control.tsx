@@ -172,7 +172,8 @@ function Segment<T extends string>({
           minWidth: Icon ? iconSegmentWidth : 48,
           paddingHorizontal: Icon ? 0 : theme.spacing.spaceLg,
           borderRadius: (theme.radius.radiusSm + theme.radius.radiusMd) / 2,
-          flex: fill ? 1 : undefined,
+          // Narrower than its label where the container is: the label is cut.
+          ...(fill ? { flex: 1 } : { flexShrink: 1 }),
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: selected
@@ -278,6 +279,8 @@ export function SegmentedControl<T extends string>({
         {
           flexDirection: 'row',
           alignSelf: fill ? 'stretch' : 'flex-start',
+          // Held to its container, where the labels are cut to fit.
+          maxWidth: '100%',
           padding: theme.radius.radiusXs,
           borderRadius: theme.radius.radiusLg,
           backgroundColor: theme.color.surface,

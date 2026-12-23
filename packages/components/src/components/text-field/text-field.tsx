@@ -22,6 +22,7 @@ import {
 import type { ActionProps } from '../shared/action';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
 import { CloseIcon } from '../shared/icons';
+import { oneLine } from '../shared/one-line';
 
 /**
  * A TextField's state: what its slot style functions, `renderLeadingIcon`
@@ -314,6 +315,7 @@ export function TextField({
       {label && (
         <Text
           accessible={false}
+          {...oneLine}
           style={slot('label', textStyle(theme, 'technical'), state)}
         >
           {label.toUpperCase()}
@@ -355,7 +357,7 @@ export function TextField({
           <Text
             accessibilityLabel={name}
             accessibilityState={{ disabled: true }}
-            numberOfLines={1}
+            {...oneLine}
             style={slot(
               'input',
               [

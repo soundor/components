@@ -55,6 +55,7 @@ import {
   type IconType,
 } from '../shared/icon';
 import { CheckIcon, SubmenuIcon } from '../shared/icons';
+import { oneLine } from '../shared/one-line';
 
 export interface MenuRowState {
   /** The foreground color used for this option's label. */
@@ -805,7 +806,7 @@ export function MenuRow({
           )}
           <Text
             accessible={false}
-            numberOfLines={1}
+            {...oneLine}
             style={row(
               'label',
               [
@@ -868,7 +869,7 @@ export function MenuHeading({ children }: { children: string }) {
   return (
     <Text
       accessibilityRole="header"
-      numberOfLines={1}
+      {...oneLine}
       style={part('heading', [
         textStyle(theme, 'technical', theme.color.textMuted),
         {

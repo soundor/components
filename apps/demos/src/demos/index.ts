@@ -24,6 +24,7 @@ import LevelMeterLive from './level-meter-live';
 import LevelMeterLiveRms from './level-meter-live-rms';
 import LevelMeterRms from './level-meter-rms';
 import LevelMeterStereo from './level-meter-stereo';
+import LongNames from './long-names';
 import MixedValues from './mixed-values';
 import Panel from './panel';
 import Plot from './plot';
@@ -73,6 +74,7 @@ import XyPadFilter from './xy-pad-filter';
 
 export const demos: Readonly<Record<string, ComponentType>> = {
   gallery: Gallery,
+  'long-names': LongNames,
   'mixed-values': MixedValues,
   button: Button,
   'button-loading': ButtonLoading,

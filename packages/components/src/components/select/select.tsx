@@ -33,6 +33,7 @@ import {
   type IconType,
 } from '../shared/icon';
 import { ChevronIcon } from '../shared/icons';
+import { oneLine } from '../shared/one-line';
 
 /** One of a Select's options. */
 export type SelectOption<T extends string> = ChoiceOption<T> & {
@@ -291,6 +292,7 @@ export function Select<T extends string>({
       {label && (
         <Text
           accessible={false}
+          {...oneLine}
           style={slot('label', textStyle(theme, 'technical'), state)}
         >
           {label.toUpperCase()}
@@ -358,7 +360,7 @@ export function Select<T extends string>({
             {!(iconOnly && chosenIcon != null) && (
               <Text
                 accessible={false}
-                numberOfLines={1}
+                {...oneLine}
                 style={slot(
                   'value',
                   [

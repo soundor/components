@@ -572,6 +572,7 @@ function Title({ kind, children }: DialogTitleProps & { kind: Kind }) {
       <Text
         accessibilityRole="header"
         numberOfLines={2}
+        ellipsizeMode="tail"
         style={inside.titleStyle}
       >
         {text}
