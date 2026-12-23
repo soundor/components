@@ -489,13 +489,18 @@ export function PlotRoot({
       const drag = marquee.current;
       if (drag) {
         ctx.save();
-        ctx.strokeStyle = c.focus;
-        ctx.strokeRect(
+        const area = [
           drag.origin[0],
           drag.origin[1],
           drag.point[0] - drag.origin[0],
           drag.point[1] - drag.origin[1],
-        );
+        ] as const;
+        ctx.fillStyle = ctx.strokeStyle = c.focus;
+        const alpha = ctx.globalAlpha;
+        ctx.globalAlpha = alpha * 0.12;
+        ctx.fillRect(...area);
+        ctx.globalAlpha = alpha;
+        ctx.strokeRect(...area);
         ctx.restore();
       }
     });

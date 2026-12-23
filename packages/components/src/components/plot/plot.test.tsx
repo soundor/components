@@ -17,6 +17,8 @@ import {
   type PlotSafeZone,
   type PlotSamples,
 } from '../../index';
+import { stubCanvases } from '../../test-utils';
+import { defaultTheme } from '../../theme';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -320,6 +322,44 @@ test.each([
     expect(onBackgroundPress).toHaveBeenCalledTimes(1);
   },
 );
+
+test('a selection rectangle is filled while it is dragged', async () => {
+  const canvas = stubCanvases();
+  await render(
+    <Plot
+      width={260}
+      height={160}
+      selection={{
+        selectedIds: [],
+        onSelectionChange: () => {},
+        multiple: true,
+        rectangle: true,
+      }}
+    >
+      <Plot.Marker id="a" x={0.5} y={0.5} />
+    </Plot>,
+  );
+  const image = screen.getByRole('image');
+  const target = image.nextSibling!;
+  Object.defineProperty(target.parent!, 'getBoundingClientRect', {
+    value: () => ({ x: 0, y: 0, width: 260, height: 160 }),
+  });
+  const areas = () =>
+    canvas.fills.filter(({ color }) => color === defaultTheme.color.focus);
+  const draw = () => act(() => canvas.resize(image, 260, 160));
+  const user = userEvent.setup();
+  await user.pointer([
+    { target, keys: '[MouseLeft>]', clientX: 140, clientY: 90 },
+    { clientX: 20, clientY: 30 },
+  ]);
+  await draw();
+  expect(areas().at(-1)).toMatchObject({ w: -120, h: -60 });
+
+  await user.pointer({ keys: '[/MouseLeft]' });
+  const drawn = areas().length;
+  await draw();
+  expect(areas()).toHaveLength(drawn);
+});
 
 test('without axes, the domain is the static data’s extent', async () => {
   const onMove = vi.fn<(point: Point) => void>();
