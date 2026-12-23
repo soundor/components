@@ -45,7 +45,7 @@ test('resting on the trigger opens the submenu beside the menu, its first row le
   const menu = await page.getByRole('menu', { name: 'Band' }).boundingBox();
   const row = await trigger.boundingBox();
   const first = await page
-    .getByRole('menuitem', { name: 'Bell' })
+    .getByRole('menuitemcheckbox', { name: 'Bell' })
     .boundingBox();
   const at = await submenu.boundingBox();
   // On the right, over the menu's edge by no more than a few pixels.
@@ -62,7 +62,7 @@ test('a quick move straight at the submenu, across the rows below, keeps it open
   await expect(submenu).toBeVisible();
   const row = (await trigger.boundingBox())!;
   const target = (await page
-    .getByRole('menuitem', { name: 'Band Pass' })
+    .getByRole('menuitemcheckbox', { name: 'Band Pass' })
     .boundingBox())!;
   // From the trigger's start down and right to Band Pass, over Solo and
   // Delete for long enough that the runtime sees the pointer on them.
@@ -155,9 +155,11 @@ test('a long submenu is held to the editor and scrolls', async ({ page }) => {
   expect(at.y + at.height).toBeLessThanOrEqual(viewport.height);
   // The keyboard reaches its last row, which is brought into view.
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('menuitem', { name: 'C1' })).toBeFocused();
+  await expect(
+    page.getByRole('menuitemcheckbox', { name: 'C1' }),
+  ).toBeFocused();
   await page.keyboard.press('End');
-  const last = page.getByRole('menuitem', { name: 'B5' });
+  const last = page.getByRole('menuitemcheckbox', { name: 'B5' });
   await expect(last).toBeFocused();
   await expect(last).toBeInViewport();
 });
@@ -173,7 +175,9 @@ test('two levels: → and ← go in and out, a choice closes everything', async 
   await expect(page.getByRole('menuitem', { name: 'Analog' })).toBeFocused();
   await page.keyboard.press('End');
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('menuitem', { name: '6 dB/oct' })).toBeFocused();
+  await expect(
+    page.getByRole('menuitemcheckbox', { name: '6 dB/oct' }),
+  ).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('menu', { name: 'Slope' })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: 'Slope' })).toBeFocused();

@@ -234,7 +234,7 @@ The `Menu` slots of a row (`item`, `itemOpen`, `label`, `icon` and `chevron`) ca
 | `→`, `Enter` or `Space` on a `Menu.SubTrigger` | Open its submenu, with focus on its first row                                        |
 | `←` or `Esc` in a submenu                      | Close it, and give focus back to its trigger                                         |
 
-The menu is a `menu`, its items are `menuitem`s, and a `Menu.Label` is a `header`. In a menu opened from a `Modal`, `Esc` closes the menu and leaves the modal open. Soundor has no "has popup" state to give the trigger: assistive technology learns of the menu from `expanded`.
+The menu is a `menu`, its items are `menuitem`s, and a `Menu.Label` is a `header`. An item with `checked` set, on or off, tells a screen reader which it is: on the web it is a `menuitemcheckbox` with `aria-checked`. In a menu opened from a `Modal`, `Esc` closes the menu and leaves the modal open. Soundor has no "has popup" state to give the trigger: assistive technology learns of the menu from `expanded`.
 
 ## Props
 

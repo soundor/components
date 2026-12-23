@@ -92,7 +92,7 @@ test('a band can be created, edited through its floating controls, and removed',
   await expect(marker).toBeVisible();
   await expect(editor).toBeVisible();
   await editor.getByRole('combobox', { name: 'Filter type' }).click();
-  await page.getByRole('menuitem', { name: 'Low shelf' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Low shelf' }).click();
   await expect(
     editor.getByRole('combobox', { name: 'Filter type' }),
   ).toHaveAttribute('aria-valuetext', 'Low shelf');
