@@ -12,6 +12,7 @@ import {
   type ControlSize,
   type StyleProps,
 } from '../../theme';
+import { oneLine } from '../shared/one-line';
 
 function splitNumber(formatted: string) {
   const found = /^(.*?)([+−-]?\d[\d.,]*)(.*)$/.exec(formatted);
@@ -252,6 +253,7 @@ export function ValueField({
       {range.label && (
         <Text
           accessible={false}
+          {...oneLine}
           style={slot('label', textStyle(theme, 'technical'), state)}
         >
           {range.label.toUpperCase()}

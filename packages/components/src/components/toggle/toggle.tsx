@@ -176,6 +176,8 @@ export function Toggle({
               justifyContent: 'center',
               gap: theme.spacing.spaceMd,
               alignSelf: 'flex-start',
+              // Held to its container, where the label is cut to fit.
+              maxWidth: '100%',
               cursor: disabled ? 'default' : 'pointer',
               opacity: disabled
                 ? theme.opacity.opacityDisabled

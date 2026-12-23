@@ -128,3 +128,16 @@ const theme = createTheme({
 ```
 
 A component that takes state styles lists its state on its page, under **Props**, and says which slots get it. Other slots take styles only. A state slot, such as Toggle's `mixed`, still applies over its part in that state. Canvas parts, such as a Knob's arc or a Plot, keep their colour props: what they draw each frame does not call styles.
+
+## Long names
+
+A preset's name or a translated label can be longer than its room. Where a component gives a text one line, the text ends with "…" and what is beside it stays whole:
+
+- the labels of a Button, Toggle and SegmentedControl;
+- a Slider's label, which gives way to its value, and the labels above a ValueField, Select and TextField, held to the field's width;
+- a Select's value and the rows and headings of a menu;
+- the titles of a Panel, Plot and XYPad, which give way before the text at their right, and a Plot's legend.
+
+<Demo name="long-names" height={470} />
+
+Assistive technology still reads the whole name. Text with room to grow, such as a description, a message or a SelectableList's default label, wraps instead. For a text of your own, use `numberOfLines` and `ellipsizeMode="tail"` on Soundor's [Text](https://soundor.dev/docs/primitives/text/).

@@ -5,6 +5,7 @@ import type { PointerEvent, UiNode } from 'soundor:ui';
 import { type Point } from '../../chart/geometry';
 import { textStyle, type Theme } from '../../theme';
 import { Light } from './light';
+import { givesWay, oneLine, titleGivesWay } from './one-line';
 
 export interface DisplayCaption {
   title?: string;
@@ -35,6 +36,7 @@ export function DisplayHeader({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        gap: theme.spacing.spaceMd,
         pointerEvents: 'none',
       }}
     >
@@ -43,6 +45,7 @@ export function DisplayHeader({
           flexDirection: 'row',
           alignItems: 'center',
           gap: theme.spacing.spaceMd,
+          ...titleGivesWay(title, theme.typography.section.fontSize),
         }}
       >
         {indicator && (
@@ -52,8 +55,10 @@ export function DisplayHeader({
         )}
         {title && (
           <Text
+            {...oneLine}
             style={[
               textStyle(theme, 'section', theme.color.displayText),
+              givesWay,
               titleStyle,
             ]}
           >
@@ -63,9 +68,11 @@ export function DisplayHeader({
       </View>
       {note && (
         <Text
+          {...oneLine}
           style={[
             textStyle(theme, 'section', theme.color.displayMuted),
             { letterSpacing: 0.8 },
+            givesWay,
             noteStyle,
           ]}
         >

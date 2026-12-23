@@ -19,6 +19,7 @@ import {
   type IconRenderer,
   type IconType,
 } from '../shared/icon';
+import { givesWay } from '../shared/one-line';
 import { Spinner } from '../shared/spinner';
 
 /**
@@ -132,6 +133,8 @@ export function Button({
             gap: theme.spacing.spaceMd,
             height,
             minWidth: height,
+            // Held to its container, where the label is cut to fit.
+            maxWidth: '100%',
             paddingHorizontal: padding,
             borderRadius:
               size === 'lg' ? theme.radius.radiusLg : theme.radius.radiusMd,
@@ -194,6 +197,7 @@ export function Button({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: theme.spacing.spaceMd,
+                ...givesWay,
                 opacity: loading ? 0 : 1,
               }}
             >

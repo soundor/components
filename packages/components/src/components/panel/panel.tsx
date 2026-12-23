@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 
 import { textStyle, useComponent, type StyleProps } from '../../theme';
 import { Light } from '../shared/light';
+import { givesWay, oneLine, titleGivesWay } from '../shared/one-line';
 
 export interface PanelProps extends StyleProps<'Panel'> {
   title?: string;
@@ -55,6 +56,7 @@ export function Panel({
               flexDirection: 'row',
               alignItems: 'center',
               gap: theme.spacing.spaceMd,
+              ...titleGivesWay(title, theme.typography.section.fontSize),
             }}
           >
             {indicator && (
@@ -71,14 +73,15 @@ export function Panel({
             {title && (
               <Text
                 accessibilityRole="header"
-                style={slot(
-                  'title',
+                {...oneLine}
+                style={slot('title', [
                   textStyle(
                     theme,
                     'section',
                     variant === 'display' ? c.displayText : undefined,
                   ),
-                )}
+                  givesWay,
+                ])}
               >
                 {title.toUpperCase()}
               </Text>
@@ -86,6 +89,7 @@ export function Panel({
           </View>
           {typeof trailing === 'string' ? (
             <Text
+              {...oneLine}
               style={[
                 textStyle(
                   theme,
@@ -93,6 +97,7 @@ export function Panel({
                   variant === 'display' ? c.displayMuted : undefined,
                 ),
                 { letterSpacing: 0.8 },
+                givesWay,
               ]}
             >
               {trailing.toUpperCase()}

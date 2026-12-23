@@ -30,6 +30,7 @@ import { ContextMenu } from '../context-menu';
 import { Menu } from '../menu';
 import { useMenuList } from '../menu/menu-list';
 import { drawIcon, type IconRenderer, type IconType } from '../shared/icon';
+import { oneLine } from '../shared/one-line';
 import { Tooltip } from '../tooltip';
 
 /**
@@ -271,7 +272,7 @@ export function SelectableList<T extends string>({
               >
                 <Text
                   accessible={false}
-                  numberOfLines={1}
+                  {...oneLine}
                   style={slot('heading', [
                     textStyle(theme, 'technical', theme.color.textMuted),
                     { paddingTop: theme.spacing.spaceSm },

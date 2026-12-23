@@ -43,6 +43,7 @@ export default function Demo() {
             <Text
               accessible={false}
               numberOfLines={1}
+              ellipsizeMode="tail"
               style={{ color: theme.color.text, fontSize: 13, flexShrink: 1 }}
             >
               {item.label}

@@ -114,6 +114,8 @@ Use it where `checked` means the current choice, such as the loaded preset. Leav
 
 A menu is as tall as the editor has room for. `maxHeight` and `maxWidth` in `style`, `styles.root` or the theme's `Menu.root` limit it further: the smaller of the limit and the room holds, so the menu never leaves the editor, and the menu takes its side of the trigger by its limited size. The limit covers the whole menu, footer included, and each of its submenus, which take the same styles. A `minWidth` or `minHeight` over the limit wins, and a menu's own `minWidth` is 120.
 
+A label or heading wider than the menu ends with "…", and is still read whole.
+
 Give the limit as a number of pixels. Any other value, such as a percentage, doesn't limit the placed menu.
 
 ## Submenus

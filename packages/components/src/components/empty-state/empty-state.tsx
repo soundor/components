@@ -3,6 +3,7 @@ import { Children, type ReactNode } from 'react';
 
 import { textStyle, useComponent, type StyleProps } from '../../theme';
 import { colorOf, type IconType } from '../shared/icon';
+import { leastWidth } from '../shared/one-line';
 
 export interface EmptyStateProps extends StyleProps<'EmptyState'> {
   /** What is empty, or what to do: "No user presets yet". */
@@ -15,15 +16,6 @@ export interface EmptyStateProps extends StyleProps<'EmptyState'> {
   orientation?: 'vertical' | 'horizontal';
   /** Actions, usually one or two `Button`s. */
   children?: ReactNode;
-}
-
-/**
- * A text's least width in a row. The engine has no automatic one, as CSS's
- * `min-width: auto`, so a text that shrinks can come to nothing: this keeps
- * `most` pixels, or about the text's own width when it is shorter.
- */
-function leastWidth(text: string, fontSize: number, most: number) {
-  return Math.min(most, text.length * fontSize * 0.4);
 }
 
 export function EmptyState({
