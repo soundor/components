@@ -1,5 +1,17 @@
 # @soundor/components
 
+## 0.11.0
+
+### Minor Changes
+
+- 0f0f965: End a name longer than its room with "…", on one line: the labels of `Button`, `Toggle`, `SegmentedControl` and `Slider`, the labels above a `ValueField`, `Select` and `TextField`, a `Select`'s value, menu items and headings, `SelectableList` section headings, the titles of `Panel`, `Plot` and `XYPad` with the text at their right, a `Plot`'s legend, and a `Dialog`'s title after its two lines. These wrapped, ran over what is beside them, or were cut with no sign. A `Button`, `Toggle` or `SegmentedControl` is no longer wider than its container. Assistive technology still reads the whole name.
+- e4e09ef: Require Soundor and `@soundor/react` 0.24. Update the demos to run on the matching web and VST3 runtimes.
+
+### Patch Changes
+
+- c8ad395: `Dialog` and `AlertDialog` tell whether their body scrolls with Soundor 0.24's `useScrollbar`, which allows for rounding to device pixels, in place of a measurement of their own.
+- 6af5012: Fix a menu's plain items being announced as unchecked options beside an item with `checked`: only an item with `checked` set, on or off, reports it. With Soundor 0.24, the web runtime tells screen readers which menu items and `Select` options are checked.
+
 ## 0.10.1
 
 ### Patch Changes
