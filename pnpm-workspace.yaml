@@ -8,7 +8,7 @@ catalog:
   '@playwright/test': 1.66.1
   '@soundor/config': 0.24.0
   '@soundor/environment': 0.24.0
-  '@soundor/icons': 0.5.0
+  '@soundor/icons': 0.6.0
   '@soundor/react': 0.24.0
   '@soundor/testing-library': 0.24.0
   '@soundor/vitest': 0.24.0
@@ -60,7 +60,7 @@ minimumReleaseAgeExclude:
   - '@soundor/engine@0.15.0'
   - '@soundor/environment@0.24.0'
   - '@soundor/expression@0.24.0'
-  - '@soundor/icons@0.5.0'
+  - '@soundor/icons@0.6.0'
   - '@soundor/react@0.24.0'
   - '@soundor/runtime-sdk@0.24.0'
   - '@soundor/test-runtime@0.24.0'
@@ -77,9 +77,5 @@ minimumReleaseAgeExclude:
   - 'vitest-environment-soundor@0.24.0'
 autoInstallPeers: false
 strictPeerDependencies: true
-# The demos use these icons until a release declares the 0.24 peer.
-peerDependencyRules:
-  allowedVersions:
-    '@soundor/icons@0.5.0>@soundor/react': '0.24.0'
 allowBuilds:
   esbuild: false

@@ -196,8 +196,8 @@ catalogs:
       specifier: 0.24.0
       version: 0.24.0
     '@soundor/icons':
-      specifier: 0.5.0
-      version: 0.5.0
+      specifier: 0.6.0
+      version: 0.6.0
     '@soundor/react':
       specifier: 0.24.0
       version: 0.24.0
@@ -328,7 +328,7 @@ importers:
         version: link:../../packages/components
       '@soundor/icons':
         specifier: 'catalog:'
-        version: 0.5.0(@soundor/react@0.24.0(react@19.3.1))(react@19.3.1)
+        version: 0.6.0(@soundor/react@0.24.0(react@19.3.1))(react@19.3.1)
       '@soundor/react':
         specifier: 'catalog:'
         version: 0.24.0(react@19.3.1)
@@ -1205,10 +1205,10 @@ packages:
   '@soundor/expression@0.24.0':
     resolution: {integrity: sha512-eK14cg8BfhGhw5cnngxS338q9kyPxouLotSH9ovGoW8Z/HRQtFyo6kxz9U1vhK7899Qi9I78vIh26oU5zXxKPw==}
 
-  '@soundor/icons@0.5.0':
-    resolution: {integrity: sha512-IupYDxz55s7PwBbrOm5qXOfiNsVv1wQ4xQDEVIf5dx0mmlS8Qz1qjeINhV9+PCRy9Py8d0KdmUefYzD60WLznQ==}
+  '@soundor/icons@0.6.0':
+    resolution: {integrity: sha512-S748kN0Kum/LXsfQtSE+DvGe+YFK5ADbLeygCSG6IRuhD77EMZ7YP1ngP+fJCzsovRF623VoKQH/hPms0O37Rg==}
     peerDependencies:
-      '@soundor/react': ^0.23.0
+      '@soundor/react': ^0.24.0
       react: ^19.3.0
     peerDependenciesMeta:
       '@soundor/react':
@@ -4128,7 +4128,7 @@ snapshots:
 
   '@soundor/expression@0.24.0': {}
 
-  '@soundor/icons@0.5.0(@soundor/react@0.24.0(react@19.3.1))(react@19.3.1)':
+  '@soundor/icons@0.6.0(@soundor/react@0.24.0(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
     optionalDependencies:
