@@ -1059,16 +1059,17 @@ test.each([undefined, 'scroll'] as const)(
 );
 
 test.each([
-  ['a screen pixel of rounding', 0.75, false],
+  ['a device pixel of rounding', 1, false],
+  ['a little more than rounding', 2, true],
   ['a content that is really too tall', 40, true],
 ])('%s: a body %f px over its area scrolls: %s', async (_, over, scrolls) => {
-  const observers = new Map<unknown, () => void>();
+  const observers: { node: unknown; measure: () => void }[] = [];
   vi.stubGlobal(
     'ResizeObserver',
     class {
       constructor(private readonly measure: () => void) {}
       observe(node: unknown) {
-        observers.set(node, this.measure);
+        observers.push({ node, measure: this.measure });
       }
       unobserve() {}
       disconnect() {}
@@ -1091,7 +1092,9 @@ test.each([
     clientHeight: { value: 92.75 },
     scrollHeight: { value: 92.75 + over },
   });
-  await act(() => observers.get(area)!());
+  await act(() => {
+    for (const { node, measure } of observers) if (node === area) measure();
+  });
   const { color, spacing, size } = defaultTheme;
   expect(area.style).toMatchObject(
     scrolls
@@ -1101,7 +1104,6 @@ test.each([
           marginTop: spacing.spaceSm - spacing.spaceXs - size.borderHairline,
         },
   );
-  expect(area.scrollIndicators).toBe(scrolls);
 });
 
 /** Everything that gets focus while `run` does, by name. */

@@ -5,6 +5,7 @@ import {
   View,
   createPortalHost,
   flushSync,
+  useScrollbar,
   useViewSize,
   type PortalHost,
   type Style,
@@ -252,7 +253,6 @@ function DialogSurface({
   // focus goes, once, to where it should.
   const [ready, setReady] = useState(false);
   const [stacked] = useState(() => openDialogs > 0);
-  const [scrolls, setScrolls] = useState(false);
   const layer = useRef<UiNode | null>(null);
   const scroller = useRef<UiNode | null>(null);
   const body = useRef<UiNode | null>(null);
@@ -330,30 +330,10 @@ function DialogSurface({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  // Hairlines above and below the body while it scrolls; one that fills
-  // always has them. Layout rounds to screen pixels, which can leave a dialog
-  // as tall as its content a fraction of a pixel short of it: that is not
-  // scrolling. The body's own padding is more than rounding takes, and all
-  // that an overflow within it hides.
-  const slack = theme.spacing.spaceXs;
-  useLayoutEffect(() => {
-    if (fills) return undefined;
-    const measure = () => {
-      const node = scroller.current;
-      if (!node?.isConnected) return;
-      try {
-        setScrolls(node.scrollHeight > node.clientHeight + slack);
-      } catch {
-        // The simulated runtime does not supply layout.
-      }
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(measure);
-    if (scroller.current) observer.observe(scroller.current);
-    if (body.current) observer.observe(body.current);
-    return () => observer.disconnect();
-  }, [ready, fills, slack]);
+  // Hairlines above and below the body while it scrolls, as its scrollbar
+  // shows: not for what rounding to device pixels leaves over. One that fills
+  // always has them.
+  const scrolls = useScrollbar(scroller).vertical.visible;
 
   const context: ContentContext = {
     kind,
@@ -477,8 +457,6 @@ function DialogSurface({
             <View
               ref={scroller}
               accessible={false}
-              // The runtime would show them for the rounding too.
-              scrollIndicators={scrolls}
               style={{
                 flexShrink: 1,
                 flexGrow: clamped.height === undefined ? 0 : 1,
