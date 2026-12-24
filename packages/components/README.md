@@ -7,7 +7,7 @@ UIs, the same in VST3 and the web runtime.
 pnpm add @soundor/components
 ```
 
-It needs Soundor 0.24, `@soundor/react` 0.24, and React 19.3.
+It needs Soundor 0.25, `@soundor/react` 0.25, and React 19.3.
 
 ```tsx
 import { ControlGroup, Knob, Slider } from '@soundor/components';
