@@ -10,6 +10,7 @@ import { remarkAutoTypeTable } from 'fumadocs-typescript';
 import { defineConfig } from 'vite';
 
 import { analytics } from './plugins/analytics.ts';
+import { notices } from './plugins/notices.ts';
 import { remarkDemos } from './plugins/remark-demos.ts';
 import {
   REPOSITORY,
@@ -36,6 +37,7 @@ export default defineConfig({
   base,
   plugins: [
     analytics(),
+    notices(),
     {
       // The folder `scripts/sync-demos.ts` writes into public/, served from
       // disk under `vite dev`: Vite's list of public files goes stale when it
@@ -76,6 +78,8 @@ export default defineConfig({
     tanstackStart({
       router: { basepath: base },
       pages: [
+        // GitHub Pages serves this file for missing URLs.
+        { path: '/404', prerender: { outputPath: '/404.html' } },
         { path: '/search-index.json' },
         { path: '/sitemap.xml' },
         { path: '/llms.txt' },
@@ -84,7 +88,12 @@ export default defineConfig({
           path: `${['', 'docs', ...getSlugs(file)].join('/')}.md`,
         })),
       ],
-      prerender: { enabled: true, crawlLinks: true, failOnError: true },
+      prerender: {
+        enabled: true,
+        crawlLinks: true,
+        failOnError: true,
+        filter: ({ path }) => !path.startsWith('/licenses/'),
+      },
     }),
     react(),
   ],
